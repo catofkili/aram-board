@@ -168,10 +168,14 @@ const pub = () => page(`document.querySelector('#pub').textContent`)
 // 没点过群链接 → 说清楚去哪点；在别的标签页点了群链接，这里自动接着发布
 const link = k => page(`localStorage.ghToken = '${k}'; dispatchEvent(new StorageEvent('storage', { key: 'ghToken', newValue: '${k}' }))`)
 await wait(async () => /还没有发布权限.*群链接/.test(await pub()), '没有权限的提示'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
-await link('github_pat_old'); await wait(async () => /你是谁/.test(await pub()), '问名字'); assert.equal(repo.puts.length, 0)
-assert.ok(await page(`document.querySelector('#pub select').options.length > 6`)); await page(`document.querySelector('#pub select').value = '甲'; document.querySelector('#pub form').requestSubmit()`); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
+await link('github_pat_old'); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
 await link('github_pat_readonly'); await new Promise(r => setTimeout(r, 300)); await wait(async () => /群链接失效了/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
 await link(KEY); await wait(async () => /已发布：新增 3 局/.test(await pub()), '发布成功')
+// 结果要回报给 WeGame 页面；发布完才问名字，不选也算发布好了
+const early = await connect('https://www.wegame.com.cn'); await wait(async () => /^已发布：新增 3 局/.test(await early(`document.getElementById('hex-board').shadowRoot.getElementById('say').textContent`)), 'WeGame 页面显示结果')
+assert.match(await pub(), /你是谁/); assert.match(repo.log[0].commit.message, /^未署名：新增 3 局/); await page(`document.querySelector('#pub select').value = '甲'; document.querySelector('#pub form').requestSubmit()`); assert.equal(await page('localStorage.hexMe'), '甲')
+// 刚发布完就刷新，Pages 还没换上新数据：说明正在上线
+await page(`localStorage.hexSent = Date.now() + 1000; refresh()`); assert.match(await pub(), /正在上线/); await page(`localStorage.hexSent = 0; refresh()`); assert.equal(await pub(), '')
 const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
@@ -225,7 +229,7 @@ await page('refresh()'); assert.match(await page(`document.querySelector('#meta'
 assert.match(await pub(), /再发布一次/); repo.conflict = false; await page(`document.querySelector('#pub button').click()`); await wait(async () => /已发布/.test(await pub()), '重试发布'); repo.puts.length = 2
 
 // ---- 新人第一次更新：只有书签，浏览器里什么都没有。名单和已有的局都从网页来，不重查详情 ----
-const wg = await connect('https://www.wegame.com.cn'), newbie = async n => {
+const wg = early, newbie = async n => {
   run = n; await wg(`document.getElementById('hex-board')?.remove(); localStorage.clear(); document.querySelector('a').click()`); const at = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
   await wait(() => wg(`!window.hexBusy && document.getElementById('hex-board')?.shadowRoot.getElementById('update').hidden === false`), '自动查完'); return wg(`${at('say')}.textContent + '|' + ${at('publish')}.hidden`)
 }
@@ -256,9 +260,9 @@ assert.match(await page(`document.querySelector('#meta').textContent`), /共 4 �
 assert.ok(!/NaN|undefined|null/.test(await page('document.body.innerText'))); await page(`profile(state.all[0].w); document.querySelectorAll('dialog details').forEach(d => { d.open = true })`); assert.ok(!/NaN|undefined|null/.test(await page(`document.querySelector('dialog').innerText`)))
 // 之后 WeGame 查到了同一局：更全的数据补进去
 await page(`publish({ ...board, rows: [{ ...board.rows[0], five: board.rows[0].five.map(p => p.map(v => v ?? 1)) }] })`); assert.equal(JSON.parse(repo.text).rows[0].five[0][13], 1); assert.equal(JSON.parse(repo.text).rows.length, 4)
-// ---- 数据递过来时榜单还没读完、也没选过名字：照样要问名字，不能一片空白 ----
-slow = 1500; await page(`delete localStorage.hexMe; sessionStorage.hexPublish = JSON.stringify({ rows: [] }); location.href = '${SITE}?slow'`)
-await wait(async () => /你是谁/.test(await page(`document.querySelector('#pub')?.textContent ?? ''`)), '榜单没读完时问名字'); assert.ok(await page(`document.querySelector('#pub select').options.length > 5`))
+// ---- 数据递过来时榜单还没读完、也没选过名字：照样要直接发布，不能一片空白 ----
+slow = 1500; await page(`delete localStorage.hexMe; const r = JSON.parse(${JSON.stringify('@')}.replace('@', () => ROWS)); sessionStorage.hexPublish = JSON.stringify({ rows: [r] }); location.href = '${SITE}?slow'`.replace('ROWS', () => JSON.stringify(JSON.stringify({ ...JSON.parse(repo.text).rows[0], id: '888', t: now - 5e6, five: JSON.parse(repo.text).rows[0].five.map(p => p.with(1, p[1] + 7)) }))))
+await wait(async () => /已发布：新增 1 局.*你是谁/s.test(await page(`document.querySelector('#pub')?.textContent ?? ''`)), '榜单没读完时直接发布')
 slow = 0; await page(`localStorage.hexMe = '丙'`)
 // ---- 引导页能看出书签装没装对 ----
 const at = x => page(`document.querySelector('${x}')`+'.textContent')
@@ -275,7 +279,7 @@ assert.equal(await make(KEY), '好了，复制下面的链接发到群里。|' +
 await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=test1'`); await wait(() => page(`/可以更新积分榜了/.test(document.querySelector('#pub')?.textContent)`), '群链接'); assert.equal(await page(`localStorage.ghToken + location.hash`), KEY)
 assert.equal(await page(`document.querySelector('.update').getAttribute('href') + document.querySelector('.update').target`), 'install.html_blank')
 // ---- 修改记录：有人乱改分数，核对能看出来，点恢复能退回去 ----
-assert.match(repo.log.at(-1).commit.message, /^甲：新增 3 局，名单加了 .*，改了起止时间$/)
+assert.match(repo.log.at(-1).commit.message, /^未署名：新增 3 局，名单加了 .*，改了起止时间$/)
 const good = repo.text, bad = JSON.parse(good); bad.rows[0].five[0][3] = 99; bad.rows.pop(); repo.text = JSON.stringify(bad); versions.set('commit0', '{}')
 versions.set('evil', repo.text); repo.log.unshift({ sha: 'evil', parents: [{ sha: repo.log[0].sha }], commit: { message: '乙：新增 1 局', committer: { date: new Date().toISOString() } } }); versions.set(repo.log[1].sha, good)
 await page(`localStorage.hexMe = '丙'; location.href = 'install.html#log'`); await wait(() => page(`document.querySelectorAll('#commits li').length > 3`), '修改记录')

@@ -271,10 +271,11 @@ export async function HEX() {
     const origin = new URL(SITE).origin, w = window.open(SITE + '?' + Date.now() + '#publish')          // 带个时间，免得打开的是浏览器缓存里十分钟前的旧网页
     if (!w) return say('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次「发布到网页」。')
     const hand = e => {
-      if (e.origin !== origin || e.source !== w || e.data !== 'hex-ready') return
-      removeEventListener('message', hand)
+      if (e.origin !== origin || e.source !== w) return
+      if (e.data?.hex) return say(e.data.hex)              // 排行榜网页说的真实结果：正在发布、已发布、没权限……
+      if (e.data !== 'hex-ready') return
       w.postMessage({ rows: mine(), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
-      say('已经交给排行榜网页，去新开的那个标签页看结果。')
+      say('正在发布，还没好。看到「已发布」才算完成，先别关新开的那个标签页。')
     }
     addEventListener('message', hand)
   }
