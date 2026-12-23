@@ -199,6 +199,12 @@ assert.deepEqual(await page(`placed([{ v: 2, avg: 2, rate: .2, n: 9 }, { v: 2, a
 // 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
 await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
 const R = await panels(); assert.deepEqual(R.花样马桶奖, ['小乙2']); assert.deepEqual(R['JackeyLove 奖'], ['小乙3 次']); assert.deepEqual(R.脆皮也有大容量, ['小乙2', '小乙2', '小乙1'])
+// 离谱对局：29 局都是 20 分钟、我方 100 比 100；一局 40 分钟、死了 400 个。只有三局时不鉴定
+assert.ok(!P.鉴定为离谱 && !P.离谱体质); assert.equal(P.加班局.length, 3); const plainRows = await page(`JSON.stringify(board.rows)`)
+await page(`{ const r = board.rows[0], mk = (i, sec, k, d) => ({ ...r, id: 'x' + i, t: r.t + i * 36e5, sec, five: r.five.map(p => p.with(6, k).with(7, d)) }); board.rows = [...Array.from({ length: 29 }, (_, i) => mk(i, 1200, 20, 20)), mk(29, 2400, 30, 50)]; draw() }`)
+const O = await panels(); assert.equal(O.鉴定为离谱.length, 1); assert.match(O.鉴定为离谱[0], /5\.4$/); assert.match(O.加班局[0], /40 分 00 秒$/); assert.match(O.血流成河[0], /400 个头$/); assert.match(O.惨案现场[0], /-100$/); assert.ok(!O.单方面屠杀); assert.match(O.离谱体质[0], /3%$/)
+await page(`[...document.querySelectorAll('#odd .board')][0].querySelector('.line').click()`); assert.match(await page(`document.querySelector('#card').innerText`), /失败|胜利/); assert.match(await page(`document.querySelector('#card').innerText`), /打了 40\.0 分钟，我方 150 : 250 对面，每分钟死 10\.0 个人[\s\S]*双方人头 400 个（平均 207 个）/)
+await page(`document.querySelector('#card .champs button').click()`); assert.equal(await page(`document.querySelector('#card').open && document.querySelectorAll('#card .stats').length`), 1, '从一局点到个人资料'); await page(`document.querySelector('#shut').click(); board.rows = JSON.parse(${JSON.stringify('X')}.replace('X', () => PLAIN)); draw()`.replace('PLAIN', () => JSON.stringify(plainRows)))
 // 差 5% 以内：正好 95% 也算。小乙离甲 5%，丙离小乙 4.2%
 await page(`board.rows[0].five.forEach((p, i) => { p[1] = [100, 95, 91, 50, 1][i] }); draw()`)
 const Q = await panels(); assert.deepEqual(Q.千年老二, ['小乙1 次']); assert.deepEqual(Q.煮熟的鸭子飞了, ['丙1 次']); await page('refresh()')

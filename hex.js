@@ -212,7 +212,7 @@ export async function HEX() {
     th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
     th { color: var(--dim); font-weight: 500 } .l { text-align: left } .total { font-weight: 700; font-size: 17px } .hit { background: var(--hit) }
   </style><main>
-    <div class="top"><h1>更新积分榜</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
+    <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
       <div class="bar"><button id="login" hidden>去首页登录</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
@@ -252,7 +252,7 @@ export async function HEX() {
         td(g.win ? '胜' : '负', 'l'),
         ...g.row.map(p => td(`${p.who.split('#')[0]} ${p.dmg} / ${p.taken}${p.pts ? ` +${p.pts}` : ''}`, p.pts ? 'l hit' : 'l')),
       ])))
-    text = [`海克斯大乱斗排行榜（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
+    text = [`知顺妹k博士杯（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
   }
 
   $('from').onchange = $('to').onchange = $('list').onchange = () => { if (!$('from').value) return; edited = true; $('publish').hidden = false; render() }
