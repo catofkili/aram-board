@@ -95,7 +95,7 @@
     .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 10 } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
     section { padding-top: 40px } h2 { font-size: 25px } nav a { padding-inline: 11px }
     .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none } .tabs button { flex: none; min-height: 44px }
-    #rank li { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 4px } #rank .no, #rank .face { grid-row: 1 / 4 } .bar { grid-column: 3; grid-row: 2; height: 16px } .bar i { font-size: 13px; line-height: 16px } .val { grid-column: 4; grid-row: 1 } .last { grid-column: 3 / -1; grid-row: 3; justify-content: flex-start; margin-top: 3px } .last i { width: 20px; height: 18px; font-size: 13px; line-height: 18px } .side { grid-column: 4; grid-row: 2; font-size: 13px } .tier { display: inline-block; margin-left: 6px }
+    #rank li { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 4px } #rank .no, #rank .face { grid-row: 1 / 4 } .bar { grid-column: 3; grid-row: 2; height: 16px } .bar i { font-size: 13px; line-height: 16px } .val { grid-column: 4; grid-row: 1 } .last { grid-column: 3 / -1; grid-row: 3; justify-content: flex-start; margin-top: 3px } .last i { width: 20px; height: 18px; font-size: 13px; line-height: 18px } .side { grid-column: 4; grid-row: 2; font-size: 13px } .tier { display: inline-block } #rank .tag { margin-right: 6px }
     .records { grid-template-columns: 1fr 1fr; gap: 10px } .head { padding-inline: 16px } .body { padding-inline: 16px } dialog { border-inline: 0 } summary { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 10px; padding-inline: 8px } summary .h { display: none }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } html { scroll-behavior: auto } }
@@ -170,6 +170,8 @@ function crunch() {
       p.five = five; p.third = d.length === 2; p.next = t.length === 1                 // 伤害第三、承伤第二：离加分只差一位
       if (p.third) p.dmgGap = Math.min(...d) - p.dmg
       if (p.next) p.takenGap = t[0] - p.taken
+      // 只差 5% 以内（含 5%）：第二离第一、第三离第二、承伤第二离第一
+      p.near2 = d.length === 1 && p.dmg >= d[0] * .95; p.near3 = p.third && p.dmg >= Math.min(...d) * .95; p.nearT = p.next && p.taken >= t[0] * .95
       if (p.k != null) p.join = kills ? (p.k + p.a) / kills : 0
       plays.push(p)
       const s = people.get(p.w) ?? { w: p.w, log: [], pts: 0 }
@@ -212,7 +214,9 @@ const SORT = { pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts
 // 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排
 const FUN = [
   ['hall', '名人堂', () => `平均和比例类的榜，打满 ${state.need} 局才能上。点名字看个人资料。`, [
-    ['输出机器', '场均对英雄伤害最高', mean('dmg'), num], ['队伍大腿', '平均每局打出全队伤害的比例最高', mean('part'), pct], ['人形坦克', '场均承受伤害最高', mean('taken'), num],
+    ['输出机器', '场均对英雄伤害最高', mean('dmg'), num], ['队伍大腿', '平均每局打出全队伤害的比例最高', mean('part'), pct],
+    ['伤害王', '单局伤害第一的次数最多', count(p => p.mark.includes('D')), times, s => `${s.n} 局里占 ${pct(count(p => p.mark.includes('D'))(s) / s.n)}`], ['承伤王', '单局承伤第一的次数最多', count(p => p.mark.includes('T')), times, s => `${s.n} 局里占 ${pct(count(p => p.mark.includes('T'))(s) / s.n)}`],
+    ['累计伤害', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'], ['累计承伤', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'], ['人形坦克', '场均承受伤害最高', mean('taken'), num],
     ['人头收割机', '场均击杀最多', mean('k'), dec], ['助攻王', '场均助攻最多', mean('a'), dec], ['首富', '场均经济最高', mean('gold'), num],
     ['神仙操作', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['控制大师', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
     ['性价比之王', '每 1000 经济打出的伤害最高', ratio(p => p.dmg * 1000, p => p.gold), num], ['奶妈', '场均给队友加的血最多', mean('heal'), num], ['拆迁队', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
@@ -224,6 +228,8 @@ const FUN = [
   ['bad', '倒霉蛋', () => '离加分永远只差一步的人，和更惨的人。', [
     ['万年老三', '伤害第三的次数最多，第二才有分', count(p => p.third), times], ['老三体质', '伤害第三的比例最高', share(p => p.third), pct, s => `${s.n} 局 ${count(p => p.third)(s)} 次`],
     ['白挨打', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['白挨打体质', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
+    ['一步之遥', '伤害第二，离第一不到 5%，少拿 1 分', count(p => p.near2), times, s => `伤害第二共 ${count(p => p.mark.includes('S'))(s)} 次`], ['功亏一篑', '伤害第三，离第二不到 5%，少拿 2 分', count(p => p.near3), times, s => `伤害第三共 ${count(p => p.third)(s)} 次`],
+    ['血白流了', '承伤第二，离第一不到 5%，少拿 2 分', count(p => p.nearT), times, s => `承伤第二共 ${count(p => p.next)(s)} 次`], ['伤害最不值钱', '平均打出多少伤害才换到 1 分，越多越亏', s => s.n >= state.need && s.pts ? total('dmg')(s) / s.pts : null, num, s => `${s.n} 局 ${s.pts} 分`],
     ['双料倒霉蛋', '同一局伤害第三又承伤第二，一分没有', count(p => p.third && p.next && !p.pts), times], ['尽力了', '自己拿了 3 分以上还是输了的局最多', count(p => p.pts >= 3 && !p.g.win), games], ['陪跑冠军', '一分没拿的局占比最高', share(p => !p.pts), pct, s => `${s.n} 局 ${count(p => !p.pts)(s)} 局零分`],
     ['泉水常客', '场均死亡最多', mean('d'), dec], ['黑白电视机', '场均躺着看黑白屏幕的时间最长', mean('dead'), n => Math.round(n) + ' 秒'], ['拿钱不办事', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true],
     ['胜率洼地', '胜率最低', winRate, pct, wins, true] ]],

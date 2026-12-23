@@ -173,6 +173,10 @@ assert.deepEqual(P.人头收割机.slice(0, 2), ['べ戊14.0', '己14.0']); asse
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.最抢手英雄[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.得分最高英雄, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
+// 差 5% 以内：正好 95% 也算。小乙离甲 5%，丙离小乙 4.2%
+await page(`board.rows[0].five.forEach((p, i) => { p[1] = [100, 95, 91, 50, 1][i] }); draw()`)
+const Q = await panels(); assert.deepEqual(Q.一步之遥, ['小乙1 次']); assert.deepEqual(Q.功亏一篑, ['丙1 次']); await page('refresh()')
+assert.ok(!P.一步之遥 && !P.功亏一篑); assert.deepEqual(P.伤害王, ['甲3 次']); assert.deepEqual(P.累计伤害.slice(0, 2), ['甲27', '小乙24'])
 await page(`[...document.querySelectorAll('#sort button')].find(b => b.textContent === '场均分').click()`)
 assert.deepEqual(await page(`[...document.querySelectorAll('#rank li')].map(r => r.querySelector('.no').textContent + r.dataset.who.split('#')[0] + r.querySelector('.val').textContent)`), ['1甲3.67', '2小乙2.00', '2己2.00', '4べ戊1.00', '5丙0.67', '6丁0.00'])
 await page(`[...document.querySelectorAll('.who')].find(b => b.textContent.startsWith('己')).click()`)
