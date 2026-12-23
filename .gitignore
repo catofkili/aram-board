@@ -1,1 +1,5 @@
 .DS_Store
+client/data.json
+client/puuid.txt
+client/对局/
+client/海克斯对局.json

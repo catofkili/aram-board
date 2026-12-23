@@ -103,6 +103,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') return github(q, body, r)
+    if (q.headers.host === 'someone.github.io' && q.url === '/board/install.html') return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
     if (q.headers.host === 'someone.github.io') return q.url === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url))) : q.url === '/board/data.json' ? r.end(repo.text) : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
     if (q.url.startsWith('/helper/')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(`<!doctype html><body><script>${driver}</script>`)
     if (q.url === '/tool') return r.end(html)
@@ -196,4 +197,24 @@ await page(`publish({ ...board, rows: board.rows.map(r => ({ ...r, five: r.five.
 assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 19)); repo.puts.pop()
 repo.conflict = true; await page('publish(board)'); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
 await page('refresh()'); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
+assert.match(await pub(), /再发布一次/); repo.conflict = false; await page(`document.querySelector('#pub button').click()`); await wait(async () => /已发布/.test(await pub()), '重试发布'); repo.puts.length = 2
+
+// ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
+const now2 = JSON.parse(repo.text); now2.list.push({ id: '己#1006', who: '己#1006' }); repo.text = JSON.stringify(now2)
+const base = JSON.parse(readFileSync(new URL('client-game.json', import.meta.url), 'utf8')), who = [...'甲乙丙丁戊'], puuid = Object.fromEntries(who.map(n => ['p' + (who.indexOf(n) + 1), id(n)]))
+const lcu = (gid, t, vals) => { const g = structuredClone(base); Object.assign(g, { gameId: gid, gameCreation: t }); vals?.forEach(([d, k], i) => Object.assign(g.participants[i].stats, { totalDamageDealtToChampions: d, totalDamageTaken: k })); return g }
+const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.find(p => p[0] === (n === '乙' ? id('乙') : id(n)))).map(p => [p[1], p[2]])
+const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + document.querySelector('#send').hidden`) }
+await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
+assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
+assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)
+assert.match(await pick(JSON.stringify({ names: puuid, games: [lcu(1, same.t, vals)] })), /有 1 局，五个人都在名单里的 1 局，其中网页上还没有的 0 局。\|true$/)
+// 500 是新局；777 是 1 号局换了个编号，伤害承伤都一样，不能算两遍，也不能把更全的 WeGame 数据冲掉
+assert.match(await pick(JSON.stringify({ names: puuid, games: [lcu(500, now - 36e5), lcu(777, same.t, vals)] })), /五个人都在名单里的 2 局，其中网页上还没有的 2 局。\|false$/)
+await page(`document.querySelector('#send').click()`); await wait(async () => /已发布/.test(await page(`document.querySelector('#pub')?.textContent ?? ''`)), '备用方案发布成功')
+const mix = JSON.parse(repo.text); assert.deepEqual(mix.rows.map(r => r.id), ['500', '1', '6', '7']); assert.equal(mix.rows[1].five[0][13], 1, 'MVP 还在'); assert.equal(mix.rows[0].five[0][13], null)
+assert.match(await page(`document.querySelector('#meta').textContent`), /共 4 局/); assert.equal(await page('sessionStorage.hexPublish ?? null'), null)
+assert.ok(!/NaN|undefined|null/.test(await page('document.body.innerText'))); await page(`profile(state.all[0].w); document.querySelectorAll('dialog details').forEach(d => { d.open = true })`); assert.ok(!/NaN|undefined|null/.test(await page(`document.querySelector('dialog').innerText`)))
+// 之后 WeGame 查到了同一局：更全的数据补进去
+await page(`publish({ ...board, rows: [{ ...board.rows[0], five: board.rows[0].five.map(p => p.map(v => v ?? 1)) }] })`); assert.equal(JSON.parse(repo.text).rows[0].five[0][13], 1); assert.equal(JSON.parse(repo.text).rows.length, 4)
 console.log('请求数', [1, 2, 3, 4, 5].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

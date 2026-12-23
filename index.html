@@ -285,7 +285,7 @@ function tally(keys) {
 const USED = [x => x.n, times, x => worth(x)], SCORE = [x => x.avg, x => two(x) + ' 分', x => `用了 ${x.n} 次，胜率 ${pct(x.rate)}`], WON = [x => x.rate, pct, x => `用了 ${x.n} 次，场均 ${two(x.avg)} 分`]
 const chart = (list, kind, look, low) => placed(list.map(x => { const y = { ...x, avg: x.pts / x.n, rate: x.win / x.n }; return { ...y, v: kind[0](y) } }), low, kind === SCORE).map(x => {
   const [fan, n] = [...x.by].sort((a, b) => b[1] - a[1])[0]
-  return { ...look(x.k), who: [fan], no: x.no, text: kind[1](x.v), sub: kind[2](x) + (x.by.size > 1 ? `，${short(fan)}用得最多（${n} 次）` : '') }
+  return { ...look(x.k), who: [fan], no: x.no, text: kind[1](x.v), sub: kind[2](x) + (x.by.size > 1 && n > 1 ? `，${short(fan)}用得最多（${n} 次）` : '') }
 })
 function meta() {
   const many = Math.max(4, state.need), hero = k => ({ label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
@@ -413,7 +413,7 @@ async function gh(method, body, accept = 'application/vnd.github+json') {
   return r.json()
 }
 const base64 = text => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([text])) })
-const tell = text => { $('pub').replaceChildren(el('p', { textContent: text })); $('pub').scrollIntoView({ block: 'center' }) }
+const tell = (text, again) => { $('pub').replaceChildren(el('p', { textContent: text }), ...(again ? [el('button', { className: 'plain', textContent: '再发布一次', onclick: () => publish(again) })] : [])); $('pub').scrollIntoView({ block: 'center' }) }
 
 function ask(data, why) {
   const key = el('input', { id: 'token', type: 'password', autocomplete: 'off', placeholder: 'github_pat_…' })
@@ -432,10 +432,12 @@ async function publish(data) {
     // 名单和日期以新的为准；对局按编号合并，所以换一个数据少的浏览器来发布，也不会把以前的局冲掉
     // 默认格式超过 1 MB（约三千局）会读不到，object 和 raw 格式能到 100 MB，所以分两次取
     const { sha } = await gh('GET', undefined, 'application/vnd.github.object+json'), old = await gh('GET', undefined, 'application/vnd.github.raw+json')
-    const rows = new Map()
+    // 编号不同但五个人的伤害、承伤都一样，也当同一局：WeGame 和游戏客户端的编号没有在真机上核对过，防的是同一局算两遍
+    const rows = new Map(), seen = new Map(), full = r => r.five[0].filter(v => v != null).length
     for (const r of [...(old.rows ?? []), ...data.rows]) {
-      const key = r.id + ':' + r.team, had = rows.get(key)
-      if (!(had?.five[0].length > r.five[0].length)) rows.set(key, r)          // 旧版书签没有击杀、英雄这些，别让它把全的冲掉
+      const sign = r.five.map(p => p.slice(0, 3)).sort().join(), key = seen.get(sign) ?? r.id + ':' + r.team, had = rows.get(key)
+      seen.set(sign, key)
+      if (!had || full(had) <= full(r)) rows.set(key, r)          // 旧版书签和游戏客户端给的数据少几项，别让它把全的冲掉
     }
     const next = { ...data, updated: Date.now(), rows: [...rows.values()].sort((a, b) => b.t - a.t) }
     await gh('PUT', { message: '更新榜单', sha, content: await base64(JSON.stringify(next)) })
@@ -443,12 +445,14 @@ async function publish(data) {
     tell('已发布。你现在看到的就是新榜，群里要等一两分钟才会更新。')
   } catch (code) {
     if (code === 401 || code === 403 || code === 404) { delete localStorage.ghToken; return ask(data, code === 401 ? '令牌不对或过期了。' : '这个令牌没有写这个仓库的权限。') }
-    tell(code === 409 ? '刚好有别人也在发布。回到 WeGame 页面再点一次「发布到网页」。' : '发布失败，可能是连不上 GitHub。回到 WeGame 页面再点一次「发布到网页」。')
+    tell(code === 409 ? '刚好有别人也在发布，再点一次就好。' : '发布失败，可能是连不上 GitHub。', data)
   }
 }
 if (location.hash === '#publish' && opener) {
   addEventListener('message', e => { if (e.origin === WG && e.source === opener) publish(e.data) })
   opener.postMessage('hex-ready', WG)
 }
+// 备用方案（游戏客户端）从 install.html 递过来的
+if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
 </html>
