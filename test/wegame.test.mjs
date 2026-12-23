@@ -37,7 +37,7 @@ const mark = new Function('WG', 'SITE', html.match(/const start = [\s\S]*?\n}\n/
 
 // 甲乙丙丁戊己 在白名单。乙：搜索永远报错；丙：隐藏战绩；丁：第 2 次起搜不到（改名）；庚：查无此人
 const id = n => ({ 甲: '甲#1001', 乙: '乙 乙#1002', 丙: '丙#1003', 丁: '丁#1004', 戊: 'べ戊#1005', 己: '己#1006' }[n] ?? `${n}#9`)
-let run = 0, hiccup = true; const log = []
+let run = 0, hiccup = true, slow = 0; const log = []
 const G = {}
 const add = (gid, age, five, o = {}) => { G[gid] = { gid, t: now - age * DAY, queue: 2400, early: 0, size: 5, five, vals: [[9, 1], [8, 2], [7, 3], [6, 4], [5, 5]], foe: [...'ABCDE'], ...o } }
 add('1', 1, [...'甲乙丙丁戊'])                                   // 甲+3 乙+2 戊+2
@@ -115,6 +115,7 @@ const out = await new Promise((resolve, reject) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') return github(q, body, r)
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
+    if (q.url === '/board-data/data.json') await new Promise(r => setTimeout(r, slow))
     if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.text)
     if (q.headers.host === 'someone.github.io' && q.url.startsWith('/board/install.html')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
     if (q.headers.host === 'someone.github.io') return q.url.split('?')[0] === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url)))  : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
@@ -254,6 +255,10 @@ assert.match(await page(`document.querySelector('#meta').textContent`), /共 4 �
 assert.ok(!/NaN|undefined|null/.test(await page('document.body.innerText'))); await page(`profile(state.all[0].w); document.querySelectorAll('dialog details').forEach(d => { d.open = true })`); assert.ok(!/NaN|undefined|null/.test(await page(`document.querySelector('dialog').innerText`)))
 // 之后 WeGame 查到了同一局：更全的数据补进去
 await page(`publish({ ...board, rows: [{ ...board.rows[0], five: board.rows[0].five.map(p => p.map(v => v ?? 1)) }] })`); assert.equal(JSON.parse(repo.text).rows[0].five[0][13], 1); assert.equal(JSON.parse(repo.text).rows.length, 4)
+// ---- 数据递过来时榜单还没读完、也没选过名字：照样要问名字，不能一片空白 ----
+slow = 1500; await page(`delete localStorage.hexMe; sessionStorage.hexPublish = JSON.stringify({ rows: [] }); location.href = '${SITE}?slow'`)
+await wait(async () => /你是谁/.test(await page(`document.querySelector('#pub')?.textContent ?? ''`)), '榜单没读完时问名字'); assert.ok(await page(`document.querySelector('#pub select').options.length > 5`))
+slow = 0; await page(`localStorage.hexMe = '丙'`)
 // ---- 引导页能看出书签装没装对 ----
 const at = x => page(`document.querySelector('${x}')`+'.textContent')
 await page(`delete localStorage.hexOk; location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#mark')?.onclick && document.querySelector('.n').textContent === '1'`), '引导页')

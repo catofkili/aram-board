@@ -471,6 +471,8 @@ function askName(data) {
 
 async function publish(data) {
   if (!localStorage.ghToken) return ask(data, '数据已经查好了，但这个浏览器还没有发布权限。')
+  // 踩过的坑（2026-12-24）：数据递过来得很快，这时榜单往往还没读完，问名字要用的名单是空的，页面就什么都不显示
+  try { if (!board?.list) await refresh() } catch { return tell('读不到网页上的数据，可能是网络不好。', data) }
   if (!localStorage.hexMe) return askName(data)
   tell('正在发布…')
   try {
