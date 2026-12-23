@@ -1,28 +1,37 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>海克斯大乱斗记分 · 安装</title>
+<meta name="theme-color" content="#010a13">
+<title>海克斯记分 · 更新数据</title>
 <style>
-  :root { color-scheme: light dark }
-  body { font: 16px/1.7 "Microsoft YaHei", system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px }
-  h1 { font-size: 24px } h2 { font-size: 18px; margin-top: 28px }
-  #mark { display: inline-block; padding: 10px 20px; border-radius: 8px; background: #c8961e; color: #fff; font-weight: 700; text-decoration: none; cursor: grab }
+  /* 配色和排行榜网页一致 */
+  :root { color-scheme: dark; --ink: #f0e6d2; --dim: #a09b8c; --gold: #c8aa6e; --bronze: #785a28; --title: "Songti SC", "Noto Serif CJK SC", "STZhongsong", "Microsoft YaHei", serif }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #010a13 radial-gradient(110% 700px at 50% 0, #0c2d44, transparent) no-repeat; color: var(--ink); font: 16px/1.7 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif }
+  main { max-width: 760px; margin: 0 auto; padding: 40px max(4vw, 16px) 56px }
+  h1 { margin: 0; font: 900 36px/1.2 var(--title) } h2 { margin: 40px 0 12px; font: 900 23px/1.3 var(--title); color: var(--gold) } p { margin: 6px 0 } a { color: #7fe9df } .dim { color: var(--dim) }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: n } ol li { counter-increment: n; position: relative; padding: 14px 0 14px 54px; border-top: 1px solid #1c2a35 } ol li::before { content: counter(n); position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border: 1.5px solid var(--gold); border-radius: 50%; text-align: center; font: 700 18px/31px var(--title); color: var(--gold) }
+  ul { margin: 0; padding-left: 20px } ul li { margin: 8px 0 } ol .btn { margin: 8px 0 4px }
+  .btn { display: inline-block; padding: 11px 26px; border: 1.5px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); color: var(--ink); font-weight: 700; text-decoration: none } .btn:hover { background: linear-gradient(#2c5470, #123045); box-shadow: 0 0 16px #c8aa6e59 } :focus-visible { outline: 2px solid #0ac8b9; outline-offset: 2px }
+  #mark { background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; cursor: grab }
 </style>
-<h1>海克斯大乱斗记分</h1>
-<p>群里只要一个人用。电脑上的 Chrome 或 Edge 都行，不用开游戏。</p>
-<h2>装一次</h2>
+<main>
+<h1>更新积分榜</h1>
+<p class="dim">管理员用。电脑上的 Chrome 或 Edge 都行，不用开游戏。<a href="./">回排行榜</a></p>
+<h2>第一次用：装书签</h2>
 <ol>
   <li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）让书签栏显示出来。</li>
-  <li>把这个按钮<b>拖到书签栏</b>：<a id="mark">海克斯记分</a></li>
+  <li>把这个按钮拖到书签栏。以前拖过的先删掉。<br><a id="mark" class="btn">海克斯记分</a></li>
 </ol>
 <h2>每次更新</h2>
 <ol>
-  <li>在 <a href="https://www.wegame.com.cn/home/" target="_blank">WeGame 首页</a> 登录（QQ 或微信扫码）。</li>
-  <li>点书签栏里的「海克斯记分」。第一次点会跳到 WeGame 战绩页，<b>到了再点一次</b>，记分板就出来了。</li>
-  <li>点「更新战绩」，等它跑完，再点「发布到网页」，一两分钟后<a href="./">排行榜网页</a>就是新的。只补新的对局，同一局不会重复算。<b>一天更新一两次就够</b>，短时间反复点，WeGame 会要求人机验证，得等半小时以上。</li>
+  <li>打开 WeGame 战绩页，没登录就用 QQ 或微信扫码。<br><a class="btn" id="go" href="https://www.wegame.com.cn/helper/lol/v2/index.html" target="_blank" rel="noopener">打开 WeGame 战绩页</a></li>
+  <li>在那个页面上点书签栏里的「海克斯记分」，记分板就出来了。</li>
+  <li>点「更新战绩」，等它跑完，再点「发布到网页」。一两分钟后群里就能看到新榜。</li>
 </ol>
+<p class="dim">一天更新一两次就够。短时间反复点，WeGame 会要求人机验证，得等半小时。</p>
 <h2>计分规则</h2>
 <ul>
   <li>己方五个人都在白名单里才算。重开不算，挂机的局照算，输赢都算。</li>
@@ -36,12 +45,13 @@
   <li>第一次发布要填一个 GitHub 令牌，页面上有步骤。令牌只存在你的浏览器里，别发给别人。</li>
   <li>「从」那个日期既是统计的起点，也是往前拉战绩的起点。改早了要再点一次「更新战绩」。</li>
 </ul>
+</main>
 <script>
 // 整个工具就是下面这个函数，最后被转成书签。它在 WeGame 自己的页面里运行，用的是当前登录，只查战绩。
 async function HEX() {
   // WeGame 只认从战绩页发出的查询（从首页发会报「登录信息过期」8000120），所以不在那里就先跳过去
   const HOME = 'https://www.wegame.com.cn/helper/lol/v2/index.html'
-  if (!location.href.startsWith(HOME)) { location.href = HOME; return }
+  if (!location.href.startsWith(HOME)) { if (!open(HOME)) location.href = HOME; return }       // 在别的网页上点了：新开标签页，不顶掉原来的
   document.getElementById('hex-board')?.remove()
 
   const SITE = ''                                         // 排行榜网页的地址，装书签时填进来；空的就没有「发布」按钮
@@ -108,7 +118,7 @@ fhdksjfhkdjskjss#42092
         code = +r.result.error_code
         if (code === 0) return r
       } catch {}
-      if ([8000102, 8025004, 8025009, 8000120].includes(code)) throw Error('WeGame 没登录或登录过期了。去 WeGame 首页登录，再回来点书签。')
+      if ([8000102, 8025004, 8025009, 8000120].includes(code)) { $('login').hidden = false; throw Error('WeGame 没登录或登录过期了。点「去首页登录」，登录好了回到这个标签页，再点「更新战绩」。') }
       if (code === 8000022) { save('pause', Date.now() + 18e5); throw Error('WeGame 嫌查得太多，要求人机验证。已经拉到的都在，半小时后再更新。') }
       if ([8000009, 8000021].includes(code)) return { hidden: true }
       if (i === 3 || [8000004, 8000023].includes(code)) return { code }
@@ -259,6 +269,7 @@ fhdksjfhkdjskjss#42092
       <label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
       <button id="publish">发布到网页</button><button id="copy">复制文字版</button><button id="backup">备份</button>
       <button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden><button id="close">关闭</button></div>
+    <p><button id="login" hidden>去首页登录</button></p>
     <p id="say" role="status"></p>
     <details><summary>白名单（<span id="count"></span> 人）</summary>
       <p class="dim">一行一个：游戏名#编号。想显示别的称呼就写 游戏名#编号=称呼；小号写同一个称呼，分数会合并。</p><textarea id="list"></textarea></details>
@@ -336,6 +347,7 @@ fhdksjfhkdjskjss#42092
       $('list').value = b.list; save('list', b.list); save('games', games); save('ids', ids); render(); say('已恢复。')
     } catch { say('这个文件不是记分备份。') }
   }
+  $('login').onclick = () => { open('https://www.wegame.com.cn/home/'); $('login').hidden = true }       // 没真退出的话，打开首页登录就自己恢复了
   $('close').onclick = () => host.remove()
   document.documentElement.append(host)
   render()

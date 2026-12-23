@@ -82,7 +82,7 @@ onload = async () => {
       a.click(); await new Promise(r => st(r, 300))
     }
     await document.getElementById('hex-board').shadowRoot.getElementById('update').onclick()
-    out.push({ say: $('say').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
+    out.push({ login: $('login').hidden, say: $('say').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
   }
   // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
   const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
@@ -136,7 +136,7 @@ assert.deepEqual(pts(b), { '甲#1001': 11, 小乙: 6, '丙#1003': 2, 'べ戊#100
 assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '1'), 1);   // 6 号重查，1 号补趣味数据
  assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
 // 第 3 次：登录过期 → 说清楚，已有数据不丢
-assert.match(c.say, /没登录或登录过期/); assert.deepEqual(c.rank, b.rank)
+assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
 assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.equal(d.said, '已恢复。')
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
 assert.match(e.v1, /要求人机验证/); assert.match(e.v2, /再等 30 分钟/); assert.equal(log.filter(l => l[0] === 5).length, 0); assert.ok(e.publish)
@@ -170,10 +170,13 @@ assert.deepEqual(P.把把吃分, ['甲3 局', '小乙3 局']); assert.deepEqual(
 assert.match(await page(`[...document.querySelectorAll('.board')].find(b => b.querySelector('h3').textContent === '把把吃分').querySelector('small').textContent`), /^\d+月\d+日 \d\d:\d\d 到 .*，共 11 分$/)
 assert.equal(await page(`document.querySelector('#rank .last').textContent`), '353')
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.炮台成精.slice(0, 2), ['甲9', '小乙8'])
-assert.deepEqual(P.人头狗.slice(0, 2), ['べ戊14.0', '己14.0']); assert.deepEqual(P.瘟神.slice(0, 1), ['己0%']); assert.deepEqual(P.气得睡不着, ['丙差 1', '丙差 1'])
+assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.deepEqual(P.瘟神.slice(0, 1), ['己0%']); assert.deepEqual(P.气得睡不着, ['丙差 1', '丙差 1'])
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
+// 得分为主、胜率为次：搭档按两人得分之和排（甲乙三局 5+7+5 分）；同分时胜率高的名次高
+assert.deepEqual(P.天作之合.slice(0, 2), ['小乙 + 甲5.67 分', 'べ戊 + 甲5.00 分']); assert.deepEqual(P.卧龙凤雏.slice(0, 1), ['丁 + 丙0.67 分']); assert.deepEqual(P.斗公预备役.slice(0, 1), ['丁0.00'])
+assert.deepEqual(await page(`placed([{ v: 2, avg: 2, rate: .2, n: 9 }, { v: 2, avg: 2, rate: .5, n: 1 }, { v: 3, avg: 3, rate: 0, n: 1 }], false, true).map(x => [x.no, x.rate])`), [[1, 0], [2, .5], [3, .2]])
 // 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
 await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
 const R = await panels(); assert.deepEqual(R.花样马桶奖, ['小乙2']); assert.deepEqual(R['JackeyLove 奖'], ['小乙3 次']); assert.deepEqual(R.脆皮也有大容量, ['小乙2', '小乙2', '小乙1'])
