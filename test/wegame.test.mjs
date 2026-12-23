@@ -156,6 +156,7 @@ const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
 assert.match(await page(`document.querySelector('#meta').textContent`), /日 18:00 起，共 3 局/)
+assert.deepEqual(await page(`[...document.querySelectorAll('#rank .tier')].map(e => e.textContent)`), ['斗帝', '斗圣', '斗尊', '斗尊', '斗尊', '斗公'])
 const webRank = () => page(`[...document.querySelectorAll('#rank li')].map(r => r.dataset.who + ',' + r.dataset.row)`)
 const toolRank = b.rank.map(r => [r[1], +r[2], +r[3], +r[5], +r[6], +r[7]].join())
 assert.deepEqual((await webRank()).sort(), toolRank.sort())        // 网页上的榜 = 书签里的榜

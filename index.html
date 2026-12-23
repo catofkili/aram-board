@@ -44,7 +44,7 @@
   .spark { position: absolute; bottom: -10px; width: 5px; height: 5px; rotate: 45deg; background: #7ff5ea; opacity: 0; z-index: -1; animation: rise 9s linear infinite }
   @keyframes rise { 10% { opacity: .9 } 80% { opacity: .5 } 100% { transform: translateY(-620px); opacity: 0 } }
 
-  /* ---- 通用标题、段位、头像 ---- */
+  /* ---- 通用标题、等级、头像 ---- */
   section { padding-block: 52px 0 } h2 { display: flex; align-items: center; gap: 14px; font: 900 30px/1.2 var(--title); color: var(--ink) }
   h2::before { content: ""; width: 13px; height: 13px; rotate: 45deg; border: 2px solid var(--gold); background: var(--blue); box-shadow: 0 0 12px var(--blue) } h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--bronze), transparent) }
   .lead { margin-top: 8px; color: var(--dim); font-size: 15px }
@@ -115,7 +115,7 @@
     <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
   </div></section>
   <div id="fun"></div>
-  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。段位按总分名次划分。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。</p></footer>
+  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。等级按总分名次划分，斗帝最高，斗公垫底。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。</p></footer>
 </main>
 <dialog id="card" aria-labelledby="title"></dialog>
 <script>
@@ -153,7 +153,8 @@ const picture = (hero, kind, loading = 'lazy') => art(el('img', { alt: '', loadi
 
 // ---- 统计 ----
 const EXTRA = ['hero', 'k', 'd', 'a', 'gold', 'cc', 'quadra', 'penta', 'honor', 'heal', 'dead', 'tower', 'items', 'augs']      // 顺序和书签里的 extra() 一致；旧数据没有这些
-const TIERS = [['最强王者', '#f4c874'], ['傲世宗师', '#ff6b5e'], ['超凡大师', '#c77dff'], ['璀璨钻石', '#7aa7ff'], ['流光翡翠', '#2fd08a'], ['华贵铂金', '#4fc3c0'], ['荣耀黄金', '#e0b04c'], ['不屈白银', '#a9b8c2'], ['英勇黄铜', '#b9805a'], ['坚韧黑铁', '#8a8079']]
+// 《斗破苍穹》的修炼等级，从高到低。最后一档本来是「斗之气」，群里点名要叫斗公
+const TIERS = [['斗帝', '#f4c874'], ['斗圣', '#ff6b5e'], ['斗尊', '#c77dff'], ['斗宗', '#7aa7ff'], ['斗皇', '#4fc3c0'], ['斗王', '#2fd08a'], ['斗灵', '#b5d36a'], ['大斗师', '#e0b04c'], ['斗师', '#a9b8c2'], ['斗者', '#b9805a'], ['斗公', '#d982a8']]
 
 function crunch() {
   // 名单可能改过：五个人都还在现在的名单里才算。加分是书签算好的，这里只加总
@@ -182,7 +183,8 @@ function crunch() {
   const all = [...people.values()].sort((a, b) => b.pts - a.pts || a.log.length - b.log.length)
   for (const s of all) {
     s.n = s.log.length; s.no = all.findIndex(x => x.pts === s.pts) + 1
-    s.tier = TIERS[s.no <= 3 ? s.no - 1 : Math.min(9, 3 + Math.floor((s.no - 4) / Math.max(1, all.length - 3) * 7))]
+    // 前三名各占一档，中间按名次平分，垫底的（同分的一起）一定是斗公
+    s.tier = TIERS[s.no <= 3 ? s.no - 1 : s.pts === all.at(-1).pts ? 10 : 3 + Math.floor((s.no - 4) / (all.length - 3) * 8)]
     const h = new Map(); for (const p of s.log) if (p.hero) { const x = h.get(p.hero) ?? { hero: p.hero, n: 0, win: 0 }; x.n++; x.win += p.g.win; h.set(p.hero, x) }
     s.heroes = [...h.values()].sort((a, b) => b.n - a.n || b.win - a.win); s.hero = s.heroes[0]?.hero
   }
