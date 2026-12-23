@@ -204,7 +204,7 @@ const now2 = JSON.parse(repo.text); now2.list.push({ id: '己#1006', who: '己#1
 const base = JSON.parse(readFileSync(new URL('client-game.json', import.meta.url), 'utf8')), who = [...'甲乙丙丁戊'], puuid = Object.fromEntries(who.map(n => ['p' + (who.indexOf(n) + 1), id(n)]))
 const lcu = (gid, t, vals) => { const g = structuredClone(base); Object.assign(g, { gameId: gid, gameCreation: t }); vals?.forEach(([d, k], i) => Object.assign(g.participants[i].stats, { totalDamageDealtToChampions: d, totalDamageTaken: k })); return g }
 const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.find(p => p[0] === (n === '乙' ? id('乙') : id(n)))).map(p => [p[1], p[2]])
-const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + document.querySelector('#send').hidden`) }
+const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + (getComputedStyle(document.querySelector('#send')).display === 'none')`) }
 await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)

@@ -15,6 +15,7 @@
   ol { margin: 0; padding: 0; list-style: none; counter-reset: n } ol li { counter-increment: n; position: relative; padding: 14px 0 14px 54px; border-top: 1px solid #1c2a35 } ol li::before { content: counter(n); position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border: 1.5px solid var(--gold); border-radius: 50%; text-align: center; font: 700 18px/31px var(--title); color: var(--gold) }
   ul { margin: 0; padding-left: 20px } ul li { margin: 8px 0 } ol .btn { margin: 8px 0 4px }
   .btn { display: inline-block; padding: 11px 26px; border: 1.5px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); color: var(--ink); font-weight: 700; text-decoration: none; font-size: 16px; font-family: inherit; cursor: pointer } .btn:hover { background: linear-gradient(#2c5470, #123045); box-shadow: 0 0 16px #c8aa6e59 } :focus-visible { outline: 2px solid #0ac8b9; outline-offset: 2px }
+  [hidden] { display: none !important }      /* .btn 的 display 会盖过 hidden */
   #mark { background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; cursor: grab }
 </style>
 <main>
