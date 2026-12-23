@@ -92,7 +92,7 @@
 
   @media (max-width: 760px) {
     .hero { padding-block: 26px 32px } .stage { grid-template-columns: minmax(0, 1fr) } h1 { font-size: 36px } h1 wbr { display: none } #meta { margin-top: 6px; font-size: 14px } .hero::before { background: linear-gradient(#010a13cc, #010a1366 40%, #010a13) }
-    .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 10 } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
+    .tops { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 10px } .tops .card { max-height: 230px; width: 100% } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 10 } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
     section { padding-top: 40px } h2 { font-size: 25px } nav a { padding-inline: 11px }
     .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none } .tabs button { flex: none; min-height: 44px }
     #rank li { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 4px } #rank .no, #rank .face { grid-row: 1 / 4 } .bar { grid-column: 3; grid-row: 2; height: 16px } .bar i { font-size: 13px; line-height: 16px } .val { grid-column: 4; grid-row: 1 } .last { grid-column: 3 / -1; grid-row: 3; justify-content: flex-start; margin-top: 3px } .last i { width: 20px; height: 18px; font-size: 13px; line-height: 18px } .side { grid-column: 4; grid-row: 2; font-size: 13px } .tier { display: inline-block } #rank .tag { margin-right: 6px }
@@ -341,6 +341,7 @@ function draw() {
   // 前三名（同分的一起上，最多五张），第一名放第二个位置，也就是中间
   const lead = all.filter(s => s.no <= 3).slice(0, 5), order = lead.length > 1 ? [lead[1], lead[0], ...lead.slice(2)] : lead
   art($('splash'), all[0].hero || 201, 'sourceImg')            // 旧数据没有英雄时用布隆，弗雷尔卓德的
+  $('tops').style.setProperty('--k', Math.max(1, order.length - 1))          // 手机上第一名独占一行，其余几张平分下一行
   $('tops').replaceChildren(...order.map(s => el('button', { type: 'button', className: 'card', style: { '--c': s.tier[1] }, onclick: open(s.w) }, picture(s.hero, s === all[0] && innerWidth <= 760 ? 'centerImg' : 'loadingImg', 'eager'),
     el('span', { className: 'info' }, el('span', { className: 'rank', textContent: s.tier[0] }), el('b', { textContent: short(s.w) }), el('span', { className: 'num gilt', textContent: s.pts }), el('small', { textContent: `${s.n} 局` }), heroName(s.hero) ? el('small', { textContent: '最常用 ' + heroName(s.hero) }) : null))))
 
