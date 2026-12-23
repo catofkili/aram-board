@@ -1,0 +1,162 @@
+// 运行：node test/wegame.test.mjs。假的 WeGame、假的 GitHub（同域名、自签证书）+ 无头 Chrome：
+// 点书签 → 更新三次 → 备份恢复 → 触发人机验证 → 发布到网页（先填错令牌）→ 核对网页
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:https'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const T = mkdtempSync(join(tmpdir(), 'hex-')), DAY = 864e5, now = Date.now()
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', `${T}/k`, '-out', `${T}/c`, '-days', '2', '-subj', '/CN=x'], { stdio: 'ignore' })
+const PORT = 20000 + Math.floor(Math.random() * 9000), SITE = 'https://someone.github.io/board/', KEY = 'test-key-1'
+
+// 假 GitHub：仓库里的 data.json 和它的 sha。Pages 直接读同一份
+const repo = { text: '{}', sha: 'sha0', puts: [], conflict: false }
+const github = (q, body, r) => {
+  const head = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
+  const send = (code, x) => r.writeHead(code, head).end(typeof x === 'string' ? x : JSON.stringify(x))
+  if (q.method === 'OPTIONS') return send(204, '')
+  assert.equal(q.url.split('?')[0], '/repos/someone/board/contents/data.json')
+  if (q.headers.authorization !== 'Bearer ' + KEY) return send(q.headers.authorization === 'Bearer read-only' ? 403 : 401, {})
+  if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? repo.text : { sha: repo.sha })
+  const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) return send(409, {})
+  repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text); send(200, {})
+}
+const html = readFileSync(new URL('../install.html', import.meta.url), 'utf8')
+
+// 甲乙丙丁戊己 在白名单。乙：搜索永远报错；丙：隐藏战绩；丁：第 2 次起搜不到（改名）；庚：查无此人
+const id = n => ({ 甲: '甲#1001', 乙: '乙 乙#1002', 丙: '丙#1003', 丁: '丁#1004', 戊: 'べ戊#1005', 己: '己#1006' }[n] ?? `${n}#9`)
+let run = 0, hiccup = true; const log = []
+const G = {}
+const add = (gid, age, five, o = {}) => { G[gid] = { gid, t: now - age * DAY, queue: 2400, early: 0, size: 5, five, vals: [[9, 1], [8, 2], [7, 3], [6, 4], [5, 5]], foe: [...'ABCDE'], ...o } }
+add('1', 1, [...'甲乙丙丁戊'])                                   // 甲+3 乙+2 戊+2
+add('2', 1.1, [...'甲乙丙丁戊'], { early: 1 })                    // 重开
+add('3', 1.2, [...'甲乙丙丁外'])                                 // 队里有外人
+add('4', 1.3, [...'甲乙丙丁戊'], { queue: 450 })                  // 普通大乱斗
+add('5', 1.4, [...'甲外人路过'], { size: 1 })                     // 单排，不该查详情
+add('6', 1.5, [...'甲乙丙丁戊'], { vals: [[9, 9], [8, 1], [8, 2], [1, 3], [0, 4]] })  // 甲 5 分；乙丙并列第二各 +2。第 1 次详情报错
+add('7', 1.6, [...'甲乙丙丁己'], { leaver: 1 })                   // 有人挂机，照算：甲+3 乙+2 己+2
+for (let i = 0; i < 25; i++) add('5' + (10 + i), 2 + i / 10, [...'甲外人路过'], { size: 1 })   // 翻页
+add('8', 30, [...'甲乙丙丁戊'])                                  // 太早
+const reply = (fn, b) => {
+  const ok = x => ({ result: { error_code: 0 }, ...x }), err = c => ({ result: { error_code: c } })
+  if (run === 3) return err(8000102)
+  if (run === 4) return err(8000022)
+  if (fn === 'SearchPlayer') {
+    const n = [...'甲乙丙丁戊己'].find(n => id(n) === b.nickname)
+    if (n === '乙') return err(8228001)
+    if (!n || (n === '丁' && run > 1)) return err(8000004)
+    return ok({ players: [{ area: 14, tag_num: +id(n).split('#')[1], openid: 'wrong-area' }, { area: 1, tag_num: +id(n).split('#')[1], openid: 'o' + n }] })
+  }
+  if (fn === 'GetBattleList') {
+    assert.equal(b.count, 10); if (b.id === 'o丙') return err(8000021)
+    if (b.id === 'o甲' && b.offset === 10 && hiccup) { hiccup = false; return null }        // 网络抖一下，应自动重试
+    const mine = Object.values(G).filter(g => g.five.some(n => 'o' + n === b.id)).sort((x, y) => y.t - x.t)
+    return ok({ battles: mine.slice(b.offset, b.offset + 10).map(g => ({ game_id: g.gid, game_start_time: String(g.t), game_queue_id: g.queue, was_early_surrender: g.early, team_made_size: g.size })) })
+  }
+  const g = G[b.game_id]
+  if (g.gid === '6' && run === 1) return err(8000002)
+  const side = (names, team, v) => names.map((n, i) => ({ openid: 'o' + n, tagName: encodeURIComponent(id(n)), teamId: team, win: g.leaver ? 'LeaverFail' : 'Win', totalDamageToChampions: v[i][0], totalDamageTaken: v[i][1] }))
+  return ok({ battle_detail: { player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
+}
+// 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
+const driver = `
+const st = setTimeout; window.setTimeout = (f, ms) => st(f, ms / 100)
+const send = (p, x) => fetch(p, { method: 'POST', body: JSON.stringify(x) })
+onunhandledrejection = e => send('/error', String(e.reason?.stack ?? e.reason))
+onerror = m => send('/error', String(m))
+onload = async () => {
+  const doc = new DOMParser().parseFromString(await (await fetch('/tool')).text(), 'text/html')
+  const bookmark = new Function(doc.scripts[0].textContent.split("document.getElementById('mark').href")[0] + 'return bookmark')()
+  const a = document.createElement('a'); a.href = bookmark('${SITE}'); document.body.append(a)
+  const out = []
+  for (let i = 1; i <= 3; i++) {
+    await send('/run', i); a.click(); await new Promise(r => st(r, 300))
+    const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
+    if (i === 1) { out.push({ n: $('count').textContent }); $('list').value = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'; $('list').onchange() }
+    await $('update').onclick()
+    out.push({ say: $('say').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
+  }
+  // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
+  const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
+  const rows = () => [...$('rank').rows].slice(1).map(r => r.textContent)
+  const before = rows(); let blob; const make = URL.createObjectURL; URL.createObjectURL = b => make.call(URL, blob = b)
+  $('backup').onclick(); localStorage.clear(); a.click(); await new Promise(r => st(r, 300))
+  const empty = rows().length, dt = new DataTransfer(); dt.items.add(new File([blob], 'b.json')); $('file').files = dt.files
+  await $('file').onchange(); const after = rows(), said = $('say').textContent
+  const dt2 = new DataTransfer(); dt2.items.add(new File(['乱写的'], 'x.json')); $('file').files = dt2.files; await $('file').onchange()
+  out.push({ before, empty, after, said, junk: $('say').textContent, kept: rows() })
+  // 人机验证：第一下说清楚，第二下根本不发请求
+  await send('/run', 4); await $('update').onclick(); const v1 = $('say').textContent; await send('/run', 5); await $('update').onclick()
+  out.push({ v1, v2: $('say').textContent, publish: !$('publish').hidden })
+  $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv'); $('publish').onclick()
+  await send('/done', out)
+}`
+const out = await new Promise((resolve, reject) => {
+  const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
+    let body = ''; for await (const c of q) body += c
+    if (q.headers.host === 'api.github.com') return github(q, body, r)
+    if (q.headers.host === 'someone.github.io') return q.url === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url))) : q.url === '/board/data.json' ? r.end(repo.text) : r.writeHead(404).end()
+    if (q.url.startsWith('/helper/')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(`<!doctype html><body><script>${driver}</script>`)
+    if (q.url === '/tool') return r.end(html)
+    if (q.url === '/error') { r.end('0'); return reject(Error(JSON.parse(body))) }
+    if (q.url === '/run') { run = JSON.parse(body); return r.end('0') }
+    if (q.url === '/done') { r.end('0'); return resolve(JSON.parse(body)) }
+    if (!q.url.startsWith('/api/')) return r.writeHead(404).end()
+    const fn = q.url.split('/').pop(), b = JSON.parse(body); log.push([run, fn, b.game_id ?? b.id ?? b.nickname])
+    const x = reply(fn, b); x ? r.end(JSON.stringify(x)) : q.socket.destroy()
+  }).listen(0, '127.0.0.1', () => {
+    const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless', '--no-first-run', '--no-proxy-server', `--user-data-dir=${T}/p`, '--ignore-certificate-errors',
+      `--host-resolver-rules=${['www.wegame.com.cn', 'someone.github.io', 'api.github.com'].map(h => `MAP ${h}:443 127.0.0.1:${s.address().port}`)}`, '--disable-popup-blocking', `--remote-debugging-port=${PORT + 1}`, 'https://www.wegame.com.cn/helper/lol/v2/index.html'], { stdio: 'ignore' })
+    const t = setTimeout(() => reject(Error('超时，最后的请求：' + JSON.stringify(log.slice(-3)))), 20000)
+    process.on('exit', () => c.kill())
+    const end = f => v => { clearTimeout(t); f(v) }
+    resolve = end(resolve); reject = end(reject)
+  })
+})
+console.dir(out, { depth: null, breakLength: 160 })
+const n = (r, fn, x) => log.filter(l => l[0] === r && l[1] === fn && (!x || l[2] === x)).length
+const pts = o => Object.fromEntries(o.rank.map(r => [r[1], +r[2]]))
+const [first, a, b, c, d, e] = out
+assert.equal(first.n, '34')
+// 第 1 次：6 号详情失败；乙靠队友记录认出来；丙隐藏也照算
+assert.deepEqual(pts(a), { '甲#1001': 6, 小乙: 4, 'べ戊#1005': 2, '己#1006': 2, '丙#1003': 0, '丁#1004': 0 })
+assert.match(a.note, /有效 2 局。未计入：重开 1 局，队里有非白名单的人 1 局/)
+assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到：庚#77（名字或编号不对/); assert.match(a.say, /查不到：已#1006（真名是不是 己#1006？/); assert.match(a.say, /有 1 局详情没读到/)
+assert.equal(n(1, 'GetBattleDetail', '2') + n(1, 'GetBattleDetail', '4') + n(1, 'GetBattleDetail', '510'), 0)
+// 第 2 次：补上 6 号，丁改名仍认得，已有的不重复查
+assert.deepEqual(pts(b), { '甲#1001': 11, 小乙: 6, '丙#1003': 2, 'べ戊#1005': 2, '己#1006': 2, '丁#1004': 0 })
+assert.equal(n(2, 'GetBattleDetail'), 1); assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
+// 第 3 次：登录过期 → 说清楚，已有数据不丢
+assert.match(c.say, /没登录或登录过期/); assert.deepEqual(c.rank, b.rank)
+assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.equal(d.said, '已恢复。')
+assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
+assert.match(e.v1, /要求人机验证/); assert.match(e.v2, /再等 30 分钟/); assert.equal(log.filter(l => l[0] === 5).length, 0); assert.ok(e.publish)
+
+// ---- 发布到网页：用调试协议操作弹出来的排行榜页 ----
+const wait = async (f, what) => { for (let i = 0; i < 50; i++) { const x = await f(); if (x) return x; await new Promise(r => setTimeout(r, 100)) } throw Error('等不到：' + what) }
+const tab = await wait(async () => (await (await fetch(`http://127.0.0.1:${PORT + 1}/json`)).json()).find(t => t.url.startsWith(SITE)), '排行榜页')
+const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r }); let seq = 0
+const page = expression => new Promise((ok, no) => { const id = ++seq; const h = m => { const d = JSON.parse(m.data); if (d.id !== id) return; ws.removeEventListener('message', h); d.result.exceptionDetails ? no(Error(JSON.stringify(d.result.exceptionDetails))) : ok(d.result.result.value) }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })) })
+const type = k => page(`document.querySelector('#pub input').value = '${k}'; document.querySelector('#pub form').requestSubmit()`)
+const pub = () => page(`document.querySelector('#pub').textContent`)
+await wait(async () => /第一次发布/.test(await pub()), '令牌框'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
+await type('wrong'); await wait(async () => /令牌不对/.test(await pub()), '令牌错误提示')
+await type('read-only'); await wait(async () => /没有写这个仓库的权限/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
+await type(KEY); await wait(async () => /已发布/.test(await pub()), '发布成功')
+const saved = repo.text, j = JSON.parse(saved)
+assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
+assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
+const webRank = () => page(`[...document.querySelectorAll('#rank li')].map(r => r.dataset.who + ',' + r.dataset.row)`)
+const toolRank = b.rank.map(r => [r[1], +r[2], +r[3], +r[5], +r[6], +r[7]].join())
+assert.deepEqual((await webRank()).sort(), toolRank.sort())        // 网页上的榜 = 书签里的榜
+assert.deepEqual(await page(`[...document.querySelectorAll('.pillar')].map(p => p.textContent)`), ['小乙62', '甲111', '己23', 'べ戊23', '丙23'])   // 前三名，同分一起上
+await page(`[...document.querySelectorAll('.who')].find(b => b.textContent.startsWith('己')).click()`)
+assert.equal(await page(`document.querySelector('#title').textContent + document.querySelectorAll('article').length`), '己的 1 局1')
+
+// ---- 再次发布：旧局保留、名单以新的为准；和别人撞车时说清楚 ----
+await page(`publish({ ...board, rows: [], list: board.list.filter(p => !p.id.startsWith('己')) })`)
+assert.equal(JSON.parse(repo.text).rows.length, 3); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
+repo.conflict = true; await page('publish(board)'); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
+await page('refresh()'); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
+console.log('请求数', [1, 2, 3, 4, 5].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()
