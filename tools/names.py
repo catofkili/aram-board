@@ -15,10 +15,15 @@ def get(url):
 
 
 items = get("https://game.gtimg.cn/images/lol/act/img/js/items/items.js")["items"]
-augments = get("https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/zh_cn/v1/cherry-augments.json")
+DATA = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/zh_cn/v1/"
+augments = get(DATA + "cherry-augments.json")
 # 只要成装：不能再合成、卖价够高，去掉鞋子和消耗品。散件的「得分」没有意义
 big = {i["itemId"]: i["name"] for i in items
        if not i["into"] and int(i["total"] or 0) >= 2000 and not {"Boots", "Consumable", "Trinket"} & set(i["types"])}
+# 腾讯的表里没有会进化的装备（魔切、炽天使之拥、末日寒冬），从另一份补
+known = {i["itemId"] for i in items}
+big |= {str(i["id"]): i["name"] for i in get(DATA + "items.json")
+        if str(i["id"]) not in known and i["name"] and not i["to"] and i["priceTotal"] >= 2000 and not {"Boots", "Consumable", "Trinket"} & set(i["categories"])}
 tier = {"kSilver": 0, "kGold": 1, "kPrismatic": 2}
 names = {
     "items": big,

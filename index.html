@@ -115,7 +115,7 @@
     <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
   </div></section>
   <div id="fun"></div>
-  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。段位按总分名次划分。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，与 Riot Games、腾讯无关。英雄图片版权归 Riot Games。</p></footer>
+  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。段位按总分名次划分。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。</p></footer>
 </main>
 <dialog id="card" aria-labelledby="title"></dialog>
 <script>
@@ -211,35 +211,40 @@ const wins = s => `${s.n} 局赢了 ${count(p => p.g.win)(s)} 局`
 // 排名依据：名字、怎么算、怎么显示、是不是平均类
 const SORT = { pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts'), two, 1], n: ['场次', s => s.n, String], win: ['胜率', winRate, pct, 1], dmg: ['场均伤害', mean('dmg'), num, 1], taken: ['场均承伤', mean('taken'), num, 1],
   k: ['场均击杀', mean('k'), dec, 1], a: ['场均助攻', mean('a'), dec, 1], d: ['场均死亡', mean('d'), dec, 1], kda: ['KDA', kda, two, 1], gold: ['场均经济', mean('gold'), num, 1], join: ['参团率', mean('join'), pct, 1] }
-// 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排
+// 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排。称号尽管玩梗，说明要让没看过的人也懂在比什么
+const isD = p => p.mark.includes('D'), isT = p => p.mark.includes('T'), part = f => s => `${s.n} 局里占 ${pct(count(f)(s) / s.n)}`
+const shooter = p => p.hero && heroes.get(p.hero)?.roles?.includes('marksman')          // 射手，也就是 AD
 const FUN = [
   ['hall', '名人堂', () => `平均和比例类的榜，打满 ${state.need} 局才能上。点名字看个人资料。`, [
-    ['输出机器', '场均对英雄伤害最高', mean('dmg'), num], ['队伍大腿', '平均每局打出全队伤害的比例最高', mean('part'), pct],
-    ['伤害王', '单局伤害第一的次数最多', count(p => p.mark.includes('D')), times, s => `${s.n} 局里占 ${pct(count(p => p.mark.includes('D'))(s) / s.n)}`], ['承伤王', '单局承伤第一的次数最多', count(p => p.mark.includes('T')), times, s => `${s.n} 局里占 ${pct(count(p => p.mark.includes('T'))(s) / s.n)}`],
-    ['累计伤害', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'], ['累计承伤', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'], ['人形坦克', '场均承受伤害最高', mean('taken'), num],
-    ['人头收割机', '场均击杀最多', mean('k'), dec], ['助攻王', '场均助攻最多', mean('a'), dec], ['首富', '场均经济最高', mean('gold'), num],
-    ['神仙操作', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['控制大师', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
-    ['性价比之王', '每 1000 经济打出的伤害最高', ratio(p => p.dmg * 1000, p => p.gold), num], ['奶妈', '场均给队友加的血最多', mean('heal'), num], ['拆迁队', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
-    ['MVP 常客', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['英雄海', '用过的英雄最多', s => s.heroes.length, n => n + ' 个'] ]],
-  ['grind', '肝帝与上分', null, [
-    ['肝帝', '有效局打得最多', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return h ? `一共 ${dec(h)} 小时` : '' }], ['效率之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分`],
-    ['满分选手', '一局拿满 5 分的次数最多', count(p => p.pts === 5), times], ['躺赢王', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games], ['胜率之神', '胜率最高', winRate, pct, wins],
-    ['吃分率', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`], ['夜猫子', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}`] ]],
+    ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
+    ['今晚谁是爹', '单局伤害第一的次数最多', count(isD), times, part(isD)], ['核电站', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'],
+    ['人头狗', '场均击杀最多', mean('k'), dec], ['工具人', '场均助攻最多', mean('a'), dec], ['资本家', '场均经济最高', mean('gold'), num],
+    ['KDA 战士', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['典狱长', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
+    ['低保战神', '每 1000 经济打出的伤害最高，穷但能打', ratio(p => p.dmg * 1000, p => p.gold), num], ['赛博奶妈', '场均给队友加的血最多', mean('heal'), num], ['强拆办', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
+    ['主角光环', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['全能 King', '玩过的不同英雄最多，什么都能掏', s => s.heroes.length, n => n + ' 个', s => `一共 ${s.n} 局`] ]],
+  ['toilet', '马桶区', () => '什么都往里装的人。承伤第一有 2 分，承伤第二只有味道。', [
+    ['金牌马桶', '场均承受伤害最高', mean('taken'), num], ['马桶之王', '单局承伤第一的次数最多', count(isT), times, part(isT)], ['公共厕所', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'],
+    ['焊死在马桶上', '连续每局都是承伤第一', ...spell(isT, ' 局')], ['备用马桶', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['祖传备用马桶', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
+    ['就差一冲', '承伤第二，离第一不到 5%，少拿 2 分', count(p => p.nearT), times, s => `承伤第二共 ${count(p => p.next)(s)} 次`] ]],
+  ['grind', '上分全靠肝', null, [
+    ['肝帝', '有效局打得最多，建议体检', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return h ? `一共 ${dec(h)} 小时` : '' }], ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分`],
+    ['又当爹又当马桶', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games], ['吉祥物', '胜率最高', winRate, pct, wins],
+    ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`], ['阎王预约名单', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}`] ]],
   ['bad', '倒霉蛋', () => '离加分永远只差一步的人，和更惨的人。', [
-    ['万年老三', '伤害第三的次数最多，第二才有分', count(p => p.third), times], ['老三体质', '伤害第三的比例最高', share(p => p.third), pct, s => `${s.n} 局 ${count(p => p.third)(s)} 次`],
-    ['白挨打', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['白挨打体质', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
-    ['一步之遥', '伤害第二，离第一不到 5%，少拿 1 分', count(p => p.near2), times, s => `伤害第二共 ${count(p => p.mark.includes('S'))(s)} 次`], ['功亏一篑', '伤害第三，离第二不到 5%，少拿 2 分', count(p => p.near3), times, s => `伤害第三共 ${count(p => p.third)(s)} 次`],
-    ['血白流了', '承伤第二，离第一不到 5%，少拿 2 分', count(p => p.nearT), times, s => `承伤第二共 ${count(p => p.next)(s)} 次`], ['伤害最不值钱', '平均打出多少伤害才换到 1 分，越多越亏', s => s.n >= state.need && s.pts ? total('dmg')(s) / s.pts : null, num, s => `${s.n} 局 ${s.pts} 分`],
-    ['双料倒霉蛋', '同一局伤害第三又承伤第二，一分没有', count(p => p.third && p.next && !p.pts), times], ['尽力了', '自己拿了 3 分以上还是输了的局最多', count(p => p.pts >= 3 && !p.g.win), games], ['陪跑冠军', '一分没拿的局占比最高', share(p => !p.pts), pct, s => `${s.n} 局 ${count(p => !p.pts)(s)} 局零分`],
-    ['泉水常客', '场均死亡最多', mean('d'), dec], ['黑白电视机', '场均躺着看黑白屏幕的时间最长', mean('dead'), n => Math.round(n) + ' 秒'], ['拿钱不办事', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true],
-    ['胜率洼地', '胜率最低', winRate, pct, wins, true] ]],
+    ['万年老三', '伤害第三的次数最多，第二才有分', count(p => p.third), times], ['天生老三', '伤害第三的比例最高', share(p => p.third), pct, s => `${s.n} 局 ${count(p => p.third)(s)} 次`],
+    ['千年老二', '伤害第二，离第一不到 5%，少拿 1 分', count(p => p.near2), times, s => `伤害第二共 ${count(p => p.mark.includes('S'))(s)} 次`], ['煮熟的鸭子飞了', '伤害第三，离第二不到 5%，少拿 2 分', count(p => p.near3), times, s => `伤害第三共 ${count(p => p.third)(s)} 次`],
+    ['老三兼备用马桶', '同一局伤害第三又承伤第二，一分没有', count(p => p.third && p.next && !p.pts), times], ['白打工', '平均打出多少伤害才换到 1 分，越多越亏', s => s.n >= state.need && s.pts ? total('dmg')(s) / s.pts : null, num, s => `${s.n} 局 ${s.pts} 分`],
+    ['带不动，真的带不动', '自己拿了 3 分以上还是输了的局最多', count(p => p.pts >= 3 && !p.g.win), games], ['买票进来看的', '一分没拿的局占比最高', share(p => !p.pts), pct, s => `${s.n} 局 ${count(p => !p.pts)(s)} 局零分`],
+    ['JackeyLove 奖', 'AD 暴毙榜：用射手时死亡次数最多', s => s.log.filter(shooter).reduce((n, p) => n + p.d, 0), times, s => { const v = s.log.filter(shooter); return `射手 ${v.length} 局，场均死 ${dec(v.reduce((n, p) => n + p.d, 0) / v.length)} 次` }],
+    ['泉水 VIP', '场均死亡最多', mean('d'), dec], ['黑白电视机', '场均躺着看黑白屏幕的时间最长', mean('dead'), n => Math.round(n) + ' 秒'],
+    ['刮痧师傅', '场均对英雄伤害最低', mean('dmg'), num, null, true], ['吃空饷', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true], ['瘟神', '胜率最低，谁排到谁知道', winRate, pct, wins, true] ]],
   ['streaks', '连续纪录', () => '只数有效局，一局接一局不断。', [
-    ['把把吃分', '连续每局都有分', ...spell(p => p.pts, ' 局')], ['正在吃分', '到现在还没断的连续吃分', s => { const n = current(s); return n > 1 ? n : 0 }, n => n + ' 局', s => '从 ' + span(s.log[current(s) - 1], s.log[current(s) - 1]) + ' 开始'],
-    ['霸榜', '连续每局都是伤害第一', ...spell(p => p.mark.includes('D'), ' 局')], ['铜墙铁壁', '连续每局都是承伤第一', ...spell(p => p.mark.includes('T'), ' 局')],
-    ['势不可挡', '连胜最长', ...spell(p => p.g.win, ' 连胜')], ['单日最高分', '一天里拿的分最多，早上 6 点换日', s => bestDay(s).pts, n => n + ' 分', s => { const d = bestDay(s); return `${fmt(d.p.g.t - 216e5, DAY)}，打了 ${d.n} 局` }],
-    ['火热状态', `最近 ${FORM} 局的场均分最高`, form, two, s => `最近 ${FORM} 局 ${Math.round(form(s) * FORM)} 分`], ['颗粒无收', '连续每局一分没有', ...spell(p => !p.pts, ' 局')], ['一路黑到底', '连败最长', ...spell(p => !p.g.win, ' 连败')] ]],
+    ['把把吃分', '连续每局都有分', ...spell(p => p.pts, ' 局')], ['还在吃', '到现在还没断的连续吃分', s => { const n = current(s); return n > 1 ? n : 0 }, n => n + ' 局', s => '从 ' + span(s.log[current(s) - 1], s.log[current(s) - 1]) + ' 开始'],
+    ['连续当爹', '连续每局都是伤害第一', ...spell(isD, ' 局')], ['手感火热', `最近 ${FORM} 局的场均分最高`, form, two, s => `最近 ${FORM} 局 ${Math.round(form(s) * FORM)} 分`],
+    ['吃错药了', '一天里拿的分最多，早上 6 点换日', s => bestDay(s).pts, n => n + ' 分', s => { const d = bestDay(s); return `${fmt(d.p.g.t - 216e5, DAY)}，打了 ${d.n} 局` }], ['不可阻挡', '连胜最长', ...spell(p => p.g.win, ' 连胜')],
+    ['饿死了', '连续每局一分没有', ...spell(p => !p.pts, ' 局')], ['创造新的历史', '连败最长', ...spell(p => !p.g.win, ' 连败')] ]],
 ]
-const RECORDS = [['最高伤害', 'dmg', num], ['最高承伤', 'taken', num], ['最多击杀', 'k', String], ['最多助攻', 'a', String], ['最高经济', 'gold', num], ['最多死亡', 'd', String]]
+const RECORDS = [['核爆现场', 'dmg', num, '单局最高伤害'], ['史诗级马桶', 'taken', num, '单局最高承伤'], ['屠夫', 'k', String, '单局最多击杀'], ['金牌工具人', 'a', String, '单局最多助攻'], ['抢银行', 'gold', num, '单局最高经济'], ['外卖小哥', 'd', String, '单局最多死亡，送到家']]
 
 const placed = (list, low) => { list.sort((a, b) => (low ? a.v - b.v : b.v - a.v) || b.n - a.n); for (const x of list) x.no = list.findIndex(y => y.v === x.v) + 1; return list }
 const leaders = ([, , f, show, sub, low]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, hero: s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: sub?.(x.s) }))
@@ -276,9 +281,9 @@ function meta() {
   const gears = kind => { const all = tally(p => gearOf(p, kind)); return [all, all.filter(x => x.n >= many)] }, [items, goodItems] = gears('items'), [augs, goodAugs] = gears('augs')
   return [
     ['heroes', '英雄榜', '除了最抢手，都要被选超过 3 场才上榜。', [
-      panel('最抢手英雄', '被选的次数最多', chart(picks, USED, hero)), panel('得分最高英雄', '平均每局拿的分最多', chart(some, SCORE, hero)),
-      panel('冷门高分英雄', `只被选过 4 到 ${mid} 场，但平均得分最高`, chart(some.filter(x => x.n <= mid), SCORE, hero)), panel('胜率最高英雄', '选了就赢', chart(some, WON, hero)),
-      panel('坑爹英雄', '平均得分最低', chart(some, SCORE, hero, true)), panel('绝活哥', '同一个人用同一个英雄，平均得分最高', chart(skill, SCORE, pro)) ]],
+      panel('全村都在抢', '最抢手英雄，被选的次数最多', chart(picks, USED, hero)), panel('版本答案', '得分最高英雄，平均每局拿的分最多', chart(some, SCORE, hero)),
+      panel('闷声发大财', `冷门高分英雄，只被选过 4 到 ${mid} 场，但平均得分最高`, chart(some.filter(x => x.n <= mid), SCORE, hero)), panel('选了就赢', '胜率最高英雄', chart(some, WON, hero)),
+      panel('谁选谁倒霉', '平均得分最低的英雄', chart(some, SCORE, hero, true)), panel('绝活哥', '同一个人用同一个英雄，平均得分最高', chart(skill, SCORE, pro)) ]],
     ['gear', '装备和海克斯', `高分和胜率榜要用过 ${many} 次以上。装备只算成装，看的是一局结束时身上的。`, [
       panel('高分海克斯', '拿到它的人平均得分最高', chart(goodAugs, SCORE, item('augs'))), panel('最抢手海克斯', '被拿的次数最多', chart(augs, USED, item('augs'))), panel('必胜海克斯', '拿到它的胜率最高', chart(goodAugs, WON, item('augs'))),
       panel('高分装备', '出了它的人平均得分最高', chart(goodItems, SCORE, item('items'))), panel('最抢手装备', '出的次数最多', chart(items, USED, item('items'))), panel('必胜装备', '出了它的胜率最高', chart(goodItems, WON, item('items'))) ]],
@@ -292,7 +297,7 @@ const last5 = s => {
   e.setAttribute('aria-label', '近五场：' + s.log.slice(0, 5).map(p => `${p.g.win ? '胜' : '负'} ${p.pts} 分`).join('，')); return e
 }
 // 最佳阵容：五个位置各取一个最强的，一个人只能占一个位置
-const ROLES = [['大核', '场均伤害', mean('dmg'), num], ['前排', '场均承伤', mean('taken'), num], ['收割', '场均击杀', mean('k'), dec], ['辅助', '场均助攻', mean('a'), dec], ['得分手', '场均分', mean('pts'), two], ['副核', '伤害占比', mean('part'), pct], ['福将', '胜率', winRate, pct]]
+const ROLES = [['爹', '场均伤害', mean('dmg'), num], ['马桶', '场均承伤', mean('taken'), num], ['人头狗', '场均击杀', mean('k'), dec], ['工具人', '场均助攻', mean('a'), dec], ['KPI 机器', '场均分', mean('pts'), two], ['二爹', '伤害占比', mean('part'), pct], ['吉祥物', '胜率', winRate, pct]]
 function lineup() {
   const used = new Set(), five = []
   for (const [role, label, f, show] of ROLES) {
@@ -344,14 +349,15 @@ function draw() {
   state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
   const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
   const duo = (f, show, low, min) => placed(pairs.filter(x => x.n >= min).map(x => ({ ...x, v: f(x) })), low).slice(0, 20).map(x => ({ ...x, text: show(x.v), sub: `一起 ${x.n} 局，赢 ${x.win} 局` }))
-  const records = RECORDS.map(([label, k, show]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
+  const records = RECORDS.map(([label, k, show, plain]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('small', { textContent: plain }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
   const mates = Math.max(2, need)
   $('fun').replaceChildren(...[lineup()].filter(Boolean), ...boards.flatMap(([id, title, lead, items]) => {
     const kids = items.map(x => panel(x.title, x.desc, x.list))
-    if (id === 'bad') kids.push(panel('一口气之差', '伤害第三，离第二只差这么点伤害', rare('dmgGap')), panel('就差一刀', '承伤第二，再多挨这么点就有分', rare('takenGap')))
+    if (id === 'bad') kids.push(panel('气得睡不着', '伤害第三，离第二只差这么点伤害', rare('dmgGap')))
+    if (id === 'toilet') kids.push(panel('差一滴就满', '承伤第二，再多挨这么点就有分', rare('takenGap')))
     return kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []
   }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
-  section('duo', '搭档', `胜率类的搭档要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('黄金搭档', '一起打胜率最高', duo(x => x.win / x.n, pct, false, mates)), panel('难兄难弟', '一起打胜率最低', duo(x => x.win / x.n, pct, true, mates)), panel('形影不离', '一起打的局最多', duo(x => x.n, games, false, 1))].filter(Boolean))))
+  section('duo', '搭档', `胜率类的搭档要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('天作之合', '一起打胜率最高', duo(x => x.win / x.n, pct, false, mates)), panel('卧龙凤雏', '一起打胜率最低', duo(x => x.win / x.n, pct, true, mates)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, false, 1))].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
 }
 

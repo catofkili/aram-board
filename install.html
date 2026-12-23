@@ -322,7 +322,7 @@ fhdksjfhkdjskjss#42092
       removeEventListener('message', hand)
       w.postMessage({
         from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people(),
-        rows: score(all(), id).rows.map(g => ({ id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) })),
+        rows: score(all(), id, day('from', 0), $('to').value ? day('to', 1) : Infinity).rows.map(g => ({ id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) })),
       }, origin)
     }
     addEventListener('message', hand)
