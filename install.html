@@ -83,9 +83,14 @@ fhdksjfhkdjskjss#42092
 时崎狂三保护你#36980
 姛头子朝凪依#13378`
 
-  // ponytail: 存在 localStorage，约 5 MB，够存两三千局；真不够了再换 IndexedDB
+  // ponytail: 存在 localStorage，约 5 MB，够存三千局左右。满了先丢掉起始日期之前的局（网页上已发布的不受影响）；还不够再换 IndexedDB
   const load = (k, d) => JSON.parse(localStorage['hex.' + k] ?? 'null') ?? d
-  const save = (k, v) => { localStorage['hex.' + k] = JSON.stringify(v) }
+  const save = (k, v) => {
+    try { localStorage['hex.' + k] = JSON.stringify(v) } catch {
+      for (const id in games) if (games[id].t < day('from', 0)) delete games[id]
+      localStorage['hex.games'] = JSON.stringify(games); localStorage['hex.' + k] = JSON.stringify(v)
+    }
+  }
   const games = load('games', {})   // 对局编号 → { t 开始时间, bad 重开, ps 十个人 }
   const ids = load('ids', {})       // 游戏名#编号 → { u 不变的 openid, last/floor 上次拉到哪 }。改名后旧名字仍然认得
 
@@ -115,16 +120,22 @@ fhdksjfhkdjskjss#42092
     .split('\n').map(l => l.split('=').map(s => s.trim())).filter(([id]) => id.includes('#'))
     .map(([id, who]) => { id = id.split('#').map(s => s.trim()).join('#'); return { id, who: who || id } })
 
-  // 趣味榜的数字按固定顺序存成数组，省地方。改顺序要连 index.html 的 EXTRA 一起改
-  const extra = p => [p.championId, p.championsKilled, p.numDeaths, p.assists, p.goldEarned, p.timeCcingOthers, p.quadraKills, p.pentaKills,
-    +p.battleHonour?.isMvp ? 1 : +p.battleHonour?.isSvp ? 2 : 0].map(v => +v || 0)
+  // 趣味榜的数字按固定顺序存成数组，省地方。改顺序要连 index.html 的 EXTRA 一起改；加字段要改 WIDTH，旧局才会重新补
+  const WIDTH = 14
+  const slots = (p, name, n, from) => Array.from({ length: n }, (_, i) => +p[name + (i + from)] || 0).filter(Boolean)
+  const extra = p => [...[p.championId, p.championsKilled, p.numDeaths, p.assists, p.goldEarned, p.timeCcingOthers, p.quadraKills, p.pentaKills,
+    +p.battleHonour?.isMvp ? 1 : +p.battleHonour?.isSvp ? 2 : 0, p.totalHealthToMate, p.totalTimeSpentDead, p.turretsKilled].map(v => +v || 0),
+    slots(p, 'item', 6, 0), slots(p, 'playerAugment', 6, 1)]
   async function detail(id, u) {
     const d = (await api('GetBattleDetail', { account_type: 2, area: AREA, id: u, game_id: id })).battle_detail
     const ps = d?.player_details?.map(p => ({
       u: p.openid, n: decodeURIComponent(p.tagName || p.name), team: +p.teamId, win: p.win === 'Win',
       dmg: +p.totalDamageToChampions, taken: +p.totalDamageTaken, x: extra(p),
     }))
-    return ps?.length === 10 && ps.every(p => p.dmg >= 0 && p.taken >= 0) ? { ps, sec: +d.game_time_played || 0 } : null
+    if (ps?.length !== 10 || ps.some(p => !(p.dmg >= 0 && p.taken >= 0))) return null
+    const known = roster(p => p.id)                       // 趣味数据只给算分的那一队留，不然浏览器很快存满
+    for (const p of ps) if (!ps.every(q => q.team !== p.team || known.has(q.u))) delete p.x
+    return { ps, sec: +d.game_time_played || 0 }
   }
 
   async function update() {
@@ -172,7 +183,7 @@ fhdksjfhkdjskjss#42092
         if (added % 20 === 0) save('games', games)
       }
       // 旧版书签只存了伤害和承伤。趣味榜要的击杀、经济、英雄等，在这里给有效局补上，每局只补一次
-      const thin = [...new Set(score(all(), roster(p => p.who), floor).rows.map(r => r.id))].filter(id => !games[id].ps[0].x)
+      const thin = [...new Set(score(all(), roster(p => p.who), floor).rows.filter(r => r.row[0].x?.length !== WIDTH).map(r => r.id))]
       const open = new Set(done.map(me => me.u))           // 用读得到战绩的人去查，隐藏了战绩的人查不到
       for (const [i, id] of thin.entries()) {
         say(`补趣味榜的数据 ${i + 1} / ${thin.length}`)

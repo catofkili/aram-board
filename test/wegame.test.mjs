@@ -57,7 +57,8 @@ const reply = (fn, b) => {
   const g = G[b.game_id]
   if (g.gid === '6' && run === 1) return err(8000002)
   const side = (names, team, v) => names.map((n, i) => ({ openid: 'o' + n, tagName: encodeURIComponent(id(n)), teamId: team, win: g.leaver ? 'LeaverFail' : 'Win', totalDamageToChampions: v[i][0], totalDamageTaken: v[i][1],
-    championId: 100 + i, championsKilled: 10 + i, numDeaths: i, assists: 20 - i, goldEarned: 15000 + i, timeCcingOthers: 30 + i, quadraKills: 0, pentaKills: i === 0 ? 1 : 0, battleHonour: { isMvp: i === 0 ? 1 : 0, isSvp: 0 } }))
+    championId: 100 + i, championsKilled: 10 + i, numDeaths: i, assists: 20 - i, goldEarned: 15000 + i, timeCcingOthers: 30 + i, quadraKills: 0, pentaKills: i === 0 ? 1 : 0, battleHonour: { isMvp: i === 0 ? 1 : 0, isSvp: 0 },
+    totalHealthToMate: 0, totalTimeSpentDead: 60 + i, turretsKilled: 1, item0: i === 0 ? 4645 : 0, item1: 3020, item2: 0, item6: 220013, playerAugment1: 1310, playerAugment2: i === 1 ? 1311 : 0 }))
   return ok({ battle_detail: { game_time_played: 1200, player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
 }
 // 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
@@ -101,7 +102,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') return github(q, body, r)
-    if (q.headers.host === 'someone.github.io') return q.url === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url))) : q.url === '/board/data.json' ? r.end(repo.text) : r.writeHead(404).end()
+    if (q.headers.host === 'someone.github.io') return q.url === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url))) : q.url === '/board/data.json' ? r.end(repo.text) : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
     if (q.url.startsWith('/helper/')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(`<!doctype html><body><script>${driver}</script>`)
     if (q.url === '/tool') return r.end(html)
     if (q.url === '/error') { r.end('0'); return reject(Error(JSON.parse(body))) }
@@ -157,12 +158,15 @@ const webRank = () => page(`[...document.querySelectorAll('#rank li')].map(r => 
 const toolRank = b.rank.map(r => [r[1], +r[2], +r[3], +r[5], +r[6], +r[7]].join())
 assert.deepEqual((await webRank()).sort(), toolRank.sort())        // 网页上的榜 = 书签里的榜
 assert.deepEqual(await page(`[...document.querySelectorAll('#tops .card')].map(p => p.querySelector('b').textContent + p.querySelector('.num').textContent)`), ['小乙6', '甲11', '己2', 'べ戊2', '丙2'])   // 前三名，同分一起上，第一名在第二个位置
-assert.ok(j.rows.every(r => r.sec === 1200 && r.five.every(p => p.length === 14)), '每局都要带趣味数据，1 号是补回来的')
+assert.ok(j.rows.every(r => r.sec === 1200 && r.five.every(p => p.length === 19)), '每局都要带趣味数据，1 号是补回来的')
 // 趣味榜和排序。三局的伤害 [9,8,7,6,5] / [9,8,8,1,0] / [9,8,7,6,5]，手算
 const panels = () => page(`Object.fromEntries([...document.querySelectorAll('.board')].map(b => [b.querySelector('h3').textContent, [...b.querySelectorAll('.line')].map(l => l.querySelector('.n').firstChild.data + l.querySelector('.num:last-child').textContent)]))`)
 const P = await panels()
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.输出机器.slice(0, 2), ['甲9', '小乙8'])
 assert.deepEqual(P.人头收割机.slice(0, 2), ['べ戊14.0', '己14.0']); assert.deepEqual(P.胜率洼地.slice(0, 1), ['己0%']); assert.deepEqual(P.一口气之差, ['丙差 1', '丙差 1'])
+// 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
+assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.最抢手英雄[0], '英雄 1003 次')
+assert.ok(!P.高分装备 && !P.得分最高英雄, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
 await page(`[...document.querySelectorAll('#sort button')].find(b => b.textContent === '场均分').click()`)
 assert.deepEqual(await page(`[...document.querySelectorAll('#rank li')].map(r => r.querySelector('.no').textContent + r.dataset.who.split('#')[0] + r.querySelector('.val').textContent)`), ['1甲3.67', '2小乙2.00', '2己2.00', '4べ戊1.00', '5丙0.67', '6丁0.00'])
 await page(`[...document.querySelectorAll('.who')].find(b => b.textContent.startsWith('己')).click()`)
@@ -172,7 +176,7 @@ assert.equal(await page(`document.querySelector('#title').textContent + document
 await page(`publish({ ...board, rows: [], list: board.list.filter(p => !p.id.startsWith('己')) })`)
 assert.equal(JSON.parse(repo.text).rows.length, 3); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
 await page(`publish({ ...board, rows: board.rows.map(r => ({ ...r, five: r.five.map(p => p.slice(0, 5)) })) })`)          // 旧版书签发来的，不能冲掉趣味数据
-assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 14)); repo.puts.pop()
+assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 19)); repo.puts.pop()
 repo.conflict = true; await page('publish(board)'); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
 await page('refresh()'); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
 console.log('请求数', [1, 2, 3, 4, 5].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

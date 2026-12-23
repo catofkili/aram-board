@@ -49,6 +49,7 @@
   h2::before { content: ""; width: 13px; height: 13px; rotate: 45deg; border: 2px solid var(--gold); background: var(--blue); box-shadow: 0 0 12px var(--blue) } h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--bronze), transparent) }
   .lead { margin-top: 8px; color: var(--dim); font-size: 15px }
   .face { position: relative; flex: none; display: grid; place-items: center; width: var(--s, 40px); height: var(--s, 40px); border: 1.5px solid var(--bronze); border-radius: 50%; overflow: hidden; background: #12283a; color: var(--gold); font: 700 calc(var(--s, 40px) * .42)/1 var(--title) } .face img { position: absolute; inset: -4%; width: 108%; height: 108% }
+  .face.box { border-radius: 5px } .face.r0 { border-color: #a9b8c2; color: #a9b8c2 } .face.r1 { border-color: #e0b04c } .face.r2 { border-color: #d79bff; color: #e6c2ff; background: linear-gradient(135deg, #3b2358, #123c4a) } .gear { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 12px } .gear .face { --s: 34px }
 
   /* ---- 总排名 ---- */
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px } .tabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); background: #0a1a28; color: #cdbe91; font-size: 15px }
@@ -128,6 +129,15 @@ let board = {}, by = 'pts', wide = false, state
 const CDN = 'https://game.gtimg.cn/images/lol/act/img/', heroes = new Map(), arts = {}
 fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => { for (const h of d.hero) heroes.set(+h.heroId, h); if (state) draw() }).catch(() => {})
 const heroName = id => heroes.get(id)?.title ?? ''
+// 同一件装备、同一个海克斯在不同模式里编号不同，所以按名字合并。名字表由 tools/names.py 生成
+const gear = { items: new Map(), augs: new Map() }, called = { items: {}, augs: {} }
+fetch('names.json').then(r => r.json()).then(d => {
+  for (const [id, n] of Object.entries(d.items)) { called.items[id] = n; if (!gear.items.has(n)) gear.items.set(n, { src: `${CDN}item/${id}.png`, cls: '' }) }
+  for (const [id, [n, r, path]] of Object.entries(d.augments)) { called.augs[id] = n; if (!gear.augs.has(n)) gear.augs.set(n, { src: 'https://raw.communitydragon.org/latest/game/' + path, cls: ' r' + r }) }
+  if (state) draw()
+}).catch(() => {})
+const gearFace = (kind, n) => { const g = gear[kind].get(n); return el('span', { className: 'face box' + g.cls, title: n, textContent: n.slice(0, 1) }, el('img', { src: g.src, alt: '', loading: 'lazy', onerror() { this.remove() } })) }
+const gearOf = (p, kind) => [...new Set((p[kind] ?? []).map(id => called[kind][id]).filter(Boolean))]
 const face = (hero, who = '') => {
   const f = el('span', { className: 'face', textContent: short(who).slice(0, 1) }), h = heroes.get(hero)
   if (h) f.append(el('img', { src: `${CDN}champion/${h.alias}.png`, alt: '', loading: 'lazy', onerror() { this.remove() } }))
@@ -141,7 +151,7 @@ const art = (img, hero, kind) => {
 const picture = (hero, kind, loading = 'lazy') => art(el('img', { alt: '', loading, hidden: true, onerror() { this.remove() } }), hero, kind)
 
 // ---- 统计 ----
-const EXTRA = ['hero', 'k', 'd', 'a', 'gold', 'cc', 'quadra', 'penta', 'honor']      // 顺序和书签里的 extra() 一致；旧数据没有这些
+const EXTRA = ['hero', 'k', 'd', 'a', 'gold', 'cc', 'quadra', 'penta', 'honor', 'heal', 'dead', 'tower', 'items', 'augs']      // 顺序和书签里的 extra() 一致；旧数据没有这些
 const TIERS = [['最强王者', '#f4c874'], ['傲世宗师', '#ff6b5e'], ['超凡大师', '#c77dff'], ['璀璨钻石', '#7aa7ff'], ['流光翡翠', '#2fd08a'], ['华贵铂金', '#4fc3c0'], ['荣耀黄金', '#e0b04c'], ['不屈白银', '#a9b8c2'], ['英勇黄铜', '#b9805a'], ['坚韧黑铁', '#8a8079']]
 
 function crunch() {
@@ -194,7 +204,7 @@ const FUN = [
     ['输出机器', '场均对英雄伤害最高', mean('dmg'), num], ['人形坦克', '场均承受伤害最高', mean('taken'), num],
     ['人头收割机', '场均击杀最多', mean('k'), dec], ['助攻王', '场均助攻最多', mean('a'), dec], ['首富', '场均经济最高', mean('gold'), num],
     ['神仙操作', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['控制大师', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
-    ['性价比之王', '每 1000 经济打出的伤害最高', ratio(p => p.dmg * 1000, p => p.gold), num], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
+    ['性价比之王', '每 1000 经济打出的伤害最高', ratio(p => p.dmg * 1000, p => p.gold), num], ['奶妈', '场均给队友加的血最多', mean('heal'), num], ['拆迁队', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
     ['MVP 常客', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['英雄海', '用过的英雄最多', s => s.heroes.length, n => n + ' 个'] ]],
   ['grind', '肝帝与上分', null, [
     ['肝帝', '有效局打得最多', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return h ? `一共 ${dec(h)} 小时` : '' }], ['效率之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分`],
@@ -204,7 +214,7 @@ const FUN = [
     ['万年老三', '伤害第三的次数最多，第二才有分', count(p => p.third), times], ['老三体质', '伤害第三的比例最高', share(p => p.third), pct, s => `${s.n} 局 ${count(p => p.third)(s)} 次`],
     ['白挨打', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['白挨打体质', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
     ['双料倒霉蛋', '同一局伤害第三又承伤第二，一分没有', count(p => p.third && p.next && !p.pts), times], ['陪跑冠军', '一分没拿的局占比最高', share(p => !p.pts), pct, s => `${s.n} 局 ${count(p => !p.pts)(s)} 局零分`],
-    ['泉水常客', '场均死亡最多', mean('d'), dec], ['拿钱不办事', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true],
+    ['泉水常客', '场均死亡最多', mean('d'), dec], ['黑白电视机', '场均躺着看黑白屏幕的时间最长', mean('dead'), n => Math.round(n) + ' 秒'], ['拿钱不办事', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true],
     ['胜率洼地', '胜率最低', winRate, pct, wins, true], ['一路黑到底', '有效局里连败最长', streak(false), n => n + ' 连败'] ]],
 ]
 const RECORDS = [['最高伤害', 'dmg', num], ['最高承伤', 'taken', num], ['最多击杀', 'k', String], ['最多助攻', 'a', String], ['最高经济', 'gold', num], ['最多死亡', 'd', String]]
@@ -217,11 +227,40 @@ function panel(title, desc, list, limit = 3) {
   if (!list.length) return null
   const box = el('div', { className: 'board' })
   const fill = all => box.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: desc }), ...list.slice(0, all ? undefined : limit).map((x, i) =>
-    el('button', { type: 'button', className: 'line' + (i ? '' : ' one'), onclick: open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...x.who.map(w => face(x.hero ?? state.of.get(w).hero, w))),
-      el('span', { className: 'n' }, x.who.map(short).join(' + '), x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt'), textContent: x.text }))),
+    el('button', { type: 'button', className: 'line' + (i ? '' : ' one'), onclick: open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
+      el('span', { className: 'n' }, x.label ?? x.who.map(short).join(' + '), x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt'), textContent: x.text }))),
     ...(list.length > limit ? [el('button', { type: 'button', className: 'more', textContent: all ? '收起' : `看全部 ${list.length} 个`, onclick: () => fill(!all) })] : []))
   fill(false)
   return box
+}
+// 英雄、装备、海克斯：按 keys(p) 归堆，算用了几次、赢几次、平均得几分、谁用得最多
+function tally(keys) {
+  const m = new Map()
+  for (const p of state.plays) for (const k of keys(p)) {
+    const x = m.get(k) ?? { k, n: 0, win: 0, pts: 0, by: new Map() }
+    x.n++; x.win += p.g.win; x.pts += p.pts; x.by.set(p.w, (x.by.get(p.w) ?? 0) + 1); m.set(k, x)
+  }
+  return [...m.values()]
+}
+const USED = [x => x.n, times], SCORE = [x => x.pts / x.n, x => two(x) + ' 分'], WON = [x => x.win / x.n, pct]
+const chart = (list, [f, show], look, low) => placed(list.map(x => ({ ...x, v: f(x) })), low).map(x => {
+  const [fan, n] = [...x.by].sort((a, b) => b[1] - a[1])[0]
+  return { ...look(x.k), who: [fan], no: x.no, text: show(x.v), sub: `用了 ${x.n} 次赢 ${x.win} 次，${short(fan)}用了 ${n} 次` }
+})
+function meta() {
+  const many = Math.max(4, state.need), hero = k => ({ label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
+  const picks = tally(p => p.hero ? [p.hero] : []), some = picks.filter(x => x.n > 3), mid = some.map(x => x.n).sort((a, b) => a - b)[Math.floor(some.length / 2)]
+  const skill = tally(p => p.hero ? [p.w + '\n' + p.hero] : []).filter(x => x.n > 3), pro = k => { const [w, h] = k.split('\n'); return { label: `${short(w)}的${heroName(+h)}`, faces: () => [face(+h)] } }
+  const gears = kind => { const all = tally(p => gearOf(p, kind)); return [all, all.filter(x => x.n >= many)] }, [items, goodItems] = gears('items'), [augs, goodAugs] = gears('augs')
+  return [
+    ['heroes', '英雄榜', '除了最抢手，都要被选超过 3 场才上榜。', [
+      panel('最抢手英雄', '被选的次数最多', chart(picks, USED, hero)), panel('得分最高英雄', '平均每局拿的分最多', chart(some, SCORE, hero)),
+      panel('冷门高分英雄', `只被选过 4 到 ${mid} 场，但平均得分最高`, chart(some.filter(x => x.n <= mid), SCORE, hero)), panel('胜率最高英雄', '选了就赢', chart(some, WON, hero)),
+      panel('坑爹英雄', '平均得分最低', chart(some, SCORE, hero, true)), panel('绝活哥', '同一个人用同一个英雄，平均得分最高', chart(skill, SCORE, pro)) ]],
+    ['gear', '装备和海克斯', `高分和胜率榜要用过 ${many} 次以上。装备只算成装，看的是一局结束时身上的。`, [
+      panel('高分海克斯', '拿到它的人平均得分最高', chart(goodAugs, SCORE, item('augs'))), panel('最抢手海克斯', '被拿的次数最多', chart(augs, USED, item('augs'))), panel('必胜海克斯', '拿到它的胜率最高', chart(goodAugs, WON, item('augs'))),
+      panel('高分装备', '出了它的人平均得分最高', chart(goodItems, SCORE, item('items'))), panel('最抢手装备', '出的次数最多', chart(items, USED, item('items'))), panel('必胜装备', '出了它的胜率最高', chart(goodItems, WON, item('items'))) ]],
+  ]
 }
 const section = (id, title, lead, ...kids) => el('section', { id, className: 'band' + (id === 'bad' ? ' bad' : '') }, el('div', {}, el('h2', { textContent: title }), lead ? el('p', { className: 'lead', textContent: lead }) : null, ...kids))
 
@@ -272,7 +311,7 @@ function draw() {
     const kids = items.map(x => panel(x.title, x.desc, x.list))
     if (id === 'bad') kids.push(panel('一口气之差', '伤害第三，离第二只差这么点伤害', rare('dmgGap')), panel('就差一刀', '承伤第二，再多挨这么点就有分', rare('takenGap')))
     return kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []
-  }), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
+  }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
   section('duo', '搭档', `胜率类的搭档要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('黄金搭档', '一起打胜率最高', duo(x => x.win / x.n, pct, false, mates)), panel('难兄难弟', '一起打胜率最低', duo(x => x.win / x.n, pct, true, mates)), panel('形影不离', '一起打的局最多', duo(x => x.n, games, false, 1))].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
 }
@@ -284,7 +323,7 @@ function profile(w) {
   const log = el('div'), five = p => el('div', { className: 'five' }, ...['队友', '伤害', '承伤', ''].map(t => el('span', { className: 'h', textContent: t })), ...p.five.flatMap(q => [short(q.w) + (q.hero ? `（${heroName(q.hero)}）` : ''), num(q.dmg), num(q.taken), q.pts ? '+' + q.pts : ''].map(t => el('span', { className: q === p ? 'me' : '', textContent: t }))))
   const fill = () => log.replaceChildren(...s.log.slice(0, shown).map(p => el('details', { className: p.g.win ? 'w' : '' }, el('summary', {}, face(p.hero, p.w),
     el('span', {}, el('b', { textContent: p.g.win ? '胜利' : '失败' }), el('small', { textContent: `${fmt(p.g.t, DAY)} ${fmt(p.g.t, CLOCK)}` })), el('span', { className: 'h' }, heroName(p.hero), el('small', { textContent: p.g.sec ? `${Math.round(p.g.sec / 60)} 分钟` : '' })),
-    el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p))),
+    el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p), el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n)))))),
     ...(s.n > shown ? [el('button', { type: 'button', className: 'plain', textContent: `再看 20 局，还有 ${s.n - shown} 局`, onclick: () => { shown += 20; fill() } })] : []))
   fill()
   $('card').replaceChildren(el('button', { id: 'shut', type: 'button', textContent: '×', ariaLabel: '关闭', onclick: () => $('card').close() }),
