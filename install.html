@@ -21,6 +21,7 @@
   .pic { margin-top: 14px; border: 1px solid #33424e; border-radius: 9px; overflow: hidden; background: #0b1822; color: var(--dim); font-size: 13px; line-height: 1.5; user-select: none } .pic div { display: flex; gap: 8px; align-items: center; padding: 7px 12px } .pic .url { background: #14242f } .pic .url span { flex: 1; padding: 2px 12px; border-radius: 99px; background: #0a151d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .pic .marks { background: #182b38; border-block: 1px solid #33424e } .pic b { padding: 1px 10px; border-radius: 4px; background: #d9ba74; color: #1d1200 } .pic .drop { padding: 1px 10px; border: 1.5px dashed var(--gold); color: var(--gold) } .pic .view { height: 52px; justify-content: center }
   @media (prefers-reduced-motion: no-preference) { .pic .up { animation: up 2.4s ease-in-out infinite } @keyframes up { 0%, 15% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(-46px); opacity: 1 } 85%, 100% { transform: translateY(-46px); opacity: 0 } } .pic .tap { animation: tap 1.6s ease-in-out infinite } @keyframes tap { 50% { box-shadow: 0 0 0 5px #d9ba7455 } } }
+  .done { border-color: #2fd08a } .done > .n { border-color: #2fd08a; color: #2fd08a } #lift { position: fixed; inset: 0 0 auto; z-index: 9; padding: 18px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-size: 24px; font-weight: 700; text-align: center; pointer-events: none }
   details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px } summary { cursor: pointer; font-weight: 700; color: var(--gold) } details li { margin: 8px 0 } details ul, details ol { padding-left: 22px } .more { margin-top: 44px }
   .small { padding: 3px 12px; border: 1px solid var(--bronze); background: #0f2434; color: inherit; font: inherit; font-size: 14px; cursor: pointer } .small:hover { border-color: var(--gold) } #commits li { padding: 6px 0; border-bottom: 1px solid var(--line) }
   input[type=password], input[readonly] { width: 100%; padding: 10px 12px; border: 1px solid var(--bronze); background: #0a151d; color: inherit; font: 15px/1.4 ui-monospace, Consolas, monospace }
@@ -34,13 +35,17 @@
 <p class="tip bad" id="phone" hidden>手机上做不了，请用电脑上的 Chrome 或 Edge 打开这个页面。</p>
 <p class="tip" id="right"></p>
 
-<section class="step"><span class="n">1</span>
+<p class="tip bad" id="wrong" hidden>是从书签点回这里的吗？那说明书签栏里存的是<b>这个网页</b>，不是金色按钮。右键把那个书签删掉，再照第 1 步，把金色按钮拖上去。</p>
+
+<section class="step" id="one"><span class="n">1</span>
   <h2>把金色按钮拖到书签栏</h2>
-  <p id="once">只有第一次要做。看不到书签栏的话，先按 <kbd id="keys">Ctrl + Shift + B</kbd>。然后<b>按住</b>下面这个按钮，拖到浏览器最上面、网址下面那一条里，松手。</p>
+  <p>只有第一次要做。<b>按住</b>这个金色按钮不松手，一直往上拖，拖到网址下面那一条里再松手。看不到那一条，先按 <kbd id="keys">Ctrl + Shift + B</kbd>。</p>
   <p><a id="mark" class="btn gold">海克斯记分</a></p>
-  <p class="tip" id="hint" role="status" hidden></p>
+  <p>别点星星，也别收藏这个网页：那样存的是网页，点了只会回到这里。</p>
+  <p class="tip" id="hint" role="status">拖好以后，<b>点一下书签栏里的「海克斯记分」</b>，装对了这里会打勾。</p>
   <div class="pic" aria-hidden="true"><div class="url"><span>catofkili.github.io/aram-board</span></div><div class="marks">☆ 书签 <span class="drop">拖到这一条里</span></div><div class="view"><b class="up">海克斯记分</b></div></div>
 </section>
+<div id="lift" hidden>↑ 继续往上，拖到网址下面那一条里再松手 ↑</div>
 
 <section class="step"><span class="n">2</span>
   <h2>打开 WeGame，登录</h2>
@@ -50,7 +55,8 @@
 
 <section class="step"><span class="n">3</span>
   <h2>在 WeGame 页面上，点一下书签</h2>
-  <p>就是刚才拖上去的「海克斯记分」。它会自己开始查，等进度条走完，别关页面。</p>
+  <p>就是刚才拖上去的「海克斯记分」。页面会变成深蓝色，自己开始查。等进度条走完，别关页面。</p>
+  <p class="dim">点了却回到这个引导页，就是第 1 步装错了，重新拖一次。</p>
   <div class="pic" aria-hidden="true"><div class="url"><span>www.wegame.com.cn/helper/lol</span></div><div class="marks">☆ 书签 <b class="tap">海克斯记分</b> ← 点这里</div><div class="view">WeGame 战绩页</div></div>
 </section>
 
@@ -103,17 +109,28 @@ import { DATA, SITE, fromClient } from './hex.js'
 import * as store from './store.js'
 const $ = id => document.getElementById(id), WG = $('go').href
 
-// 书签只有这一段：不在 WeGame 就先打开它，在了就加载网页上最新的 hex.js。功能都在 hex.js 里，改了不用重新拖
-const start = (home, code) => {
+// 书签只有这一段：不在 WeGame 就先打开它，在了就加载网页上最新的 hex.js。功能都在 hex.js 里，改了不用重新拖。
+// 在引导页上点它，只用来告诉引导页「装对了」
+const start = (home, code, guide) => {
+  if (location.href.startsWith(guide)) { dispatchEvent(new Event('hex-ok')); return }
   if (!location.href.startsWith(home)) { if (!open(home)) location.href = home; return }
   import(code + '?' + Date.now()).then(m => { m.HEX() }, () => alert('连不上积分榜网页。换个网络或者开代理，再点一次书签。'))
 }
-$('mark').href = 'javascript:' + encodeURIComponent(`void (${start})(${JSON.stringify(WG)}, ${JSON.stringify(SITE + 'hex.js')})`)
-const hint = text => { $('hint').hidden = false; $('hint').textContent = text }
-$('mark').onclick = e => { e.preventDefault(); hint('不是点它。按住鼠标别松，把它拖到浏览器最上面的书签栏里。') }
-$('mark').ondragend = () => { localStorage.hexDragged = 1; hint('书签栏里能看到「海克斯记分」就成了，去第 2 步。没看到就再拖一次。') }
-if (localStorage.hexDragged) $('once').textContent = '这一步你做过了，书签栏里有「海克斯记分」就直接去第 2 步。没有的话，按住下面的按钮再拖一次。'
-if (/Mac/.test(navigator.platform)) $('keys').textContent = '⌘ + Shift + B'
+$('mark').href = 'javascript:' + encodeURIComponent(`void (${start})(${JSON.stringify(WG)}, ${JSON.stringify(SITE + 'hex.js')}, ${JSON.stringify(SITE + 'install.html')})`)
+
+// 踩过的坑（2026-12-24）：第一个真用的人把引导页收藏进了书签栏，点了只会回到这里。所以要能自己验证装没装对，还要拦住收藏
+const mac = /Mac/.test(navigator.platform), hint = (text, look = '') => { $('hint').className = 'tip ' + look; $('hint').textContent = text }
+if (mac) $('keys').textContent = '⌘ + Shift + B'
+const done = () => { $('one').classList.add('done'); $('one').querySelector('.n').textContent = '✓'; $('wrong').hidden = true; hint('装好了，去第 2 步。', 'good') }
+addEventListener('hex-ok', () => { localStorage.hexOk = 1; done(); $('go').scrollIntoView({ block: 'center' }) })
+// 没有来源、又不是第一次来，多半是从存错的书签点回来的
+$('wrong').hidden = !!document.referrer || !!localStorage.hexOk || !!location.hash || !(localStorage.hexSeen || localStorage.ghToken)
+localStorage.hexSeen = 1
+if (localStorage.hexOk) done()
+$('mark').onclick = e => { e.preventDefault(); hint('不是点它。按住鼠标别松，把它往上拖到书签栏里。', 'bad') }
+$('mark').ondragstart = () => { $('lift').hidden = false }
+$('mark').ondragend = () => { $('lift').hidden = true; hint('松手了。现在点一下书签栏里的「海克斯记分」，装对了这里会打勾。书签栏里没有它，就再拖一次。') }
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); hint(`不是收藏这个网页。按住上面的金色按钮，拖到书签栏里。`, 'bad'); $('mark').scrollIntoView({ block: 'center' }) } })
 $('phone').hidden = !matchMedia('(pointer: coarse)').matches
 
 // 有没有发布权限。群链接在另一个标签页打开后，这里会自己变

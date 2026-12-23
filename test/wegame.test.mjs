@@ -254,8 +254,14 @@ assert.match(await page(`document.querySelector('#meta').textContent`), /共 4 �
 assert.ok(!/NaN|undefined|null/.test(await page('document.body.innerText'))); await page(`profile(state.all[0].w); document.querySelectorAll('dialog details').forEach(d => { d.open = true })`); assert.ok(!/NaN|undefined|null/.test(await page(`document.querySelector('dialog').innerText`)))
 // 之后 WeGame 查到了同一局：更全的数据补进去
 await page(`publish({ ...board, rows: [{ ...board.rows[0], five: board.rows[0].five.map(p => p.map(v => v ?? 1)) }] })`); assert.equal(JSON.parse(repo.text).rows[0].five[0][13], 1); assert.equal(JSON.parse(repo.text).rows.length, 4)
+// ---- 引导页能看出书签装没装对 ----
+const at = x => page(`document.querySelector('${x}')`+'.textContent')
+await page(`delete localStorage.hexOk; location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#mark')?.onclick && document.querySelector('.n').textContent === '1'`), '引导页')
+await page(`document.querySelector('#mark').click()`); assert.match(await at('#hint'), /不是点它/)
+assert.equal(await page(`dispatchEvent(new KeyboardEvent('keydown', { key: 'd', metaKey: true, cancelable: true }))`), false, '拦住收藏'); assert.match(await at('#hint'), /不是收藏这个网页/)
+await page(`{ const a = document.createElement('a'); a.href = document.querySelector('#mark').getAttribute('href'); document.body.append(a); a.click() }`); await wait(async () => /装好了/.test(await at('#hint')), '书签验证'); assert.equal(await at('.n'), '✓')
 // ---- 管理员生成群链接：只收专用令牌；能改代码仓库的不许发到群里。群友打开链接就有权限 ----
-await page(`delete localStorage.ghToken; location.href = 'install.html#admin'`); await wait(() => page(`document.querySelector('#admin')?.open && !!document.querySelector('#make').onsubmit`), '管理员区')
+await page(`delete localStorage.ghToken; location.href = 'install.html?a#admin'`); await wait(() => page(`document.querySelector('#admin')?.open && !!document.querySelector('#make').onsubmit`), '管理员区')
 const make = async k => { await page(`document.querySelector('#token').value = '${k}'; document.querySelector('#make').requestSubmit()`); await wait(async () => !/正在检查|^$/.test(await page(`document.querySelector('#made').textContent`)), '检查令牌'); return page(`document.querySelector('#made').textContent + '|' + document.querySelector('#link').value`) }
 assert.match(await page(`document.querySelector('#right').textContent`), /还没有发布权限/)
 assert.match(await make('ghp_x'), /github_pat_ 开头.*\|$/); assert.match(await make('github_pat_bad'), /写不了 board-data.*\|$/); assert.match(await make('github_pat_all'), /还能改网页代码.*\|$/)
