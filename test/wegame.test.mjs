@@ -164,6 +164,10 @@ assert.ok(j.rows.every(r => r.sec === 1200 && r.five.every(p => p.length === 19)
 // 趣味榜和排序。三局的伤害 [9,8,7,6,5] / [9,8,8,1,0] / [9,8,7,6,5]，手算
 const panels = () => page(`Object.fromEntries([...document.querySelectorAll('.board')].map(b => [b.querySelector('h3').textContent, [...b.querySelectorAll('.line')].map(l => l.querySelector('.n').firstChild.data + l.querySelector('.num:last-child').textContent)]))`)
 const P = await panels()
+// 甲三局都有分（3 5 3）；丁三局都没分；赢的是全部三局里没人挂机的两局
+assert.deepEqual(P.把把吃分, ['甲3 局', '小乙3 局']); assert.deepEqual(P.颗粒无收, ['丁3 局']); assert.deepEqual(P.霸榜, ['甲3 局']); assert.ok(!P.铜墙铁壁?.includes('甲3 局')); assert.deepEqual(P.正在吃分, ['甲3 局', '小乙3 局'])
+assert.match(await page(`[...document.querySelectorAll('.board')].find(b => b.querySelector('h3').textContent === '把把吃分').querySelector('small').textContent`), /^\d+月\d+日 \d\d:\d\d 到 .*，共 11 分$/)
+assert.equal(await page(`document.querySelector('#rank .last').textContent`), '353')
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.输出机器.slice(0, 2), ['甲9', '小乙8'])
 assert.deepEqual(P.人头收割机.slice(0, 2), ['べ戊14.0', '己14.0']); assert.deepEqual(P.胜率洼地.slice(0, 1), ['己0%']); assert.deepEqual(P.一口气之差, ['丙差 1', '丙差 1'])
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
