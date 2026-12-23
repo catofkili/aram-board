@@ -22,6 +22,7 @@
   .pic .marks { background: #182b38; border-block: 1px solid #33424e } .pic b { padding: 1px 10px; border-radius: 4px; background: #d9ba74; color: #1d1200 } .pic .drop { padding: 1px 10px; border: 1.5px dashed var(--gold); color: var(--gold) } .pic .view { height: 52px; justify-content: center }
   @media (prefers-reduced-motion: no-preference) { .pic .up { animation: up 2.4s ease-in-out infinite } @keyframes up { 0%, 15% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(-46px); opacity: 1 } 85%, 100% { transform: translateY(-46px); opacity: 0 } } .pic .tap { animation: tap 1.6s ease-in-out infinite } @keyframes tap { 50% { box-shadow: 0 0 0 5px #d9ba7455 } } }
   details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px } summary { cursor: pointer; font-weight: 700; color: var(--gold) } details li { margin: 8px 0 } details ul, details ol { padding-left: 22px } .more { margin-top: 44px }
+  .small { padding: 3px 12px; border: 1px solid var(--bronze); background: #0f2434; color: inherit; font: inherit; font-size: 14px; cursor: pointer } .small:hover { border-color: var(--gold) } #commits li { padding: 6px 0; border-bottom: 1px solid var(--line) }
   input[type=password], input[readonly] { width: 100%; padding: 10px 12px; border: 1px solid var(--bronze); background: #0a151d; color: inherit; font: 15px/1.4 ui-monospace, Consolas, monospace }
   @media (max-width: 560px) { .step { padding: 66px 16px 18px } .step > .n { left: 16px; top: 16px } .btn { width: 100%; text-align: center } }
 </style>
@@ -78,6 +79,10 @@
   </ol>
   <p class="dim">两边可以换着用，同一局不会重复算。客户端里没有 MVP、治疗队友和躺尸时间，下次用 WeGame 更新会补上。</p>
 </details>
+<details id="log"><summary>修改记录：谁改了什么，恢复到以前的某一版</summary>
+  <p>每次发布都会留一条，谁都删不掉。有人乱搞就点他前面那一条的「恢复到这一版」。恢复也会留一条记录，所以恢复错了还能再恢复回来。</p>
+  <p id="logged" role="status"></p><ol id="commits"></ol>
+</details>
 <details id="admin"><summary>管理员：生成群链接</summary>
   <p>群友打开过一次群链接，就能更新和发布，不用注册 GitHub。只需要做一次。</p>
   <ol>
@@ -87,13 +92,14 @@
   </ol>
   <p id="made" role="status"></p>
   <div id="share" hidden><input readonly id="link" aria-label="群链接"><button class="btn gold" id="copy">复制群链接</button>
-    <p class="dim">发到群里，别发到群外：拿到链接的人都能改分数（改不了网页，改坏了能恢复）。漏出去了，就去 GitHub 删掉这个令牌，再生成一条新的。</p></div>
+    <p class="dim">发到群里，别发到群外：拿到链接的人都能改分数（改不了网页，改坏了在上面的「修改记录」里恢复）。漏出去了，就去 GitHub 删掉这个令牌，再生成一条新的。</p></div>
 </details>
 </div>
 <p class="more"><a href="./">回积分榜</a></p>
 </main>
 <script type="module">
 import { DATA, SITE, fromClient } from './hex.js'
+import * as store from './store.js'
 const $ = id => document.getElementById(id), WG = $('go').href
 
 // 书签只有这一段：不在 WeGame 就先打开它，在了就加载网页上最新的 hex.js。功能都在 hex.js 里，改了不用重新拖
@@ -119,7 +125,7 @@ right(); addEventListener('storage', right)
 fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => {
   const h = (Date.now() - b.updated) / 36e5; $('when').textContent = `网页上次更新：${h < 1 ? Math.max(1, Math.round(h * 60)) + ' 分钟前，还很新，可以晚点再来。' : h < 48 ? Math.round(h) + ' 小时前。' : Math.round(h / 24) + ' 天前。'}`
 }).catch(() => {})
-if (location.hash === '#client' || location.hash === '#admin') { const d = $(location.hash.slice(1)); d.open = true; d.scrollIntoView() }
+if (['#client', '#log', '#admin'].includes(location.hash)) { const d = $(location.hash.slice(1)); d.open = true; d.scrollIntoView() }
 
 // ---- 备用方案：选游戏客户端取来的文件 ----
 $('pick').onclick = () => $('raw').click()
@@ -136,8 +142,37 @@ $('raw').onchange = async () => {
   $('raw').value = ''                                     // 不清空的话，再选同一个文件不会有反应
 }
 
+// ---- 修改记录 ----
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const when = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+async function showLog() {
+  $('logged').textContent = '正在读…'
+  try {
+    const all = await store.history(); $('logged').textContent = ''
+    $('commits').replaceChildren(...all.map((c, i) => {
+      const real = el('span', { className: 'dim' }), look = el('button', { className: 'small', textContent: '核对' }), back = el('button', { className: 'small', textContent: '恢复到这一版', hidden: !i })
+      look.onclick = async () => {                        // 上面那句说明是发布的人那边写的，能造假。这里拿前后两版数据现算
+        look.disabled = true; try { real.textContent = '实际改动：' + (c.before ? store.changes(await store.read(c.before).catch(() => ({})), await store.read(c.ref)) || '没有变化' : '第一版') } catch { real.textContent = '读不到，过会儿再试。' } look.disabled = false
+      }
+      let sure = false
+      back.onclick = async () => {
+        if (!localStorage.ghToken) return $('logged').textContent = '这个浏览器没有权限，先打开一次群链接。'
+        if (!sure) { sure = true; back.textContent = '确定恢复？再点一次'; return }
+        back.disabled = true
+        try {
+          const sha = await store.sha(), now = await store.read(), then = await store.read(c.ref)
+          await store.write({ ...then, updated: Date.now() }, `${localStorage.hexMe ?? '管理员'}：恢复到 ${when(c.t)} 的版本（${store.changes(now, then) || '没有变化'}）`, sha)
+          await showLog(); $('logged').textContent = `已恢复到 ${when(c.t)} 的版本，一两分钟后网页就会变。`
+        } catch (code) { back.disabled = false; $('logged').textContent = code === 409 ? '刚好有人在发布，再点一次。' : code === 401 || code === 403 ? '群链接失效了，找管理员要一条新的。' : '没恢复成，过会儿再试。' }
+      }
+      return el('li', {}, el('b', { textContent: when(c.t) }), ' ' + c.text + ' ', look, ' ', back, el('br'), real)
+    }))
+  } catch { $('logged').textContent = '读不到修改记录，过会儿再试。' }
+}
+$('log').ontoggle = () => { if ($('log').open) showLog() }
+
 // ---- 管理员：验一下令牌，生成群链接 ----
-const REPO = `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`
+const { REPO } = store
 $('store').textContent = REPO.split('/')[1] + '-data'
 $('make').onsubmit = async e => {
   e.preventDefault(); const token = $('token').value.trim(), no = text => { $('made').textContent = text }

@@ -12,7 +12,8 @@ const PORT = 20000 + Math.floor(Math.random() * 9000), SITE = 'https://someone.g
 
 // 假 GitHub：仓库里的 data.json 和它的 sha。Pages 直接读同一份
 const week = new Date(now - 7 * DAY).setHours(0, 0, 0, 0)
-const repo = { text: JSON.stringify({ from: week, to: 0, list: [{ id: '甲#1001', who: '甲#1001' }], rows: [], updated: 0 }), sha: 'sha0', puts: [], conflict: false }
+const versions = new Map()         // 提交编号 → 当时的内容
+const repo = { log: [], text: JSON.stringify({ from: week, to: 0, list: [{ id: '甲#1001', who: '甲#1001' }], rows: [], updated: 0 }), sha: 'sha0', puts: [], conflict: false }
 const github = (q, body, r) => {
   const head = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
   const send = (code, x) => r.writeHead(code, head).end(typeof x === 'string' ? x : JSON.stringify(x))
@@ -21,11 +22,14 @@ const github = (q, body, r) => {
     const all = q.headers.authorization === 'Bearer github_pat_all', one = q.headers.authorization === 'Bearer ' + KEY
     return send(all || (one && q.url === '/repos/someone/board-data/git/blobs') ? 201 : 403, {})
   }
-  assert.equal(q.url.split('?')[0], '/repos/someone/board-data/contents/data.json')
+  const [path, query] = q.url.split('?')
+  if (path === '/repos/someone/board-data/commits') return send(200, repo.log)
+  assert.equal(path, '/repos/someone/board-data/contents/data.json')
   if (q.headers.authorization !== 'Bearer ' + KEY) return send(q.headers.authorization === 'Bearer github_pat_readonly' ? 403 : 401, {})
-  if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? repo.text : { sha: repo.sha })
+  if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? versions.get(new URLSearchParams(query).get('ref')) ?? repo.text : { sha: repo.sha })
   const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) return send(409, {})
-  repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text); send(200, {})
+  repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text)
+  const ref = 'commit' + (repo.log.length + 1); versions.set(ref, repo.text); repo.log.unshift({ sha: ref, parents: [{ sha: repo.log[0]?.sha ?? 'commit0' }], commit: { message: b.message, committer: { date: new Date().toISOString() } } }); send(200, {})
 }
 const html = readFileSync(new URL('../install.html', import.meta.url), 'utf8')
 // 书签的地址：照安装页那样拼出来
@@ -110,6 +114,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') return github(q, body, r)
+    if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
     if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.text)
     if (q.headers.host === 'someone.github.io' && q.url.startsWith('/board/install.html')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
     if (q.headers.host === 'someone.github.io') return q.url.split('?')[0] === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url)))  : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
@@ -162,9 +167,10 @@ const pub = () => page(`document.querySelector('#pub').textContent`)
 // 没点过群链接 → 说清楚去哪点；在别的标签页点了群链接，这里自动接着发布
 const link = k => page(`localStorage.ghToken = '${k}'; dispatchEvent(new StorageEvent('storage', { key: 'ghToken', newValue: '${k}' }))`)
 await wait(async () => /还没有发布权限.*群链接/.test(await pub()), '没有权限的提示'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
-await link('github_pat_old'); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
+await link('github_pat_old'); await wait(async () => /你是谁/.test(await pub()), '问名字'); assert.equal(repo.puts.length, 0)
+assert.ok(await page(`document.querySelector('#pub select').options.length > 6`)); await page(`document.querySelector('#pub select').value = '甲'; document.querySelector('#pub form').requestSubmit()`); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
 await link('github_pat_readonly'); await new Promise(r => setTimeout(r, 300)); await wait(async () => /群链接失效了/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
-await link(KEY); await wait(async () => /已发布，新增 3 局/.test(await pub()), '发布成功')
+await link(KEY); await wait(async () => /已发布：新增 3 局/.test(await pub()), '发布成功')
 const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
@@ -250,4 +256,14 @@ assert.match(await make('ghp_x'), /github_pat_ 开头.*\|$/); assert.match(await
 assert.equal(await make(KEY), '好了，复制下面的链接发到群里。|' + SITE + '#k=test1')
 await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=test1'`); await wait(() => page(`/可以更新积分榜了/.test(document.querySelector('#pub')?.textContent)`), '群链接'); assert.equal(await page(`localStorage.ghToken + location.hash`), KEY)
 assert.equal(await page(`document.querySelector('.update').getAttribute('href') + document.querySelector('.update').target`), 'install.html_blank')
+// ---- 修改记录：有人乱改分数，核对能看出来，点恢复能退回去 ----
+assert.match(repo.log.at(-1).commit.message, /^甲：新增 3 局，名单加了 .*，改了起止时间$/)
+const good = repo.text, bad = JSON.parse(good); bad.rows[0].five[0][3] = 99; bad.rows.pop(); repo.text = JSON.stringify(bad); versions.set('commit0', '{}')
+versions.set('evil', repo.text); repo.log.unshift({ sha: 'evil', parents: [{ sha: repo.log[0].sha }], commit: { message: '乙：新增 1 局', committer: { date: new Date().toISOString() } } }); versions.set(repo.log[1].sha, good)
+await page(`localStorage.hexMe = '丙'; location.href = 'install.html#log'`); await wait(() => page(`document.querySelectorAll('#commits li').length > 3`), '修改记录')
+const li = (n, k) => page(`document.querySelectorAll('#commits li')[${n}].querySelectorAll('button')[${k}].click()`), row = n => page(`document.querySelectorAll('#commits li')[${n}].innerText`)
+await li(0, 0); await wait(async () => /实际改动：删掉 1 局，改了 1 局旧数据/.test(await row(0)), '核对结果'); assert.match(await row(0), /乙：新增 1 局/); assert.ok(!/恢复到这一版/.test(await row(0)), '最新一版不用恢复')
+const puts = repo.puts.length; await li(1, 1); assert.match(await row(1), /再点一次/); assert.equal(repo.puts.length, puts, '第一下只是确认')
+await li(1, 1); await wait(async () => /已恢复到/.test(await page(`document.querySelector('#logged').textContent`)), '恢复')
+assert.deepEqual(JSON.parse(repo.text).rows, JSON.parse(good).rows); assert.match(repo.log[0].commit.message, /^丙：恢复到 .* 的版本（新增 1 局，改了 1 局旧数据）$/); assert.equal(repo.log.filter(c => c.sha === 'evil').length, 1, '乱改的那条也留着')
 console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

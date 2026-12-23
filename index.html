@@ -88,7 +88,7 @@
 
   footer { margin-top: 64px; padding-block: 26px 40px; border-top: 1px solid var(--bronze); color: var(--dim); font-size: 14px } footer p + p { margin-top: 6px } footer a { color: var(--gold) }
   .update { display: inline-block; margin-top: 18px; padding: 13px 26px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-weight: 700; font-size: 17px; line-height: 1.4; text-decoration: none } .update:hover { box-shadow: 0 0 22px #c8aa6e8c }
-  #pub { padding-block: 18px; background: #2c230c; border-bottom: 1px solid var(--gold) } #pub:empty { display: none } #pub a { color: #7fe9df }
+  #pub { padding-block: 18px; background: #2c230c; border-bottom: 1px solid var(--gold) } #pub:empty { display: none } #pub a { color: #7fe9df } #pub form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } #pub form p { flex-basis: 100% } #pub select { padding: 9px 12px; border: 1px solid var(--gold); background: #0a151d; color: inherit; font: inherit } #pub .plain { margin: 0 }
   input { font: inherit; min-height: 44px; width: 240px; padding: 0 12px; color: var(--ink); background: #010a13; border: 1.5px solid var(--bronze) }
 
   @media (max-width: 760px) {
@@ -116,7 +116,7 @@
     <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
   </div></section>
   <div id="fun"></div>
-  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。等级按总分名次划分，斗帝最高，斗公垫底。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。<a href="install.html#admin">管理员</a></p></footer>
+  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。等级按总分名次划分，斗帝最高，斗公垫底。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。<a href="install.html#log">修改记录</a>　<a href="install.html#admin">管理员</a></p></footer>
 </main>
 <dialog id="card" aria-labelledby="title"></dialog>
 <script>
@@ -407,16 +407,6 @@ refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。'
 // 有人在 WeGame 页面点「发布到网页」时会带着 #publish 打开这里，把数据递过来，由这里写进数据仓库。
 // 写入用的令牌来自群链接（#k=…），只存在自己浏览器里，只能写数据仓库。群链接由 install.html#admin 生成
 const WG = 'https://www.wegame.com.cn'
-const REPO = `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`          // catofkili.github.io/仓库名/
-
-async function gh(method, body, accept = 'application/vnd.github+json') {
-  const r = await fetch(`https://api.github.com/repos/${REPO}-data/contents/data.json`, {
-    method, cache: 'no-store', headers: { Authorization: 'Bearer ' + localStorage.ghToken, Accept: accept }, body: body && JSON.stringify(body),
-  })
-  if (!r.ok) throw r.status
-  return r.json()
-}
-const base64 = text => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([text])) })
 const tell = (text, again) => { $('pub').replaceChildren(el('p', { textContent: text }), ...(again ? [el('button', { className: 'plain', textContent: '再发布一次', onclick: () => publish(again) })] : [])); $('pub').scrollIntoView({ block: 'center' }) }
 
 // 没有权限：等他去点群链接。点完（另一个标签页存下令牌）这里自动接着发布
@@ -428,13 +418,22 @@ if (location.hash.startsWith('#k=')) {
   tell('这个浏览器可以更新积分榜了。点上面的「用我的 WeGame 更新所有人的数据」，跟着做就行。')
 }
 
+// 第一次发布时问一句是谁，写进修改记录。记在这个浏览器里，以后不再问
+function askName(data) {
+  const pick = el('select', { required: true }, el('option', { value: '', textContent: '选你自己' }), ...(data.list ?? board.list).map(p => el('option', { value: p.id.split('#')[0], textContent: p.id.split('#')[0] })))
+  pick.setAttribute('aria-label', '你是谁')
+  const form = el('form', {}, el('p', { textContent: '最后一步：你是谁？会写进修改记录，只问这一次。' }), pick, el('button', { className: 'plain', textContent: '发布' }))
+  form.onsubmit = e => { e.preventDefault(); localStorage.hexMe = pick.value; publish(data) }
+  $('pub').replaceChildren(form); form.scrollIntoView({ block: 'center' })
+}
+
 async function publish(data) {
   if (!localStorage.ghToken) return ask(data, '数据已经查好了，但这个浏览器还没有发布权限。')
+  if (!localStorage.hexMe) return askName(data)
   tell('正在发布…')
   try {
     // 对局按编号合并，所以换一个数据少的浏览器来发布，也不会把以前的局冲掉。名单和日期只有在书签里改过才会带过来
-    // 默认格式超过 1 MB（约三千局）会读不到，object 和 raw 格式能到 100 MB，所以分两次取
-    const { sha } = await gh('GET', undefined, 'application/vnd.github.object+json'), old = await gh('GET', undefined, 'application/vnd.github.raw+json')
+    const store = await import('./store.js'), sha = await store.sha(), old = await store.read()
     // 编号不同但五个人的伤害、承伤都一样，也当同一局：WeGame 和游戏客户端的编号没有在真机上核对过，防的是同一局算两遍
     const rows = new Map(), seen = new Map(), full = r => r.five[0].filter(v => v != null).length
     for (const r of [...(old.rows ?? []), ...data.rows]) {
@@ -443,12 +442,12 @@ async function publish(data) {
       if (!had || full(had) <= full(r)) rows.set(key, r)          // 旧版书签和游戏客户端给的数据少几项，别让它把全的冲掉
     }
     const next = { ...old, ...data, rows: [...rows.values()].sort((a, b) => b.t - a.t), updated: Date.now(), read: Math.max(old.read ?? 0, data.read ?? 0) }
-    const same = b => JSON.stringify([b.from, b.to, b.list, b.rows])
+    const what = store.changes(old, next)
     history.replaceState(null, '', location.pathname)
-    if (same(next) === same(old)) return tell('网页已经是最新的，不用再发布。')          // 刚有人发过同样的。少一次提交，GitHub Pages 每小时只肯构建十次左右
-    await gh('PUT', { message: '更新榜单', sha, content: await base64(JSON.stringify(next)) })
+    if (!what) return tell('网页已经是最新的，不用再发布。')          // 刚有人发过同样的，不留一条空记录
+    await store.write(next, `${localStorage.hexMe}：${what}`, sha)
     board = next; draw()
-    const n = next.rows.length - (old.rows?.length ?? 0); tell(`已发布${n ? `，新增 ${n} 局` : ''}。你现在看到的就是新榜，群里要等一两分钟才会更新。`)
+    tell(`已发布：${what}。你现在看到的就是新榜，群里要等一两分钟才会更新。`)
   } catch (code) {
     if (code === 401 || code === 403 || code === 404) { delete localStorage.ghToken; return ask(data, '群链接失效了，找管理员要一条新的。') }
     tell(code === 409 ? '刚好有别人也在发布，再点一次就好。' : '发布失败，可能是连不上 GitHub。', data)
