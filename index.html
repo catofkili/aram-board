@@ -22,8 +22,8 @@
   .gilt { background: linear-gradient(#fffbe9, #e8cf94 45%, #a9803a 75%, #e6cc8f); background-clip: text; -webkit-background-clip: text; color: transparent }
 
   nav { position: sticky; top: 0; z-index: 5; background: #010a13f2; border-bottom: 1px solid var(--bronze) }
-  nav div { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none } nav a { flex: none; position: relative; padding: 14px 14px; color: #cdbe91; text-decoration: none; font-weight: 600 }
-  nav a:hover { color: var(--ink) } nav a:hover::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 10px; height: 5px; margin-left: -5px; background: var(--gold); clip-path: polygon(50% 0, 100% 100%, 0 100%) }
+  nav div { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none } nav a { flex: none; position: relative; padding: 14px 10px; color: #cdbe91; text-decoration: none; font-weight: 600 }
+  nav a:hover, nav a[aria-current] { color: var(--ink) } nav a:hover::after, nav a[aria-current]::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 10px; height: 5px; margin-left: -5px; background: var(--gold); clip-path: polygon(50% 0, 100% 100%, 0 100%) }
 
   /* ---- 头图：第一名的本命英雄做背景，前三名用加载界面的卡牌 ---- */
   .hero { position: relative; isolation: isolate; overflow: hidden; padding-block: 44px 56px; border-bottom: 1px solid var(--bronze) }
@@ -51,7 +51,10 @@
   .face { position: relative; flex: none; display: grid; place-items: center; width: var(--s, 40px); height: var(--s, 40px); border: 1.5px solid var(--bronze); border-radius: 50%; overflow: hidden; background: #12283a; color: var(--gold); font: 700 calc(var(--s, 40px) * .42)/1 var(--title) } .face img { position: absolute; inset: -4%; width: 108%; height: 108% }
   .face.box { border-radius: 5px } .face.r0 { border-color: #a9b8c2; color: #a9b8c2 } .face.r1 { border-color: #e0b04c } .face.r2 { border-color: #d79bff; color: #e6c2ff; background: linear-gradient(135deg, #3b2358, #123c4a) } .gear { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 12px } .gear .face { --s: 34px }
 
+  .mine { --me: #c8aa6e; background: linear-gradient(90deg, #c8aa6e3d, #c8aa6e12) !important; box-shadow: inset 3px 0 var(--gold) } .you, .mine .who .tier::after { display: inline-block; margin-left: 6px; padding: 0 6px; background: var(--gold); color: #1d1200; font: 700 12px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif } .mine .who .tier::after { content: "你" }
+
   /* ---- 总排名 ---- */
+  #me { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; padding: 12px 16px; border: 1px solid var(--bronze); background: linear-gradient(90deg, #2c230c, #0a1a28 70%); font-size: 15px } #me b { display: block; font-size: 17px } #me label b { display: inline } #me p { flex: 1 1 260px; color: #d5ccb6 } #me .plain { margin: 0; padding-inline: 16px } #me .face { --s: 48px } select { min-height: 44px; padding: 0 12px; border: 1px solid var(--gold); background: #0a151d; color: inherit; font: inherit }
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px } .tabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); background: #0a1a28; color: #cdbe91; font-size: 15px }
   .tabs button:hover { border-color: var(--gold); color: var(--ink) } .tabs [aria-pressed=true] { border-color: var(--gold); color: var(--ink); background: linear-gradient(#24405a, #0a2436); box-shadow: inset 0 -3px var(--gold) }
   .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 14px; color: var(--dim) } .key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px }
@@ -59,19 +62,31 @@
   #rank { margin-top: 14px; border-top: 1px solid var(--edge) }
   #rank li { position: relative; display: grid; grid-template-columns: 36px 44px minmax(0, 220px) minmax(0, 1fr) 128px 140px 92px; gap: 14px; align-items: center; min-height: 60px; padding: 6px 12px 6px 4px; border-bottom: 1px solid #1c2a35; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 38%) }
   #rank li:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 32%, transparent), #0a2030 60%) }
-  .no { text-align: center; font-size: 20px; color: var(--c) } .who { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: #8d897c } .tier { display: block; font-size: 13px; font-weight: 400; color: var(--c) }
+  .no { text-align: center; font-size: 20px; line-height: 1.15; color: var(--c) } .no small { display: block; font: 600 12px/1.2 system-ui, sans-serif; color: #f0808c; white-space: nowrap } .no .up { color: #5fd39a } .who { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: #8d897c } .tier { display: block; font-size: 13px; font-weight: 400; color: var(--c) }
   .last { display: flex; gap: 3px; justify-content: flex-end } .last i { width: 22px; height: 22px; font: 700 14px/22px var(--num); text-align: center; background: #6d2430; color: #ffd9dd } .last .w { background: #17577c; color: #d9f1ff }
   .bar { display: flex; gap: 2px; height: 20px } .bar i { font: 700 14px/20px var(--num); text-align: center; overflow: hidden } .side { font-size: 14px; color: var(--dim); text-align: right; white-space: nowrap } .val { font-size: 25px; line-height: 1.1; text-align: right; white-space: nowrap } #rank .few { opacity: .5 }
-  .plain { min-height: 44px; margin-top: 16px; padding: 0 22px; border: 1.5px solid var(--gold); background: linear-gradient(#1e2328, #12202c); color: #cdbe91; font-weight: 600 } .plain:hover { background: linear-gradient(#3c3a30, #1e2a33); color: var(--ink); box-shadow: 0 0 14px #c8aa6e59 }
+  .plain { min-height: 44px; margin-top: 16px; padding: 0 22px; text-align: center; white-space: nowrap; border: 1.5px solid var(--gold); background: linear-gradient(#1e2328, #12202c); color: #cdbe91; font-weight: 600 } .plain:hover { background: linear-gradient(#3c3a30, #1e2a33); color: var(--ink); box-shadow: 0 0 14px #c8aa6e59 }
+
+  /* ---- 每日战报 ---- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 16px 0 } .tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--edge); background: linear-gradient(#0d2233, #071019) } button.tile:hover { border-color: var(--gold) } .tile .face { --s: 46px } .tile > span:not(.face, .num) { flex: 1 } .tile small { display: block; font-size: 13px; color: var(--dim) } .tile b { display: block; line-height: 1.3; overflow-wrap: anywhere } .tile .num { font-size: 26px; white-space: nowrap }
+  .game { display: grid; grid-template-columns: 34px 74px minmax(0, 1fr) 92px; gap: 14px; align-items: center; width: 100%; margin-bottom: 6px; padding: 8px 14px 8px 0; border-left: 4px solid var(--lose); background: linear-gradient(90deg, #e0485a2b, #0a141e 45%) } .game.w { border-color: var(--win); background: linear-gradient(90deg, #28a0dc33, #0a141e 45%) } .game:hover { outline: 1px solid var(--gold) }
+  .game small { display: block; font-size: 13px; color: var(--dim) } .res { padding-left: 12px; font: 900 19px/1 var(--title); color: #ff8d9a } .w .res { color: #63c4f1 } .heads { text-align: right; font-weight: 600; white-space: nowrap } .game .odd { color: #ff8d9a }
+  .team { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px } .team > span { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px } .team .face { --s: 32px } .nm { flex: 1; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } .team .num { color: #e8cf94 }
 
   /* ---- 趣味榜 ---- */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px; align-items: start }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px } .grid:has(.open) { align-items: start }
   .board { position: relative; padding: 16px 16px 10px; background: linear-gradient(#0d2233, #071019); border: 1px solid; border-image: linear-gradient(var(--gold), var(--edge) 40%, #1c2a35) 1 }
+  .board, .board > div { display: flex; flex-direction: column } .board > div { flex: 1 } .board .more { margin-top: auto }
   .board::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -5px; rotate: 45deg; background: var(--bg); border: 1.5px solid var(--gold) }
-  h3 { font: 900 21px/1.25 var(--title); color: var(--ink) } .board > p { font-size: 14px; color: var(--dim) }
-  .line { position: relative; display: grid; grid-template-columns: 18px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 46px; padding-block: 5px; border-top: 1px solid #1c2a35; font-size: 15px } button.line:hover { background: #12304680 }
-  .line .n { overflow-wrap: anywhere; line-height: 1.3 } .line small { display: block; font-size: 13px; color: var(--dim) } .line .p { font-size: 15px; color: var(--dim) } .line .num { font-size: 18px; text-align: right; white-space: nowrap } .line .face { --s: 32px }
-  .line.one { margin-top: 10px; min-height: 76px; border: 0; grid-template-columns: auto minmax(0, 1fr) auto } .line.one .p { display: none } .line.one .face { --s: 60px; border: 2px solid var(--gold); box-shadow: 0 0 16px #c8aa6e66 } .line.one .n { font-weight: 700; font-size: 17px } .line.one .num { font-size: 31px }
+  h3 { font: 900 21px/1.25 var(--title); color: var(--ink) } .board p { font-size: 14px; color: var(--dim) }
+  .line { position: relative; display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 46px; padding-block: 5px; border-top: 1px solid #1c2a35; font-size: 15px } button.line:hover { background: #12304680 }
+  .line .n { overflow-wrap: anywhere; line-height: 1.3 } .line small { display: block; font-size: 13px; color: var(--dim) } .line .p { font-size: 15px; color: var(--dim); text-align: center !important } .line .num { font-size: 18px; text-align: right; white-space: nowrap } .line .face { --s: 32px }
+  .line.one { margin-top: 10px; min-height: 76px; border: 0; grid-template-columns: auto minmax(0, 1fr) auto } .line.one .p { display: none } .line.one .face { --s: 60px; border: 2px solid var(--gold); box-shadow: 0 0 16px #c8aa6e66 } .line.one .n { font-weight: 700; font-size: 17px } .line.one .num { font-size: 31px } .line.one .long { font-size: 24px }
+  /* 第一个榜放大。三列时：余一个就占满一行，余两个就占两列，正好整除就占两列两行；两列时个数是单数才占满一行 */
+  .star { isolation: isolate; align-self: stretch; justify-content: flex-end } .star > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; opacity: .32 } .star h3 { font-size: 28px } .star .one .face { --s: 72px } .star .one .num { font-size: 42px } .swipe { display: none }
+  @media (min-width: 761px) { .grid { grid-template-columns: 1fr 1fr } .star:nth-last-child(odd) { grid-column: span 2 } .star:nth-last-child(odd) > img { left: auto; width: 66%; opacity: 1; mask: linear-gradient(90deg, transparent, #000 60%) } .star:nth-last-child(odd) > div { width: 54% } }
+  @media (min-width: 1120px) { .grid { grid-template-columns: 1fr 1fr 1fr } .star.star { grid-column: span 2 } .star.star > img { left: auto; width: 66%; opacity: 1; mask: linear-gradient(90deg, transparent, #000 60%) } .star.star > div { width: 56% } .star.star:nth-last-child(3n+1) { grid-column: span 3 } .star.star:nth-last-child(3n+1) > div { width: 46% }
+    .star.star:nth-last-child(3n) { grid-row: span 2 } .star.star:nth-last-child(3n) > img { width: 100%; mask: linear-gradient(#000 15%, transparent 62%) } .star.star:nth-last-child(3n) > div { width: 100%; flex: none } }
   .faces { display: flex } .faces .face + .face { margin-left: -12px } .more { min-height: 40px; width: 100%; text-align: center; font-size: 14px; color: #cdbe91; border-top: 1px solid #1c2a35 } .more:hover { color: var(--ink) }
   .bad .board { background: linear-gradient(#2a1220, #0b0d15); border-image: linear-gradient(#d8434e, #4a1f2a 40%, #1c2a35) 1 } .bad h2::before { background: var(--first); box-shadow: 0 0 12px var(--first) }
   .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 22px } .records .card { max-width: none; aspect-ratio: 3 / 4 } .records .num { font-size: 29px } .records .rank { color: var(--gold) }
@@ -84,6 +99,14 @@
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 20px } .stats div { padding-block: 9px; border-bottom: 1px solid #1c2a35; font-size: 14px; color: var(--dim) } .stats .num { display: block; font-size: 21px; line-height: 1.2; color: var(--ink) } .stats em { font-style: normal; color: var(--gold) }
   .champs { display: flex; flex-wrap: wrap; gap: 10px 22px } .champs > * { display: flex; gap: 10px; align-items: center; font-size: 14px; text-align: left } .champs small { display: block; font-size: 13px; color: var(--dim) }
   details { border-left: 4px solid var(--lose); background: linear-gradient(90deg, #e0485a26, #0a141e 55%); margin-bottom: 6px } details.w { border-color: var(--win); background: linear-gradient(90deg, #28a0dc2e, #0a141e 55%) } summary { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto 34px; gap: 12px; align-items: center; padding: 8px 12px; font-size: 15px; cursor: pointer } summary small { display: block; font-size: 13px; color: var(--dim) } .w summary b { color: #63c4f1 } summary b { color: #ff8291 } .plus { text-align: right; font-size: 20px; color: var(--gold) }
+  /* ---- 单局战报 ---- */
+  .share { margin: 0 0 0 auto; flex: none } .last { flex-wrap: wrap } .body .last { justify-content: flex-start }
+  .result { width: max-content; margin-bottom: 6px; padding: 2px 16px; background: var(--lose); color: #fff !important; font: 700 18px/1.6 var(--title) } .result.w { background: #1f86bb }
+  .news { margin: 0; padding: 4px 0; list-style: none; columns: 2; column-gap: 28px } .news li { position: relative; break-inside: avoid; padding: 5px 0 5px 20px; line-height: 1.45 } .news li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 7px; height: 7px; rotate: 45deg; background: var(--blue) }
+  .row { display: grid; grid-template: 'face name kda dmg taken' '. info info info info' / 52px minmax(0, 1.25fr) 104px minmax(0, 1.3fr) minmax(0, 1.3fr); gap: 10px 16px; align-items: start; padding: 14px 0; border-top: 1px solid #1c2a35 } .row > .face { --s: 52px; border: 2px solid var(--bronze); grid-area: face } .name { grid-area: name } .kda { grid-area: kda } .meter.dmg { grid-area: dmg } .meter.taken { grid-area: taken } .row small { display: block; font-size: 13px; color: var(--dim); line-height: 1.5 }
+  .name b { display: block; line-height: 1.35; overflow-wrap: anywhere } .name:hover b { color: var(--gold); text-decoration: underline; text-underline-offset: 3px } .got { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px } .got i { padding: 1px 8px; background: var(--c); color: #fff; font: 600 13px/1.5 inherit; font-family: inherit; font-style: normal; font-size: 13px } .kda .num { font-size: 18px; white-space: nowrap }
+  .meter span { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--dim) } .meter b { font-size: 18px; line-height: 1.35; color: var(--ink) } .meter i { display: block; height: 8px; margin: 3px 0; background: #14222d } .meter i::before { content: ""; display: block; height: 100%; width: var(--p); background: var(--c) }
+  .more-info { grid-area: info; display: grid; gap: 8px } .more-info .gear { padding: 0; margin: 0 } .more-info p { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--dim) } .more-info p b { color: var(--ink); font-weight: 600 } .turn { display: flex; justify-content: space-between; margin-top: 22px } .turn .plain { margin: 0 }
   .five { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 28px; gap: 2px 8px; padding: 6px 12px 12px; font-size: 14px } .five span:not(:nth-child(4n+1)) { text-align: right } .five .h { color: var(--dim); font-size: 13px } .five .me { color: var(--gold); font-weight: 700 }
 
   footer { margin-top: 64px; padding-block: 26px 40px; border-top: 1px solid var(--bronze); color: var(--dim); font-size: 14px } footer p + p { margin-top: 6px } footer a { color: var(--gold) }
@@ -94,11 +117,15 @@
 
   @media (max-width: 760px) {
     .hero { padding-block: 26px 32px } .stage { grid-template-columns: minmax(0, 1fr) } h1 { font-size: 36px } h1 wbr { display: none } #meta { margin-top: 6px; font-size: 14px } .hero::before { background: linear-gradient(#010a13cc, #010a1366 40%, #010a13) }
-    .tops { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 10px } .tops .card { max-height: 230px; width: 100% } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 10 } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
+    .tops { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 10px } .tops .card { max-height: 230px; width: 100% } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; max-height: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 5 / 4 } .tops .card:nth-child(2) img { object-position: 50% 0; height: 78% } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
     section { padding-top: 40px } h2 { font-size: 25px } nav a { padding-inline: 11px }
     .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none } .tabs button { flex: none; min-height: 44px }
     #rank li { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 4px } #rank .no, #rank .face { grid-row: 1 / 4 } .bar { grid-column: 3; grid-row: 2; height: 16px } .bar i { font-size: 13px; line-height: 16px } .val { grid-column: 4; grid-row: 1 } .last { grid-column: 3 / -1; grid-row: 3; justify-content: flex-start; margin-top: 3px } .last i { width: 20px; height: 18px; font-size: 13px; line-height: 18px } .side { grid-column: 4; grid-row: 2; font-size: 13px } .tier { display: inline-block } #rank .tag { margin-right: 6px }
-    .records { grid-template-columns: 1fr 1fr; gap: 10px } .head { padding-inline: 16px } .body { padding-inline: 16px } dialog { border-inline: 0 } summary { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 10px; padding-inline: 8px } summary .h { display: none }
+    /* 手机上每一区左右滑，不然八十个榜竖着排要滑四十多屏 */
+    .grid, .records { display: flex; gap: 12px; margin-inline: -16px; padding: 8px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none } .grid { margin-top: 6px } .grid > * { flex: 0 0 86%; scroll-snap-align: start } .records .card { flex: 0 0 44%; scroll-snap-align: start } .swipe { display: block; margin-top: 4px; font-size: 14px; color: var(--gold) } .star h3 { font-size: 24px } .star .one .num { font-size: 34px } .star .one .face { --s: 60px }
+    #me p { flex: 1 1 calc(100% - 70px) } #me .plain { flex: 1 1 40% } .tiles { display: flex; gap: 10px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none } .tile { flex: 0 0 78%; scroll-snap-align: start } .game { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 10px; padding: 8px 10px 8px 0 } .when small { display: inline; margin-left: 8px } .heads small { display: inline; margin-left: 6px } .heads { grid-area: 1 / 3 } .team { grid-column: 1 / -1; padding-left: 10px; gap: 4px } .team > span { justify-content: center; gap: 5px } .nm { display: none } .share { flex-basis: 100%; order: 9 } .head { flex-wrap: wrap }
+    .head { padding-inline: 16px } .body { padding-inline: 16px } dialog { border-inline: 0 } summary { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 10px; padding-inline: 8px } summary .h { display: none }
+    .news { columns: 1 } .row { grid-template: 'face name kda' 'dmg dmg taken' 'info info info' / 44px minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px } .row > .face { --s: 44px } .kda { text-align: right }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } html { scroll-behavior: auto } }
 </style>
@@ -112,6 +139,7 @@
 <main id="body" hidden>
   <section class="band" id="ladder"><div>
     <h2>总排名</h2>
+    <div id="me"></div>
     <div class="tabs" id="sort" role="group" aria-label="排名依据"></div>
     <p class="key" id="key"></p>
     <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
@@ -158,13 +186,16 @@ const EXTRA = ['hero', 'k', 'd', 'a', 'gold', 'cc', 'quadra', 'penta', 'honor', 
 // 《斗破苍穹》的修炼等级，从高到低。最后一档本来是「斗之气」，群里点名要叫斗公
 const TIERS = [['斗帝', '#f4c874'], ['斗圣', '#ff6b5e'], ['斗尊', '#c77dff'], ['斗宗', '#7aa7ff'], ['斗皇', '#4fc3c0'], ['斗王', '#2fd08a'], ['斗灵', '#b5d36a'], ['大斗师', '#e0b04c'], ['斗师', '#a9b8c2'], ['斗者', '#b9805a'], ['斗公', '#d982a8']]
 
+// 一天从早上六点算起，凌晨打的算前一天（北京时间）
+const dayOf = t => Math.floor((t + 72e5) / 864e5), dayName = n => fmt(n * 864e5 - 72e5, DAY)
 function crunch() {
   // 名单可能改过：五个人都还在现在的名单里才算。加分是书签算好的，这里只加总
   const who = new Map((board.list ?? []).map(p => [p.id, p.who]))
   const rows = (board.rows ?? []).filter(g => g.t >= board.from && (!board.to || g.t < board.to) && g.five.every(p => who.has(p[0]))).sort((a, b) => b.t - a.t)
-  const people = new Map(), plays = [], pairs = new Map()
+  const people = new Map(), plays = [], pairs = new Map(), fives = new Map(), last = dayOf(rows[0]?.t ?? 0)
   for (const g of rows) {
     const five = g.five.map(([id, dmg, taken, pts, mark, ...x]) => ({ g, w: who.get(id), dmg, taken, pts, mark, ...Object.fromEntries(x.map((v, i) => [EXTRA[i], v])) }))
+    fives.set(g, five)
     const kills = five.reduce((n, p) => n + (p.k ?? 0), 0)
     for (const p of five) {
       const over = k => five.filter(q => q[k] > p[k]).map(q => q[k])
@@ -190,8 +221,11 @@ function crunch() {
     const h = new Map(); for (const p of s.log) if (p.hero) { const x = h.get(p.hero) ?? { hero: p.hero, n: 0, win: 0 }; x.n++; x.win += p.g.win; h.set(p.hero, x) }
     s.heroes = [...h.values()].sort((a, b) => b.n - a.n || b.win - a.win); s.hero = s.heroes[0]?.hero
   }
+  // 名次升降：和最近这天开打之前的排名比。那之前没打过的人没有旧名次
+  const prior = all.map(s => ({ s, v: s.log.filter(p => dayOf(p.g.t) < last) })).filter(x => x.v.length).map(x => ({ s: x.s, v: x.v.reduce((n, p) => n + p.pts, 0) }))
+  for (const x of prior) x.s.move = prior.filter(y => y.v > x.v).length + 1 - x.s.no
   // 平均和比例类要打够局数才排，不然打一局拿五分的人永远第一
-  return { rows, all, plays, odd: oddities(plays), pairs: [...pairs.values()], of: new Map(all.map(s => [s.w, s])), need: Math.max(1, Math.min(10, Math.ceil(Math.max(0, ...all.map(s => s.n)) / 4))) }
+  return { rows, all, plays, fives, last, me: board.list?.find(p => p.id.split('#')[0] === localStorage.hexMe)?.who, odd: oddities(plays), pairs: [...pairs.values()], of: new Map(all.map(s => [s.w, s])), need: Math.max(1, Math.min(10, Math.ceil(Math.max(0, ...all.map(s => s.n)) / 4))) }
 }
 const count = f => s => s.log.filter(f).length
 const total = k => s => s.log.reduce((n, p) => n + (p[k] ?? 0), 0)
@@ -224,7 +258,7 @@ const METRICS = [['min', '时长', n => dec(n) + ' 分钟'], ['heads', '双方�
 function oddities(plays) {
   const all = plays.filter(p => p === p.five[0] && p.k != null && p.g.sec).map(({ g, five }) => {
     const add = k => five.reduce((n, p) => n + p[k], 0), us = add('k'), them = add('d'), min = g.sec / 60
-    return { g, five, us, them, min, heads: us + them, speed: (us + them) / min, gap: us - them, why: [], score: 0 }
+    return { g, five, us, them, min, heads: us + them, speed: (us + them) / min, gap: us - them, dmg: add('dmg'), taken: add('taken'), gold: add('gold'), why: [], score: 0 }
   })
   for (const [k, name, show] of all.length < 20 ? [] : METRICS) {          // 局数太少，平均值说明不了什么
     const mean = all.reduce((n, x) => n + x[k], 0) / all.length, dev = Math.sqrt(all.reduce((n, x) => n + (x[k] - mean) ** 2, 0) / all.length)
@@ -232,12 +266,22 @@ function oddities(plays) {
   }
   return new Map(all.map(x => [x.g, x]))
 }
+const mins = n => { const t = Math.round(n * 60); return `${Math.floor(t / 60)} 分 ${String(t % 60).padStart(2, '0')} 秒` }
+// 点「某一局」的榜，打开的是那一局，不是那个人。旧数据没有时长、击杀，画不出战报，就还是打开个人资料
+const see = g => state.odd.has(g) ? () => visit('#g/' + g.id) : undefined
+// 资料和战报都有自己的网址（#p/名字、#g/对局号）：某一局的链接能直接发到群里，手机按返回键是退回去，不是离开网页
+const visit = to => { history.pushState(null, '', to); route() }
+function route() {
+  const [, kind, key] = location.hash.match(/^#([gp])\/(.+)$/) ?? [], who = kind === 'p' && decodeURIComponent(key), g = kind === 'g' && state.rows.find(g => g.id === key)
+  if (state.odd.has(g)) match(g); else if (state.of.has(who)) profile(who); else $('card').close()
+}
+addEventListener('popstate', () => state && route())
+$('card').onclose = () => { if (!$('card').open && /^#[gp]\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search) }
 const isOdd = p => state.odd.get(p.g)?.why.length > 0
 function oddPanels() {
   const all = [...state.odd.values()], avg = k => all.reduce((n, x) => n + x[k], 0) / all.length, score = x => `我方 ${x.us} : ${x.them} 对面，${x.g.win ? '赢了' : '输了'}`
-  const list = (from, k, show, sub, low, max = 10) => placed(from.map(x => ({ who: [x.five[0].w], v: x[k], n: 0, x })), low).slice(0, max).map(y => ({ ...y, text: show(y.v), sub: sub(y.x), label: `${fmt(y.x.g.t, DAY)} ${fmt(y.x.g.t, CLOCK)}`, go: () => match(y.x), faces: () => [face(y.x.five[0].hero, y.x.five[0].w)] }))
+  const list = (from, k, show, sub, low, max = 10) => placed(from.map(x => ({ who: [x.five[0].w], hero: x.five[0].hero, v: x[k], n: 0, x })), low).slice(0, max).map(y => ({ ...y, text: show(y.v), sub: sub(y.x), label: `${fmt(y.x.g.t, DAY)} ${fmt(y.x.g.t, CLOCK)}`, go: see(y.x.g), faces: () => [face(y.x.five[0].hero, y.x.five[0].w)] }))
   const far = x => { const n = x.min / avg('min') - 1; return `比平均${n > 0 ? '长' : '短'} ${pct(Math.abs(n))}，${x.g.win ? '赢了' : '输了'}` }
-  const mins = n => { const t = Math.round(n * 60); return `${Math.floor(t / 60)} 分 ${String(t % 60).padStart(2, '0')} 秒` }
   return all.length ? [
     panel('鉴定为离谱', '数值越大越离谱，2 以上就算明显异常。点开看这一局', list(all.filter(x => x.why.length), 'score', dec, x => x.why.join('，'), false, Infinity), 5),
     panel('加班局', `打得最久，平均是 ${mins(avg('min'))}`, list(all, 'min', mins, far)), panel('闪电战', '结束得最快', list(all, 'min', mins, far, true)),
@@ -292,17 +336,26 @@ const placed = (list, low, strict) => {
 }
 const worth = x => `场均 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`
 const leaders = ([, , f, show, sub, low]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, avg: s.avg, rate: s.rate, hero: s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: (sub ?? worth)(x.s) }))
-const open = w => () => profile(w)
+const open = w => () => visit('#p/' + encodeURIComponent(w))
 
 function panel(title, desc, list, limit = 3) {
   if (!list.length) return null
-  const box = el('div', { className: 'board' })
-  const fill = all => box.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: desc }), ...list.slice(0, all ? undefined : limit).map((x, i) =>
-    el('button', { type: 'button', className: 'line' + (i ? '' : ' one'), onclick: x.go ?? open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
-      el('span', { className: 'n' }, x.label ?? x.who.map(short).join(' + '), x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt'), textContent: x.text }))),
-    ...(list.length > limit ? [el('button', { type: 'button', className: 'more', textContent: all ? '收起' : `看全部 ${list.length} 个`, onclick: () => fill(!all) })] : []))
+  const inner = el('div'), box = el('div', { className: 'board' }, inner)
+  box.hero = list[0].hero ?? state.of.get(list[0].who[0])?.hero
+  // 选过「我是谁」的：榜上标出自己，没进前几名也补一行
+  const mine = x => !x.label && x.who.includes(state.me), at = list.findIndex(mine)
+  const row = (x, i) => el('button', { type: 'button', className: 'line' + (i ? '' : ' one') + (mine(x) ? ' mine' : ''), onclick: x.go ?? open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
+    el('span', { className: 'n' }, x.label ?? x.who.map(short).join(' + '), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
+  const fill = all => { box.classList.toggle('open', !!all); const n = all ? list.length : limit; inner.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: desc }), ...list.slice(0, n).map(row), ...(at >= n ? [row(list[at], at)] : []),
+    ...(list.length > limit ? [el('button', { type: 'button', className: 'more', textContent: all ? '收起' : `看全部 ${list.length} 个`, onclick: () => fill(!all) })] : [])) }
   fill(false)
   return box
+}
+// 一区的榜：第一个放大，配领头那位的英雄原画。放多大由 CSS 按个数定，正好填满最后一行的空位
+function grid(kids) {
+  if (!kids.length) return []
+  const first = kids[0]; first.classList.add('star'); if (first.hero) first.prepend(picture(first.hero, 'centerImg'))
+  return [el('p', { className: 'swipe', textContent: `左右滑着看，共 ${kids.length} 个榜` }), el('div', { className: 'grid' }, ...kids)]
 }
 // 英雄、装备、海克斯：按 keys(p) 归堆，算用了几次、赢几次、平均得几分、谁用得最多
 function tally(keys) {
@@ -319,9 +372,9 @@ const chart = (list, kind, look, low) => placed(list.map(x => { const y = { ...x
   return { ...look(x.k), who: [fan], no: x.no, text: kind[1](x.v), sub: kind[2](x) + (x.by.size > 1 && n > 1 ? `，${short(fan)}用得最多（${n} 次）` : '') }
 })
 function meta() {
-  const many = Math.max(4, state.need), hero = k => ({ label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
+  const many = Math.max(4, state.need), hero = k => ({ hero: k, label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
   const picks = tally(p => p.hero ? [p.hero] : []), some = picks.filter(x => x.n > 3), mid = some.map(x => x.n).sort((a, b) => a - b)[Math.floor(some.length / 2)]
-  const skill = tally(p => p.hero ? [p.w + '\n' + p.hero] : []).filter(x => x.n > 3), pro = k => { const [w, h] = k.split('\n'); return { label: `${short(w)}的${heroName(+h)}`, faces: () => [face(+h)] } }
+  const skill = tally(p => p.hero ? [p.w + '\n' + p.hero] : []).filter(x => x.n > 3), pro = k => { const [w, h] = k.split('\n'); return { hero: +h, label: `${short(w)}的${heroName(+h)}`, faces: () => [face(+h)] } }
   const gears = kind => { const all = tally(p => gearOf(p, kind)); return [all, all.filter(x => x.n >= many)] }, [items, goodItems] = gears('items'), [augs, goodAugs] = gears('augs')
   return [
     ['heroes', '英雄榜', '按平均每局拿的分排，同分看胜率。除了最抢手，都要被选超过 3 场。', [
@@ -335,9 +388,9 @@ function meta() {
 const section = (id, title, lead, ...kids) => el('section', { id, className: 'band' + (id === 'bad' ? ' bad' : '') }, el('div', {}, el('h2', { textContent: title }), lead ? el('p', { className: 'lead', textContent: lead }) : null, ...kids))
 
 // 近五场，和足球积分榜一样：蓝赢红输，数字是得分，最右边是最近一局
-const last5 = s => {
-  const e = el('span', { className: 'last' }, ...s.log.slice(0, 5).reverse().map(p => el('i', { className: p.g.win ? 'w' : '', textContent: p.pts }))); e.setAttribute('role', 'img')
-  e.setAttribute('aria-label', '近五场：' + s.log.slice(0, 5).map(p => `${p.g.win ? '胜' : '负'} ${p.pts} 分`).join('，')); return e
+const last5 = (s, n = 5) => {
+  const e = el('span', { className: 'last' }, ...s.log.slice(0, n).reverse().map(p => el('i', { className: p.g.win ? 'w' : '', textContent: p.pts }))); e.setAttribute('role', 'img')
+  e.setAttribute('aria-label', `近 ${n} 场：` + s.log.slice(0, n).map(p => `${p.g.win ? '胜' : '负'} ${p.pts} 分`).join('，')); return e
 }
 // 最佳阵容：场均分最高的先占位，其余位置各取一个最强的，一个人只能占一个位置
 const ROLES = [['KPI 机器', '场均分', mean('pts'), two], ['爹', '场均伤害', mean('dmg'), num], ['马桶', '场均承伤', mean('taken'), num], ['人头狗', '场均击杀', mean('k'), dec], ['工具人', '场均助攻', mean('a'), dec], ['二爹', '伤害占比', mean('part'), pct], ['雁过拔毛', '有分的局', share(p => p.pts), pct]]
@@ -357,19 +410,53 @@ function ladder() {
   $('sort').replaceChildren(...Object.entries(SORT).filter(([, [, g]]) => state.all.some(s => g(s) != null)).map(([k, [text]]) => {
     const b = el('button', { type: 'button', textContent: text, onclick: () => { by = k; ladder() } }); b.setAttribute('aria-pressed', k === by); return b
   }))
-  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' })) : [el('span', { textContent: needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
-  $('rank').replaceChildren(...list.slice(0, wide ? undefined : 10).map(({ s, v, no }) => {
+  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' }), state.all.some(s => s.move) ? el('span', { textContent: `箭头是 ${dayName(state.last)}这一天的名次升降` }) : null).filter(Boolean) : [el('span', { textContent: needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
+  const at = list.findIndex(x => x.s.w === state.me), shown = wide ? list : [...list.slice(0, 10), ...(at >= 10 ? [list[at]] : [])]
+  $('rank').replaceChildren(...shown.map(({ s, v, no }) => {
     const [D, S, T] = [...'DST'].map(m => count(p => p.mark.includes(m))(s))
     const bar = el('div', { className: 'bar' }, ...(by === 'pts' ? [['D', D, 3], ['S', S, 2], ['T', T, 2]].filter(x => x[1]).map(([c, n, w]) => { const wd = n * w / top * 100; return el('i', { className: c, style: { width: wd + '%' }, textContent: wd > (innerWidth > 760 ? 3 : 9) ? n : '' }) }) : [el('i', { className: 'V', style: { width: (v ?? 0) / top * 100 + '%' } })]))
     if (by === 'pts') { bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `伤害第一 ${D} 次，伤害第二 ${S} 次，承伤第一 ${T} 次`) }
     const [n, tag] = s.w.split('#')
-    const li = el('li', { className: v == null ? 'few' : '', style: { '--c': s.tier[1] } }, el('b', { className: 'no num', textContent: no }), face(s.hero, s.w),
+    const li = el('li', { className: (v == null ? 'few' : '') + (s.w === state.me ? ' mine' : ''), style: { '--c': s.tier[1] } }, el('b', { className: 'no num' }, String(no), by === 'pts' && s.move ? el('small', { className: s.move > 0 ? 'up' : '', textContent: (s.move > 0 ? '▲' : '▼') + Math.abs(s.move), title: `名次${s.move > 0 ? '升' : '降'}了 ${Math.abs(s.move)} 位` }) : null), face(s.hero, s.w),
       el('button', { type: 'button', className: 'who', onclick: open(s.w) }, n, tag ? el('span', { className: 'tag', textContent: ' #' + tag }) : null, el('span', { className: 'tier', textContent: s.tier[0] })), bar,
       last5(s), el('span', { className: 'side', textContent: by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
     Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, D, S, T].join() })
     return li
   }))
   $('all').hidden = list.length <= 10; $('all').textContent = wide ? '只看前 10 名' : `看全部 ${list.length} 人`
+}
+// 选一次「我是谁」，全站标出自己。和发布时署的名字是同一个
+const names = props => el('select', { ariaLabel: '你是谁', ...props }, el('option', { value: '', textContent: '选你自己' }), ...board.list.map(p => p.id.split('#')[0]).map(n => el('option', { value: n, textContent: n })))
+function mine() {
+  const s = state.of.get(state.me), again = () => { localStorage.removeItem('hexMe'); draw() }, swap = el('button', { type: 'button', className: 'plain', textContent: '换人', onclick: again })
+  if (!localStorage.hexMe || !state.me) return $('me').replaceChildren(el('label', {}, el('b', { textContent: '你是谁？' }), '选一下，每个榜都会标出你的名次。'), names({ onchange() { localStorage.hexMe = this.value; draw() } }))
+  if (!s) return $('me').replaceChildren(el('p', {}, el('b', { textContent: localStorage.hexMe }), '还没有有效对局。'), swap)
+  const above = state.all.filter(x => x.pts > s.pts).at(-1), today = s.log.filter(p => dayOf(p.g.t) === state.last), first = state.boards.filter(b => b.id !== 'bad' && b.list[0]?.who[0] === s.w)
+  $('me').replaceChildren(face(s.hero, s.w), el('p', {}, el('b', { textContent: `${short(s.w)}，${s.tier[0]}，第 ${s.no} 名` }), [`${s.pts} 分`, above ? `离第 ${above.no} 名 ${short(above.w)} 差 ${above.pts - s.pts} 分` : '后面的人都在追你', today.length && `${dayName(state.last)}打了 ${today.length} 局拿 ${today.reduce((n, p) => n + p.pts, 0)} 分`, first.length && `${first.slice(0, 3).map(b => b.title).join('、')}${first.length > 3 ? `等 ${first.length} 个榜` : ''}排第一`].filter(Boolean).join('，') + '。'),
+    el('button', { type: 'button', className: 'plain', textContent: '我的资料', onclick: open(s.w) }), swap)
+}
+// 每日战报：一天一页，列出每一局
+let day
+function daily() {
+  const days = Map.groupBy(state.rows, g => dayOf(g.t)), box = el('div')
+  const fill = all => {
+    const now = days.has(day) ? day : state.last, games = days.get(now), wins = games.filter(g => g.win).length, sec = games.reduce((n, g) => n + (g.sec ?? 0), 0)
+    const plays = games.flatMap(g => state.fives.get(g)), people = [...Map.groupBy(plays, p => p.w)].map(([w, log]) => ({ w, n: log.length, pts: log.reduce((n, p) => n + p.pts, 0), hero: log[0].hero })).sort((a, b) => b.pts - a.pts || a.n - b.n)
+    const hit = [...plays].sort((a, b) => b.dmg - a.dmg)[0], worst = people.filter(x => x.n >= 5).sort((a, b) => a.pts / a.n - b.pts / b.n || b.n - a.n)[0], per = x => `${x.n} 局，场均 ${two(x.pts / x.n)} 分`
+    const tile = (label, hero, w, big, small, go) => el('button', { type: 'button', className: 'tile', onclick: go }, face(hero, w), el('span', {}, el('small', { textContent: label }), el('b', { textContent: short(w) }), el('small', { textContent: small })), el('span', { className: 'num gilt', textContent: big }))
+    const game = g => {
+      const x = state.odd.get(g)
+      return el('button', { type: 'button', className: 'game' + (g.win ? ' w' : ''), onclick: see(g) ?? open(state.fives.get(g)[0].w) }, el('b', { className: 'res', textContent: g.win ? '胜' : '负' }), el('span', { className: 'when' }, fmt(g.t, CLOCK), el('small', { textContent: g.sec ? Math.round(g.sec / 60) + ' 分钟' : '' })),
+        el('span', { className: 'team' }, ...[...state.fives.get(g)].sort((a, b) => b.pts - a.pts || b.dmg - a.dmg).map(p => el('span', { className: p.w === state.me ? 'mine' : '' }, face(p.hero, p.w), el('span', { className: 'nm', textContent: short(p.w) }), el('b', { className: 'num', textContent: p.pts ? '+' + p.pts : '' })))),
+        el('span', { className: 'heads' }, x ? `${x.us} : ${x.them}` : '', el('small', { className: x?.why.length ? 'odd' : '', textContent: x?.why.length ? '离谱' : x ? '人头' : '' })))
+    }
+    box.replaceChildren(el('div', { className: 'tabs' }, ...[...days].map(([n, list]) => { const b = el('button', { type: 'button', textContent: `${dayName(n)}，${list.length} 局`, onclick: () => { day = n; fill(false) } }); b.setAttribute('aria-pressed', n === now); return b })),
+      el('div', { className: 'tiles' }, el('div', { className: 'tile' }, el('span', {}, el('small', { textContent: '战绩' }), el('b', { textContent: `${wins} 胜 ${games.length - wins} 负` }), el('small', { textContent: sec ? `加起来打了 ${dec(sec / 3600)} 小时` : '' })), el('span', { className: 'num gilt', textContent: pct(wins / games.length) })),
+        tile('得分王', people[0].hero, people[0].w, '+' + people[0].pts, per(people[0]), open(people[0].w)), tile('最高伤害', hit.hero, hit.w, num(hit.dmg), `${heroName(hit.hero)}，${fmt(hit.g.t, CLOCK)}`, see(hit.g) ?? open(hit.w)), worst && worst.w !== people[0].w ? tile('最没存在感', worst.hero, worst.w, '+' + worst.pts, per(worst), open(worst.w)) : null),
+      ...games.slice(0, all ? undefined : 8).map(game), ...(games.length > 8 ? [el('button', { type: 'button', className: 'plain', textContent: all ? '只看最近 8 局' : `看这天全部 ${games.length} 局`, onclick: () => fill(!all) })] : []))
+  }
+  fill(false)
+  return section('daily', '每日战报', '点一局看完整战报。凌晨六点前打的算前一天。', box)
 }
 $('all').onclick = () => { wide = !wide; ladder() }
 
@@ -391,31 +478,77 @@ function draw() {
   ladder()
   const boards = FUN.map(([id, title, lead, items]) => [id, title, lead?.(), items.map(x => ({ title: x[0], desc: x[1], low: x[5], list: leaders(x) }))])
   state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
-  const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
+  const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
   const duo = (f, show, sub, low, min, strict) => placed(pairs.filter(x => x.n >= min).map(x => { const y = { ...x, avg: x.pts / x.n, rate: x.win / x.n }; return { ...y, v: f(y) } }), low, strict).slice(0, 20).map(x => ({ ...x, text: show(x.v), sub: sub(x) }))
   const both = [x => x.avg, x => two(x) + ' 分', x => `一起 ${x.n} 局，胜率 ${pct(x.rate)}`]
-  const records = RECORDS.map(([label, k, show, plain]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('small', { textContent: plain }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
+  const records = RECORDS.map(([label, k, show, plain]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: see(p.g) ?? open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('small', { textContent: plain }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
   const mates = Math.max(2, need)
-  $('fun').replaceChildren(...[lineup()].filter(Boolean), ...boards.flatMap(([id, title, lead, items]) => {
+  $('fun').replaceChildren(daily(), ...[lineup()].filter(Boolean), ...boards.flatMap(([id, title, lead, items]) => {
     const kids = items.map(x => panel(x.title, x.desc, x.list))
     if (id === 'odd') kids.unshift(...oddPanels())
     if (id === 'bad') kids.push(panel('气得睡不着', '伤害第三，离第二只差这么点伤害', rare('dmgGap')))
     if (id === 'toilet') kids.push(panel('差一滴就满', '承伤第二，再多挨这么点就有分', rare('takenGap')), panel('脆皮也有大容量', '花样马桶的单局纪录：脆皮英雄一局承伤最高',
-      placed(all.flatMap(softies).map(p => ({ who: [p.w], v: p.taken, n: 0, hero: p.hero, p }))).slice(0, 10).map(x => ({ ...x, text: num(x.v), sub: `${heroName(x.hero)}，${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))))
-    return kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []
-  }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
-  section('duo', '搭档', `按两个人加起来平均每局拿几分排，同分看胜率。要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1))].filter(Boolean))))
+      placed(all.flatMap(softies).map(p => ({ who: [p.w], v: p.taken, n: 0, hero: p.hero, p }))).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: num(x.v), sub: `${heroName(x.hero)}，${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))))
+    return kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []
+  }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值，点开看那一局的战报。', el('div', { className: 'records' }, ...records)),
+  section('duo', '搭档', `按两个人加起来平均每局拿几分排，同分看胜率。要一起打满 ${mates} 局。`, ...grid([panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1))].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
+  mine(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
 }
+// 导航标出现在看到哪一区
+const spy = new IntersectionObserver(list => { for (const { target } of list.filter(e => e.isIntersecting)) for (const a of $('nav').children) { const on = a.hash === '#' + target.id; if (!on) a.removeAttribute('aria-current'); else a.ariaCurrent = 'true'; if (on) $('nav').scrollTo({ left: a.offsetLeft - $('nav').clientWidth / 2 + a.offsetWidth / 2 }) } }, { rootMargin: '-30% 0px -69% 0px' })
 
 // ---- 一局的详情（离谱对局点开）----
 const five = (team, me) => el('div', { className: 'five' }, ...['队友', '伤害', '承伤', ''].map(t => el('span', { className: 'h', textContent: t })), ...team.flatMap(q => [short(q.w) + (q.hero ? `（${heroName(q.hero)}）` : ''), num(q.dmg), num(q.taken), q.pts ? '+' + q.pts : ''].map(t => el('span', { className: q === me ? 'me' : '', textContent: t }))))
 const shut = () => el('button', { id: 'shut', type: 'button', textContent: '×', ariaLabel: '关闭', onclick: () => $('card').close() })
-function match(x) {
+// 看点：从这一局里挑最值得说的几句，数字越大越靠前。并列的合成一句，同一个人最多上两条，不然一个人就能刷满
+function highlights(x) {
+  const out = [], say = (n, text, who) => out.push([n, text, who]), rank = [...x.five].sort((a, b) => b.dmg - a.dmg), tank = [...x.five].sort((a, b) => b.taken - a.taken)
+  if (x.gap >= 10 && !x.g.win) say(8, `人头多 ${x.gap} 个，还是输了`)
+  if (x.gap <= -20 && x.g.win) say(8, `人头落后 ${-x.gap} 个，还是赢了`)
+  for (const [, k, show, plain] of RECORDS) { const top = Math.max(...state.plays.map(p => p[k] ?? 0)); const on = x.five.filter(p => p[k] === top); if (top && on.length) say(10, `${on.map(p => short(p.w)).join('、')} 创下${plain.split('，')[0]}纪录：${show(top)}`, on.length > 1 ? undefined : on[0].w) }
+  const late = (a, b, k, cost) => { const gap = a[k] - b[k]; if (gap > 0 && b[k] >= a[k] * .95) say(9 - gap / a[k] * 10, `${short(b.w)} 只差 ${num(gap)} 点${k === 'dmg' ? '伤害' : '承伤'}就能超过 ${short(a.w)}，少拿 ${cost} 分`, b.w) }
+  late(rank[0], rank[1], 'dmg', 1); late(rank[1], rank[2], 'dmg', 2); late(tank[0], tank[1], 'taken', 2)
+  for (const p of x.five) {
+    const n = short(p.w), s = state.of.get(p.w), usual = k => s.n >= 5 ? p[k] / (s.log.reduce((n, q) => n + q[k], 0) / s.n) : 1, hit = usual('dmg'), tanked = p.taken / x.taken
+    if (p.pts === 5) say(9.5, `${n} 伤害第一还承伤第一，一局拿满 5 分`, p.w)
+    if (p.penta) say(9.4, `${n} 拿了${p.penta > 1 ? ` ${p.penta} 个` : ''}五杀`, p.w); else if (p.quadra) say(5, `${n} 拿了${p.quadra > 1 ? ` ${p.quadra} 个` : ''}四杀`, p.w)
+    if (p.part >= .33) say(5 + p.part * 5, `${n} 一个人打了全队 ${pct(p.part)} 的伤害`, p.w); else if (p.part <= .1) say(6, `${n} 只打了全队 ${pct(p.part)} 的伤害`, p.w)
+    if (tanked >= .35) say(4 + tanked * 5, `${n} 一个人扛了全队 ${pct(tanked)} 的承伤`, p.w)
+    if (hit >= 1.6) say(4 + hit, `${n} 的伤害是自己平均的 ${dec(hit)} 倍`, p.w); else if (hit <= .5) say(5.5, `${n} 的伤害只有自己平均的 ${pct(hit)}`, p.w)
+    if (p.d >= 20) say(3 + p.d / 8, `${n} 死了 ${p.d} 次，平均 ${Math.round(x.g.sec / p.d)} 秒一次`, p.w)
+    if (p.dead >= x.g.sec * .42) say(4.5, `${n} 有 ${pct(p.dead / x.g.sec)} 的时间在看黑白屏幕`, p.w)
+    if (p.join >= .85) say(4, `${n} 参与了 ${pct(p.join)} 的击杀，哪都有他`, p.w)
+  }
+  const used = {}
+  return out.sort((a, b) => b[0] - a[0]).filter(([, , w]) => !w || (used[w] = (used[w] ?? 0) + 1) <= 2).slice(0, 6).map(x => x[1])
+}
+function match(g) {
+  const x = state.odd.get(g), all = [...state.odd.values()], i = state.rows.indexOf(g), best = [...x.five].sort((a, b) => b.pts - a.pts || b.dmg - a.dmg)[0], news = highlights(x)
+  const tile = (label, k, show) => el('div', {}, label, el('span', { className: 'num', textContent: show(x[k]) }), `平均 ${show(all.reduce((n, y) => n + y[k], 0) / all.length)}，`, el('em', { textContent: `第 ${all.filter(y => y[k] > x[k]).length + 1}` }), ` / ${all.length}`)
+  // 条的长度按这一局里最高的人算；「比平时」是和这个人自己的平均比
+  const meter = (p, k, label, color) => {
+    const s = state.of.get(p.w), usual = s.log.reduce((n, q) => n + q[k], 0) / s.n, diff = p[k] / usual - 1
+    return el('div', { className: 'meter ' + k, style: { '--c': color, '--p': p[k] / Math.max(...x.five.map(q => q[k])) * 100 + '%' } }, el('span', {}, label, el('b', { className: 'num', textContent: num(p[k]) })), el('i'),
+      el('small', { textContent: `占全队 ${pct(p[k] / x[k])}${s.n > 1 ? `，比平时${diff < 0 ? '少' : '多'} ${pct(Math.abs(diff))}` : ''}` }))
+  }
+  const row = p => el('div', { className: 'row' + (p.w === state.me ? ' mine' : '') }, face(p.hero, p.w),
+    el('button', { type: 'button', className: 'name', title: '看个人资料', onclick: open(p.w) }, el('b', { textContent: short(p.w) }), el('small', { textContent: heroName(p.hero) }),
+      el('span', { className: 'got' }, ...[[p.mark.includes('D'), '伤害第一 +3', '--first'], [p.mark.includes('S'), '伤害第二 +2', '--second'], [p.mark.includes('T'), '承伤第一 +2', '--tank'], [p.honor === 1, 'MVP', '--bronze'], [p.honor === 2, '败方最佳', '--bronze']].filter(t => t[0]).map(t => el('i', { textContent: t[1], style: { '--c': `var(${t[2]})` } })))),
+    el('div', { className: 'kda' }, el('b', { className: 'num', textContent: `${p.k} / ${p.d} / ${p.a}` }), el('small', { textContent: `KDA ${two((p.k + p.a) / Math.max(1, p.d))}` }), el('small', { textContent: `参团 ${pct(p.join)}` })),
+    meter(p, 'dmg', '伤害', 'var(--first)'), meter(p, 'taken', '承伤', 'var(--tank)'),
+    el('div', { className: 'more-info' }, el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n)))),
+      el('p', {}, ...[['经济', num(p.gold)], ['每分钟伤害', num(p.dmg / x.min)], ['每千经济伤害', num(p.dmg * 1000 / Math.max(1, p.gold))], p.dead != null && ['躺着', `${mins(p.dead / 60)}（${pct(p.dead / g.sec)}）`], p.cc && ['控制', p.cc + ' 秒'], p.tower && ['推塔', p.tower + ' 座'], p.heal && ['奶队友', num(p.heal)], p.penta && ['五杀', p.penta + ' 次'], p.quadra && ['四杀', p.quadra + ' 次']]
+        .filter(Boolean).map(([k, v]) => el('span', {}, k + ' ', el('b', { textContent: v }))))))
+  const go = (text, to) => to ? el('button', { type: 'button', className: 'plain', textContent: text, onclick: see(to) }) : el('span')
+  const url = location.origin + location.pathname + '#g/' + g.id, share = el('button', { type: 'button', className: 'plain share', textContent: '复制这局的链接', onclick: () => navigator.clipboard.writeText(url).then(() => { share.textContent = '已复制，发到群里吧' }, () => { share.textContent = url }) })
   $('card').replaceChildren(shut(),
-    el('div', { className: 'head' }, picture(x.five[0].hero, 'sourceImg'), el('div', {}, el('h2', { id: 'title', textContent: `${fmt(x.g.t, DAY)} ${fmt(x.g.t, CLOCK)}` }), el('p', { textContent: `${x.g.win ? '胜利' : '失败'}，打了 ${dec(x.min)} 分钟，我方 ${x.us} : ${x.them} 对面，每分钟死 ${dec(x.speed)} 个人` }))),
-    el('div', { className: 'body' }, x.why.length ? el('div', { className: 'medals' }, ...x.why.map(t => el('span', { className: 'b', textContent: t }))) : null, five(x.five),
-      el('div', { className: 'champs' }, ...x.five.map(p => el('button', { type: 'button', onclick: open(p.w) }, face(p.hero, p.w), el('span', {}, short(p.w), el('small', { textContent: `${p.k} / ${p.d} / ${p.a}` })))))))
+    el('div', { className: 'head' }, picture(best.hero, 'sourceImg'), el('div', {}, el('p', { className: 'result ' + (g.win ? 'w' : ''), textContent: g.win ? '胜利' : '失败' }), el('h2', { id: 'title', textContent: `${fmt(g.t, DAY)} ${fmt(g.t, CLOCK)}` }), el('p', { textContent: `打了 ${mins(x.min)}，人头 我方 ${x.us} : ${x.them} 对面` })), share),
+    el('div', { className: 'body' }, x.why.length ? el('div', { className: 'medals' }, ...x.why.map(t => el('span', { className: 'b', textContent: '离谱：' + t }))) : null,
+      news.length ? el('h3', { textContent: '看点' }) : null, news.length ? el('ul', { className: 'news' }, ...news.map(t => el('li', { textContent: t }))) : null,
+      el('h3', { textContent: '五个人' }), ...x.five.map(row),
+      el('h3', { textContent: '和其他局比' }), el('div', { className: 'stats' }, tile('时长', 'min', mins), tile('双方人头', 'heads', num), tile('每分钟人头', 'speed', dec), tile('全队伤害', 'dmg', num), tile('全队承伤', 'taken', num), tile('全队经济', 'gold', num)),
+      el('div', { className: 'turn' }, go('← 上一局', state.rows.slice(i + 1).find(see)), go('下一局 →', state.rows.slice(0, i).reverse().find(see)))))
   if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0
 }
 
@@ -423,17 +556,21 @@ function match(x) {
 function profile(w) {
   const s = state.of.get(w), mine = state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x), won = mine.filter(b => b.x.no === 1)
   let shown = 10
-  const log = el('div')
+  const log = el('div'), places = el('div'), ranks = mine.filter(b => !b.low).sort((a, b) => a.x.no - b.x.no)
+  const rankings = all => places.replaceChildren(el('div', { className: 'stats' }, ...ranks.slice(0, all ? undefined : 12).map(b => el('div', { title: b.desc }, b.title, el('span', { className: 'num', textContent: b.x.text }), el('em', { textContent: `第 ${b.x.no}` }), ` / ${b.list.length}`))),
+    ...(ranks.length > 12 ? [el('button', { type: 'button', className: 'plain', textContent: all ? '只看最好的 12 个' : `看全部 ${ranks.length} 个榜`, onclick: () => rankings(!all) })] : []))
+  rankings(false)
   const fill = () => log.replaceChildren(...s.log.slice(0, shown).map(p => el('details', { className: p.g.win ? 'w' : '' }, el('summary', {}, face(p.hero, p.w),
     el('span', {}, el('b', { textContent: p.g.win ? '胜利' : '失败' }), el('small', { textContent: `${fmt(p.g.t, DAY)} ${fmt(p.g.t, CLOCK)}` })), el('span', { className: 'h' }, heroName(p.hero), el('small', { textContent: p.g.sec ? `${Math.round(p.g.sec / 60)} 分钟` : '' })),
-    el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p.five, p), el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n)))))),
+    el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p.five, p), el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n))), see(p.g) ? el('button', { type: 'button', className: 'plain', textContent: '看这一局的战报', onclick: see(p.g) }) : null))),
     ...(s.n > shown ? [el('button', { type: 'button', className: 'plain', textContent: `再看 20 局，还有 ${s.n - shown} 局`, onclick: () => { shown += 20; fill() } })] : []))
   fill()
   $('card').replaceChildren(shut(),
     el('div', { className: 'head' }, picture(s.hero, 'sourceImg'), (() => { const f = face(s.hero, w); f.style.setProperty('--s', '84px'); f.style.borderColor = s.tier[1]; return f })(), el('div', {}, el('h2', { id: 'title', textContent: short(w) }), el('p', { textContent: `${s.tier[0]}，第 ${s.no} 名，${s.n} 局 ${s.pts} 分，${worth(s)}` }))),
     el('div', { className: 'body' }, won.length ? el('div', { className: 'medals' }, ...won.map(b => el('span', { className: b.id === 'bad' ? 'b' : '', title: b.desc, textContent: b.title }))) : null,
+      el('h3', { textContent: `近 ${Math.min(40, s.n)} 局得分` }), last5(s, 40),
       s.heroes.length ? el('h3', { textContent: '常用英雄' }) : null, el('div', { className: 'champs' }, ...s.heroes.slice(0, 5).map(h => el('div', {}, face(h.hero, w), el('span', {}, heroName(h.hero), el('small', { textContent: `${h.n} 局赢 ${h.win} 局` }))))),
-      el('h3', { textContent: '各榜名次' }), el('div', { className: 'stats' }, ...mine.filter(b => !b.low).map(b => el('div', { title: b.desc }, b.title, el('span', { className: 'num', textContent: b.x.text }), el('em', { textContent: `第 ${b.x.no}` }), ` / ${b.list.length}`))),
+      el('h3', { textContent: '各榜名次' }), places,
       el('h3', { textContent: `${s.n} 局有效对局` }), log))
   if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0
 }
@@ -445,6 +582,7 @@ const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 // hexSent：自己上次发布的时刻。发布后 GitHub 要一分钟左右才换上新数据，这时刷新会看到旧榜，容易以为没发成
 const refresh = async () => {
   board = await (await fetch(DATA, { cache: 'no-cache' })).json(); draw()
+  if (state.rows.length && !$('card').open) route()
   const late = board.updated < (localStorage.hexSent ?? 0) && Date.now() - localStorage.hexSent < 6e5, note = $('late')
   if (!late) return note?.remove()
   if (!note) $('pub').replaceChildren(el('p', { id: 'late', textContent: '你刚发布的数据正在上线，一分钟左右，这里会自己变新，不用刷新。' }))
@@ -472,9 +610,9 @@ if (location.hash.startsWith('#k=')) {
 
 // 发布成功后问一句是谁，写进以后的修改记录。不能放在发布前面问（2026-12-24 踩过）：有人没看见这个框就关了页面，以为已经发布了
 function askName() {
-  const names = board.list.map(p => p.id.split('#')[0]), pick = el('select', { required: true, ariaLabel: '你是谁' }, el('option', { value: '', textContent: '选你自己' }), ...names.map(n => el('option', { value: n, textContent: n })))
+  const pick = names({ required: true })
   const form = el('form', {}, el('p', { textContent: '顺便问一下，你是谁？以后的修改记录里会写上。不选也行，已经发布好了。' }), pick, el('button', { className: 'plain', textContent: '记住我' }))
-  form.onsubmit = e => { e.preventDefault(); localStorage.hexMe = pick.value; form.replaceChildren(el('p', { textContent: '记住了。' })) }
+  form.onsubmit = e => { e.preventDefault(); localStorage.hexMe = pick.value; draw(); form.replaceChildren(el('p', { textContent: '记住了。' })) }
   $('pub').append(form)
 }
 
