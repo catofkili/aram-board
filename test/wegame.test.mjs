@@ -144,7 +144,7 @@ assert.equal(first.n, '1'); assert.equal(first.from, week, '名单和起始时�
 // 第 1 次：6 号详情失败；乙靠队友记录认出来；丙隐藏也照算
 assert.deepEqual(pts(a), { '甲#1001': 6, 小乙: 4, 'べ戊#1005': 2, '己#1006': 2, '丙#1003': 0, '丁#1004': 0 })
 assert.match(a.note, /有效 2 局。未计入：重开 1 局，队里有非白名单的人 1 局/)
-assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到：庚#77（名字或编号不对/); assert.match(a.say, /查不到：已#1006（真名是不是 己#1006？/); assert.match(a.say, /有 1 局没读到，等一会儿点「重新查」/); assert.match(a.say, /有 2 局新的。点「发布到网页」/)
+assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到：庚#77（名字或编号不对/); assert.match(a.say, /查不到：已#1006（真名是不是 己#1006？/); assert.match(a.say, /有 1 局没读到，等一会儿点「重新查」/); assert.match(a.say, /有 2 局还没发布。点「发布到网页」/)
 assert.equal(n(1, 'GetBattleDetail', '2') + n(1, 'GetBattleDetail', '4') + n(1, 'GetBattleDetail', '510'), 0)
 // 第 2 次：补上 6 号，丁改名仍认得，已有的不重复查
 assert.deepEqual(pts(b), { '甲#1001': 11, 小乙: 6, '丙#1003': 2, 'べ戊#1005': 2, '己#1006': 2, '丁#1004': 0 })
@@ -152,7 +152,7 @@ assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '
  assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
 // 第 3 次：登录过期 → 说清楚，已有数据不丢
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
-assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局新的/)
+assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局还没发布/)
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
 assert.match(e.v1, /要求人机验证/); assert.match(e.v2, /再等 30 分钟/); assert.equal(log.filter(l => l[0] === 5).length, 0); assert.ok(e.publish)
 
@@ -229,11 +229,12 @@ const wg = await connect('https://www.wegame.com.cn'), newbie = async n => {
   run = n; await wg(`document.getElementById('hex-board')?.remove(); localStorage.clear(); document.querySelector('a').click()`); const at = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
   await wait(() => wg(`!window.hexBusy && document.getElementById('hex-board')?.shadowRoot.getElementById('update').hidden === false`), '自动查完'); return wg(`${at('say')}.textContent + '|' + ${at('publish')}.hidden`)
 }
-hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
+hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), updated: 0, list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
 seed({}); assert.match(await newbie(6), /^没有新的对局，网页已经是最新的。\|true$/); assert.equal(n(6, 'GetBattleDetail'), 0); assert.ok(n(6, 'GetBattleList', 'o甲') > 1)
 seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲'), 1, '别人刚查全过，只看第一页')
 add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 1)
 await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 1, '刚查过，不自动再查')
+seed({ updated: now - 5 * 6e4 }); assert.match(await newbie(9), /^\d 分钟前才更新过，不用再查。/); assert.equal(log.filter(l => l[0] === 9).length, 0, '别人半小时内更新过，一次都不查')
 delete G[9]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
@@ -283,4 +284,4 @@ await li(0, 0); await wait(async () => /实际改动：删掉 1 局，改了 1 �
 const puts = repo.puts.length; await li(1, 1); assert.match(await row(1), /再点一次/); assert.equal(repo.puts.length, puts, '第一下只是确认')
 await li(1, 1); await wait(async () => /已恢复到/.test(await page(`document.querySelector('#logged').textContent`)), '恢复')
 assert.deepEqual(JSON.parse(repo.text).rows, JSON.parse(good).rows); assert.match(repo.log[0].commit.message, /^丙：恢复到 .* 的版本（新增 1 局，改了 1 局旧数据）$/); assert.equal(repo.log.filter(c => c.sha === 'evil').length, 1, '乱改的那条也留着')
-console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()
+console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

@@ -235,7 +235,7 @@ export async function HEX() {
   // 查完了或者出错了：说清楚结果，有没发布过的局就亮出「发布」
   const finish = trouble => {
     const n = fresh(); $('publish').hidden = !n && !edited; $('update').hidden = false
-    say([trouble, n ? `有 ${n} 局新的。点「发布到网页」，大家就能看到。` : trouble ? '' : '没有新的对局，网页已经是最新的。'].filter(Boolean).join('\n'))
+    say([trouble, n ? `有 ${n} 局${trouble ? '还没发布' : '新的'}。点「发布到网页」，大家就能看到。` : trouble ? '' : '没有新的对局，网页已经是最新的。'].filter(Boolean).join('\n'))
   }
 
   function render() {
@@ -268,7 +268,7 @@ export async function HEX() {
   // 写入权限（群链接里的令牌）不能放在 WeGame 的页面里，那里的脚本都读得到。所以把排行榜网页开出来，把数据递给它，由它自己写。
   // 只发有效局：名单外的人的名字、所有人的 openid 都不会离开这个浏览器
   $('publish').onclick = () => {
-    const origin = new URL(SITE).origin, w = window.open(SITE + '#publish')
+    const origin = new URL(SITE).origin, w = window.open(SITE + '?' + Date.now() + '#publish')          // 带个时间，免得打开的是浏览器缓存里十分钟前的旧网页
     if (!w) return say('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次「发布到网页」。')
     const hand = e => {
       if (e.origin !== origin || e.source !== w || e.data !== 'hex-ready') return
@@ -298,6 +298,8 @@ export async function HEX() {
   $('from').value = local(board.from).slice(0, 16); $('to').value = board.to ? local(board.to - DAY).slice(0, 10) : ''
   $('list').value = board.list.map(p => p.who === p.id ? p.id : p.id + '=' + p.who).join('\n')
   render()
-  // 自动开始，省得再点一下。十分钟内刚查过就不自动查，反复点会触发人机验证
-  if (Date.now() - load('ran', 0) > 6e5) await $('update').onclick(); else finish('刚刚才查过。')
+  // 自动开始，省得再点一下。半小时内自己查过、或者有任何人发布过，就不自动查：少查是不触发人机验证的唯一正路。
+  // 不要去打乱查询顺序、装成真人（2026-12-24 有人提过）：那是躲检测，出了事是大家的账号担着
+  const ago = Math.round((Date.now() - Math.max(load('ran', 0), board.updated ?? 0)) / 6e4)
+  if (ago >= 30) await $('update').onclick(); else finish(`${ago < 1 ? '刚刚' : ago + ' 分钟前'}才更新过，不用再查。刚打完新的一局，就点「重新查」。`)
 }
