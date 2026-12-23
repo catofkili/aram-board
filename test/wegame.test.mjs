@@ -56,8 +56,9 @@ const reply = (fn, b) => {
   }
   const g = G[b.game_id]
   if (g.gid === '6' && run === 1) return err(8000002)
-  const side = (names, team, v) => names.map((n, i) => ({ openid: 'o' + n, tagName: encodeURIComponent(id(n)), teamId: team, win: g.leaver ? 'LeaverFail' : 'Win', totalDamageToChampions: v[i][0], totalDamageTaken: v[i][1] }))
-  return ok({ battle_detail: { player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
+  const side = (names, team, v) => names.map((n, i) => ({ openid: 'o' + n, tagName: encodeURIComponent(id(n)), teamId: team, win: g.leaver ? 'LeaverFail' : 'Win', totalDamageToChampions: v[i][0], totalDamageTaken: v[i][1],
+    championId: 100 + i, championsKilled: 10 + i, numDeaths: i, assists: 20 - i, goldEarned: 15000 + i, timeCcingOthers: 30 + i, quadraKills: 0, pentaKills: i === 0 ? 1 : 0, battleHonour: { isMvp: i === 0 ? 1 : 0, isSvp: 0 } }))
+  return ok({ battle_detail: { game_time_played: 1200, player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
 }
 // 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
 const driver = `
@@ -74,7 +75,11 @@ onload = async () => {
     await send('/run', i); a.click(); await new Promise(r => st(r, 300))
     const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
     if (i === 1) { out.push({ n: $('count').textContent }); $('list').value = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'; $('list').onchange() }
-    await $('update').onclick()
+    if (i === 2) {   // 装作 1 号局是旧版书签存的：没有趣味数据，这次更新要补上
+      const g = JSON.parse(localStorage['hex.games']); g[1].ps.forEach(p => delete p.x); delete g[1].sec; localStorage['hex.games'] = JSON.stringify(g)
+      a.click(); await new Promise(r => st(r, 300))
+    }
+    await document.getElementById('hex-board').shadowRoot.getElementById('update').onclick()
     out.push({ say: $('say').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
   }
   // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
@@ -107,7 +112,7 @@ const out = await new Promise((resolve, reject) => {
     const x = reply(fn, b); x ? r.end(JSON.stringify(x)) : q.socket.destroy()
   }).listen(0, '127.0.0.1', () => {
     const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless', '--no-first-run', '--no-proxy-server', `--user-data-dir=${T}/p`, '--ignore-certificate-errors',
-      `--host-resolver-rules=${['www.wegame.com.cn', 'someone.github.io', 'api.github.com'].map(h => `MAP ${h}:443 127.0.0.1:${s.address().port}`)}`, '--disable-popup-blocking', `--remote-debugging-port=${PORT + 1}`, 'https://www.wegame.com.cn/helper/lol/v2/index.html'], { stdio: 'ignore' })
+      `--host-resolver-rules=${['www.wegame.com.cn', 'someone.github.io', 'api.github.com', 'game.gtimg.cn'].map(h => `MAP ${h}:443 127.0.0.1:${s.address().port}`)}`, '--disable-popup-blocking', `--remote-debugging-port=${PORT + 1}`, 'https://www.wegame.com.cn/helper/lol/v2/index.html'], { stdio: 'ignore' })
     const t = setTimeout(() => reject(Error('超时，最后的请求：' + JSON.stringify(log.slice(-3)))), 20000)
     process.on('exit', () => c.kill())
     const end = f => v => { clearTimeout(t); f(v) }
@@ -126,7 +131,8 @@ assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到�
 assert.equal(n(1, 'GetBattleDetail', '2') + n(1, 'GetBattleDetail', '4') + n(1, 'GetBattleDetail', '510'), 0)
 // 第 2 次：补上 6 号，丁改名仍认得，已有的不重复查
 assert.deepEqual(pts(b), { '甲#1001': 11, 小乙: 6, '丙#1003': 2, 'べ戊#1005': 2, '己#1006': 2, '丁#1004': 0 })
-assert.equal(n(2, 'GetBattleDetail'), 1); assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
+assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '1'), 1);   // 6 号重查，1 号补趣味数据
+ assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
 // 第 3 次：登录过期 → 说清楚，已有数据不丢
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual(c.rank, b.rank)
 assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.equal(d.said, '已恢复。')
@@ -150,13 +156,23 @@ assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid�
 const webRank = () => page(`[...document.querySelectorAll('#rank li')].map(r => r.dataset.who + ',' + r.dataset.row)`)
 const toolRank = b.rank.map(r => [r[1], +r[2], +r[3], +r[5], +r[6], +r[7]].join())
 assert.deepEqual((await webRank()).sort(), toolRank.sort())        // 网页上的榜 = 书签里的榜
-assert.deepEqual(await page(`[...document.querySelectorAll('.pillar')].map(p => p.textContent)`), ['小乙62', '甲111', '己23', 'べ戊23', '丙23'])   // 前三名，同分一起上
+assert.deepEqual(await page(`[...document.querySelectorAll('#tops .card')].map(p => p.querySelector('b').textContent + p.querySelector('.num').textContent)`), ['小乙6', '甲11', '己2', 'べ戊2', '丙2'])   // 前三名，同分一起上，第一名在第二个位置
+assert.ok(j.rows.every(r => r.sec === 1200 && r.five.every(p => p.length === 14)), '每局都要带趣味数据，1 号是补回来的')
+// 趣味榜和排序。三局的伤害 [9,8,7,6,5] / [9,8,8,1,0] / [9,8,7,6,5]，手算
+const panels = () => page(`Object.fromEntries([...document.querySelectorAll('.board')].map(b => [b.querySelector('h3').textContent, [...b.querySelectorAll('.line')].map(l => l.querySelector('.n').firstChild.data + l.querySelector('.num:last-child').textContent)]))`)
+const P = await panels()
+assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.输出机器.slice(0, 2), ['甲9', '小乙8'])
+assert.deepEqual(P.人头收割机.slice(0, 2), ['べ戊14.0', '己14.0']); assert.deepEqual(P.胜率洼地.slice(0, 1), ['己0%']); assert.deepEqual(P.一口气之差, ['丙差 1', '丙差 1'])
+await page(`[...document.querySelectorAll('#sort button')].find(b => b.textContent === '场均分').click()`)
+assert.deepEqual(await page(`[...document.querySelectorAll('#rank li')].map(r => r.querySelector('.no').textContent + r.dataset.who.split('#')[0] + r.querySelector('.val').textContent)`), ['1甲3.67', '2小乙2.00', '2己2.00', '4べ戊1.00', '5丙0.67', '6丁0.00'])
 await page(`[...document.querySelectorAll('.who')].find(b => b.textContent.startsWith('己')).click()`)
-assert.equal(await page(`document.querySelector('#title').textContent + document.querySelectorAll('article').length`), '己的 1 局1')
+assert.equal(await page(`document.querySelector('#title').textContent + document.querySelectorAll('dialog details').length`), '己1'); await page(`document.querySelector('#shut').click()`)
 
 // ---- 再次发布：旧局保留、名单以新的为准；和别人撞车时说清楚 ----
 await page(`publish({ ...board, rows: [], list: board.list.filter(p => !p.id.startsWith('己')) })`)
 assert.equal(JSON.parse(repo.text).rows.length, 3); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
+await page(`publish({ ...board, rows: board.rows.map(r => ({ ...r, five: r.five.map(p => p.slice(0, 5)) })) })`)          // 旧版书签发来的，不能冲掉趣味数据
+assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 14)); repo.puts.pop()
 repo.conflict = true; await page('publish(board)'); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
 await page('refresh()'); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
 console.log('请求数', [1, 2, 3, 4, 5].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

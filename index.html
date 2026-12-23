@@ -3,196 +3,301 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a3146">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#010a13">
 <title>海克斯大乱斗积分榜</title>
 <style>
-  /* 冰桥和深渊的冷色打底；前三名用强化符文的棱彩、黄金、白银；伤害是暖色，承伤是冷色，全页一致 */
-  :root { color-scheme: light dark; --bg: light-dark(#fff, #0a222f); --ink: light-dark(#0d2b39, #e4f1f5); --dim: light-dark(#51707d, #93b3bf); --line: light-dark(#d8e6eb, #1d4152);
-    --hover: light-dark(#eef7fa, #10303f); --abyss: #0b2f41; --first: #c63f2a; --second: #f3b393; --tank: #1f7391; --dmgbar: light-dark(#fbdcd3, #5c2c22); --tankbar: light-dark(#cfe7ef, #1b4b5f);
-    --num: "DIN Alternate", "Bahnschrift", "Roboto Condensed", "sans-serif-condensed", "PingFang SC", sans-serif }
-  /* 字体只用系统自带的：国内打不开 Google Fonts */
+  /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
+  :root { color-scheme: dark; --bg: #010a13; --panel: #081622; --ink: #f0e6d2; --dim: #a09b8c; --gold: #c8aa6e; --bronze: #785a28; --edge: #3a2f1a; --blue: #0ac8b9; --win: #28a0dc; --lose: #e0485a;
+    --first: #d8434e; --second: #c8963c; --tank: #0f9bb0;
+    --title: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STZhongsong", "PingFang SC", "Microsoft YaHei", serif;
+    --num: "Palatino", "Palatino Linotype", "Book Antiqua", "Noto Serif", "Songti SC", serif }
   * { box-sizing: border-box; min-width: 0 }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; overflow-x: clip }
-  h1, h2, h3, p, ol { margin: 0; padding: 0 } b, .num { font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 700 }
-  .band { padding-inline: max(5vw, 16px) } .band > * { max-width: 1120px; margin-inline: auto }
-  button { font: inherit; color: inherit; cursor: pointer } :focus-visible { outline: 3px solid #35b6dc; outline-offset: 2px }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px }
+  body { margin: 0; background: var(--bg) radial-gradient(120% 900px at 50% 620px, #0a2436, transparent) no-repeat; color: var(--ink); font: 16px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; overflow-x: clip }
+  h1, h2, h3, p, ol { margin: 0; padding: 0; list-style: none } button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px } [hidden] { display: none !important }
+  .band { padding-inline: max(4vw, 16px) } .band > * { max-width: 1200px; margin-inline: auto }
+  .num { font-family: var(--num); font-weight: 700; font-variant-numeric: lining-nums tabular-nums }
+  .gilt { background: linear-gradient(#fffbe9, #e8cf94 45%, #a9803a 75%, #e6cc8f); background-clip: text; -webkit-background-clip: text; color: transparent }
 
-  /* ---- 头图 ---- */
-  .hero { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: linear-gradient(#0a3146, #16566f 60%, #5fafc5); --max: 270px }
-  .scene { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; z-index: -1 }
-  .stage { display: grid; grid-template-columns: 5fr 7fr; align-items: end; min-height: 520px }
-  .say { align-self: center; padding-block: 48px 120px } h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.12; font-weight: 800; word-break: keep-all }
-  #meta { margin-top: 14px; font-size: 17px; color: #d8f0f6 }
-  .podium { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: clamp(8px, 1.6vw, 20px); padding-top: 40px }
-  .gate { position: absolute; left: 50%; bottom: 20px; width: min(118%, 600px); translate: -50% 0; z-index: -1 }
-  .pillar { flex: 1 1 0; max-width: 136px; container-type: inline-size; padding: 0; border: 0; background: none; color: inherit; text-align: center }
-  .pillar .n { display: block; margin-bottom: 10px; font-size: 15px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 6px #0a3146; overflow-wrap: anywhere; text-wrap: balance }
-  .prism { position: relative; display: block; height: calc(var(--h) * var(--max) + 28cqw) }
-  .prism > * { position: absolute; bottom: 0 }
-  .prism .l { left: 0; width: 25.2%; top: 14cqw; background: var(--l); clip-path: polygon(0 0, 100% 14cqw, 100% 100%, 0 100%) }
-  .prism .r { right: 0; width: 25.2%; top: 14cqw; background: var(--r); clip-path: polygon(0 14cqw, 100% 0, 100% 100%, 0 100%) }
-  .prism .c { left: 25%; width: 50%; top: 28cqw; background: var(--c); padding-top: 14px; font-size: clamp(26px, 34cqw, 46px); line-height: 1; color: var(--on) }
-  .prism .t { inset: 0 0 auto; height: 28cqw; background: var(--t); clip-path: polygon(0 50%, 25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%); display: grid; place-items: center; font-size: clamp(15px, 18cqw, 24px); line-height: 1; color: #12303d }
-  .t1 { --t: linear-gradient(100deg, #ffe9f8, #dccbff 48%, #aef1ff); --l: linear-gradient(#f5a8da, #b06fd6); --c: linear-gradient(165deg, #9a62dc, #4d6fe0 55%, #1f8fbf); --r: linear-gradient(#3e63c4, #14678f); --on: #fff }
-  .t2 { --t: linear-gradient(100deg, #fff3cf, #ffd97f); --l: linear-gradient(#f7cf6c, #cf9530); --c: linear-gradient(#e3ae45, #b97d22); --r: linear-gradient(#a06a1c, #704610); --on: #332000 }
-  .t3 { --t: linear-gradient(100deg, #fff, #dbe9ee); --l: linear-gradient(#d9e7ec, #a3bcc7); --c: linear-gradient(#b4cad3, #7f9dab); --r: linear-gradient(#6d8b99, #45626f); --on: #10303f }
-  .bridge { position: relative; display: block; width: 100%; height: 92px; margin-top: -24px }
+  nav { position: sticky; top: 0; z-index: 5; background: #010a13f2; border-bottom: 1px solid var(--bronze) }
+  nav div { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none } nav a { flex: none; position: relative; padding: 14px 14px; color: #cdbe91; text-decoration: none; font-weight: 600 }
+  nav a:hover { color: var(--ink) } nav a:hover::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 10px; height: 5px; margin-left: -5px; background: var(--gold); clip-path: polygon(50% 0, 100% 100%, 0 100%) }
 
-  /* ---- 纪录 ---- */
-  .feats { position: relative; margin-top: -1px; background: var(--abyss); color: #fff; padding-block: 20px 40px } .feats > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px }
-  .feats p { font-size: 15px; color: #a9d3e0 } .feats b { display: block; font-size: 40px; line-height: 1.15; color: #fff } .feats span { font-size: 16px; color: #fff }
+  /* ---- 头图：第一名的本命英雄做背景，前三名用加载界面的卡牌 ---- */
+  .hero { position: relative; isolation: isolate; overflow: hidden; padding-block: 44px 56px; border-bottom: 1px solid var(--bronze) }
+  .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 60% 20%; z-index: -2; opacity: .85 }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #010a13 4%, #010a1338 55%, #010a1366), linear-gradient(transparent 60%, #010a13) }
+  .stage { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; align-items: center }
+  h1 { font: 900 clamp(38px, 5.4vw, 66px)/1.1 var(--title); word-break: keep-all; filter: drop-shadow(0 2px 0 #1a0f00) } #meta { margin-top: 14px; color: #d5ccb6 }
+  .tops { display: flex; justify-content: center; align-items: flex-end; gap: 14px }
+  .card { position: relative; display: block; flex: 1 1 0; max-width: 178px; aspect-ratio: 308 / 540; border: 2px solid var(--c, var(--bronze)); background: #0a1a28; color: var(--ink); text-align: center; overflow: hidden; transition: transform .2s, box-shadow .2s }
+  .card::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--c, var(--bronze)); opacity: .6; z-index: 2; pointer-events: none }
+  .card:hover { transform: translateY(-6px); box-shadow: 0 0 26px color-mix(in srgb, var(--c, var(--gold)) 60%, transparent) }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12% }
+  .card .info { position: absolute; inset: auto 0 0; padding: 60px 8px 14px; background: linear-gradient(transparent, #010a13e6 42%, #010a13); display: grid; justify-items: center }
+  .card b { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance } .card .num { font-size: 40px; line-height: 1.1 } .card small { font-size: 13px; color: #cfc6b0 } .card .rank { font: 700 14px/1.6 var(--title); color: var(--c) }
+  .tops .card:nth-child(2) { max-width: 214px; flex-grow: 1.25; box-shadow: 0 0 34px color-mix(in srgb, var(--c) 45%, transparent) }
+  .tops .card:nth-child(2)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 42%, #ffffff4d 50%, transparent 58%); transform: translateX(-100%); animation: sheen 5s 1s infinite }
+  @keyframes sheen { 22%, 100% { transform: translateX(100%) } }
+  .spark { position: absolute; bottom: -10px; width: 5px; height: 5px; rotate: 45deg; background: #7ff5ea; opacity: 0; z-index: -1; animation: rise 9s linear infinite }
+  @keyframes rise { 10% { opacity: .9 } 80% { opacity: .5 } 100% { transform: translateY(-620px); opacity: 0 } }
 
-  /* ---- 排名 ---- */
-  section.band { padding-block: 44px 8px } h2 { font-size: 26px; line-height: 1.2; font-weight: 800 }
-  .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 14px; color: var(--dim) } .key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px }
-  .D { background: var(--first); color: #fff } .S { background: var(--second); color: #4c1d0f } .T { background: var(--tank); color: #fff }
-  #rank { list-style: none; margin-top: 18px; border-top: 1px solid var(--line) }
-  #rank li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 250px) minmax(0, 1fr) 64px 84px 56px; gap: 14px; align-items: center; min-height: 52px; padding-block: 6px; border-bottom: 1px solid var(--line) }
-  #rank li:hover { background: var(--hover) } #rank li.on { background: var(--hover) }
-  .no { justify-self: center; width: 32px; height: 28px; display: grid; place-items: center; font-size: 17px; color: var(--dim) } .no.t1, .no.t2, .no.t3 { background: var(--t); color: #12303d; clip-path: polygon(0 50%, 25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%) }
-  .no.t2 { background: #ffd36e } .no.t3 { background: #c3d6de }
-  .who { padding: 0; border: 0; background: none; text-align: left; font-weight: 600; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: var(--dim) }
-  .bar { display: flex; gap: 2px; height: 22px } .bar i { font: 700 14px/22px var(--num); text-align: center; overflow: hidden } .bar i:last-child { border-radius: 0 3px 3px 0 }
-  .side { font-size: 14px; color: var(--dim); text-align: right; white-space: nowrap } .side b { font-size: 17px; color: var(--ink) } .pts { font-size: 26px; line-height: 1; text-align: right }
+  /* ---- 通用标题、段位、头像 ---- */
+  section { padding-block: 52px 0 } h2 { display: flex; align-items: center; gap: 14px; font: 900 30px/1.2 var(--title); color: var(--ink) }
+  h2::before { content: ""; width: 13px; height: 13px; rotate: 45deg; border: 2px solid var(--gold); background: var(--blue); box-shadow: 0 0 12px var(--blue) } h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--bronze), transparent) }
+  .lead { margin-top: 8px; color: var(--dim); font-size: 15px }
+  .face { position: relative; flex: none; display: grid; place-items: center; width: var(--s, 40px); height: var(--s, 40px); border: 1.5px solid var(--bronze); border-radius: 50%; overflow: hidden; background: #12283a; color: var(--gold); font: 700 calc(var(--s, 40px) * .42)/1 var(--title) } .face img { position: absolute; inset: -4%; width: 108%; height: 108% }
 
-  /* ---- 每局 ---- */
-  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px } .plain { min-height: 44px; padding: 0 18px; background: none; border: 1.5px solid var(--dim); border-radius: 4px } .plain:hover { background: var(--hover) }
-  h3 { margin: 24px 0 10px; font-size: 17px } h3 span { font-weight: 400; color: var(--dim) }
-  .day { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 36px }
-  article { padding-block: 12px 14px; border-top: 1px solid var(--line) } .row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px 30px; gap: 6px; align-items: center; min-height: 27px }
-  .row.h { font-size: 13px; color: var(--dim); text-align: right } .row.h :first-child { text-align: left } .row.h b { font: 700 13px/20px "PingFang SC", "Microsoft YaHei", sans-serif; display: inline-block; padding: 0 7px; margin-left: 8px; border-radius: 3px; background: var(--line); color: var(--ink) } .row.h b.w { background: var(--tank); color: #fff }
-  .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px } .row.on .n { font-weight: 800 }
-  .row .v { font: 500 16px/23px var(--num); font-variant-numeric: tabular-nums; text-align: right; padding-right: 5px; background: linear-gradient(var(--b), var(--b)) right / var(--w) 100% no-repeat } .row .v.max { font-weight: 700 }
-  .row .p { font: 700 17px/1 var(--num); text-align: right; color: light-dark(var(--first), #ff9a80) }
-  footer { margin-top: 48px; padding-block: 28px 40px; background: var(--abyss); color: #c4e2eb; font-size: 14px }
-  #pub { padding-block: 18px; background: light-dark(#fff0cf, #3d3110) } #pub:empty { display: none } form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } form p { flex-basis: 100% } .why { font-family: inherit }
-  input { font: inherit; min-height: 44px; width: 240px; padding: 0 12px; color: var(--ink); background: var(--bg); border: 1.5px solid var(--dim); border-radius: 4px }
-  [hidden] { display: none !important }
+  /* ---- 总排名 ---- */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px } .tabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); background: #0a1a28; color: #cdbe91; font-size: 15px }
+  .tabs button:hover { border-color: var(--gold); color: var(--ink) } .tabs [aria-pressed=true] { border-color: var(--gold); color: var(--ink); background: linear-gradient(#24405a, #0a2436); box-shadow: inset 0 -3px var(--gold) }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 14px; color: var(--dim) } .key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px }
+  .D { background: var(--first); color: #fff } .S { background: var(--second); color: #1d1200 } .T { background: var(--tank); color: #001a1f } .V { background: linear-gradient(90deg, #0a5a6e, var(--blue)) }
+  #rank { margin-top: 14px; border-top: 1px solid var(--edge) }
+  #rank li { position: relative; display: grid; grid-template-columns: 36px 44px minmax(0, 230px) minmax(0, 1fr) 150px 96px; gap: 14px; align-items: center; min-height: 60px; padding: 6px 12px 6px 4px; border-bottom: 1px solid #1c2a35; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 38%) }
+  #rank li:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 32%, transparent), #0a2030 60%) }
+  .no { text-align: center; font-size: 20px; color: var(--c) } .who { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: #8d897c } .tier { display: block; font-size: 13px; font-weight: 400; color: var(--c) }
+  .bar { display: flex; gap: 2px; height: 20px } .bar i { font: 700 14px/20px var(--num); text-align: center; overflow: hidden } .side { font-size: 14px; color: var(--dim); text-align: right; white-space: nowrap } .val { font-size: 25px; line-height: 1.1; text-align: right; white-space: nowrap } #rank .few { opacity: .5 }
+  .plain { min-height: 44px; margin-top: 16px; padding: 0 22px; border: 1.5px solid var(--gold); background: linear-gradient(#1e2328, #12202c); color: #cdbe91; font-weight: 600 } .plain:hover { background: linear-gradient(#3c3a30, #1e2a33); color: var(--ink); box-shadow: 0 0 14px #c8aa6e59 }
+
+  /* ---- 趣味榜 ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px; align-items: start }
+  .board { position: relative; padding: 16px 16px 10px; background: linear-gradient(#0d2233, #071019); border: 1px solid; border-image: linear-gradient(var(--gold), var(--edge) 40%, #1c2a35) 1 }
+  .board::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -5px; rotate: 45deg; background: var(--bg); border: 1.5px solid var(--gold) }
+  h3 { font: 900 21px/1.25 var(--title); color: var(--ink) } .board > p { font-size: 14px; color: var(--dim) }
+  .line { position: relative; display: grid; grid-template-columns: 18px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 46px; padding-block: 5px; border-top: 1px solid #1c2a35; font-size: 15px } button.line:hover { background: #12304680 }
+  .line .n { overflow-wrap: anywhere; line-height: 1.3 } .line small { display: block; font-size: 13px; color: var(--dim) } .line .p { font-size: 15px; color: var(--dim) } .line .num { font-size: 18px; text-align: right; white-space: nowrap } .line .face { --s: 32px }
+  .line.one { margin-top: 10px; min-height: 76px; border: 0; grid-template-columns: auto minmax(0, 1fr) auto } .line.one .p { display: none } .line.one .face { --s: 60px; border: 2px solid var(--gold); box-shadow: 0 0 16px #c8aa6e66 } .line.one .n { font-weight: 700; font-size: 17px } .line.one .num { font-size: 31px }
+  .faces { display: flex } .faces .face + .face { margin-left: -12px } .more { min-height: 40px; width: 100%; text-align: center; font-size: 14px; color: #cdbe91; border-top: 1px solid #1c2a35 } .more:hover { color: var(--ink) }
+  .bad .board { background: linear-gradient(#2a1220, #0b0d15); border-image: linear-gradient(#d8434e, #4a1f2a 40%, #1c2a35) 1 } .bad h2::before { background: var(--first); box-shadow: 0 0 12px var(--first) }
+  .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 22px } .records .card { max-width: none; aspect-ratio: 3 / 4 } .records .num { font-size: 29px } .records .rank { color: var(--gold) }
+
+  /* ---- 个人资料 ---- */
+  dialog { width: min(920px, 100vw); max-width: none; height: min(860px, 100dvh); max-height: none; padding: 0; border: 1px solid var(--gold); background: #050f18; color: var(--ink); overflow: auto; overscroll-behavior: contain } dialog::backdrop { background: #010a13d9 }
+  .head { position: relative; isolation: isolate; display: flex; align-items: end; gap: 16px; min-height: 220px; padding: 60px 24px 20px; border-bottom: 1px solid var(--bronze) } .head > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 20%; z-index: -2 } .head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent, #050f18), linear-gradient(90deg, #050f18cc, transparent) }
+  .head h2 { display: block; font-size: 28px; overflow-wrap: anywhere } .head h2::before, .head h2::after { content: none } .head p { color: #d5ccb6; font-size: 15px } #shut { position: sticky; top: 0; float: right; z-index: 3; width: 48px; height: 48px; margin-bottom: -48px; font-size: 26px; text-align: center; background: #010a13cc; color: var(--gold) }
+  .body { padding: 20px 24px 36px } .body h3 { margin: 26px 0 8px } .medals { display: flex; flex-wrap: wrap; gap: 8px } .medals span { padding: 5px 12px; border: 1px solid var(--gold); background: linear-gradient(#3a2f1a, #1a1508); font: 700 15px/1.4 var(--title) } .medals .b { border-color: #d8434e; background: linear-gradient(#4a1f2a, #1b0c12) }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 20px } .stats div { padding-block: 9px; border-bottom: 1px solid #1c2a35; font-size: 14px; color: var(--dim) } .stats .num { display: block; font-size: 21px; line-height: 1.2; color: var(--ink) } .stats em { font-style: normal; color: var(--gold) }
+  .champs { display: flex; flex-wrap: wrap; gap: 10px 22px } .champs div { display: flex; gap: 10px; align-items: center; font-size: 14px } .champs small { display: block; font-size: 13px; color: var(--dim) }
+  details { border-left: 4px solid var(--lose); background: linear-gradient(90deg, #e0485a26, #0a141e 55%); margin-bottom: 6px } details.w { border-color: var(--win); background: linear-gradient(90deg, #28a0dc2e, #0a141e 55%) } summary { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto 34px; gap: 12px; align-items: center; padding: 8px 12px; font-size: 15px; cursor: pointer } summary small { display: block; font-size: 13px; color: var(--dim) } .w summary b { color: #63c4f1 } summary b { color: #ff8291 } .plus { text-align: right; font-size: 20px; color: var(--gold) }
+  .five { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 28px; gap: 2px 8px; padding: 6px 12px 12px; font-size: 14px } .five span:not(:nth-child(4n+1)) { text-align: right } .five .h { color: var(--dim); font-size: 13px } .five .me { color: var(--gold); font-weight: 700 }
+
+  footer { margin-top: 64px; padding-block: 26px 40px; border-top: 1px solid var(--bronze); color: var(--dim); font-size: 14px } footer p + p { margin-top: 6px }
+  #pub { padding-block: 18px; background: #2c230c; border-bottom: 1px solid var(--gold) } #pub:empty { display: none } #pub a { color: #7fe9df } form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } form p { flex-basis: 100% } form .plain { margin: 0 }
+  input { font: inherit; min-height: 44px; width: 240px; padding: 0 12px; color: var(--ink); background: #010a13; border: 1.5px solid var(--bronze) }
 
   @media (max-width: 760px) {
-    .hero { --max: 190px } .stage { display: block; min-height: 0 } .say { padding-block: 28px 0 } #meta { margin-top: 8px; font-size: 15px } .podium { padding-top: 34px } .gate { width: 86% } .pillar .n { font-size: 14px; margin-bottom: 6px }
-    .feats > div { grid-template-columns: 1fr; gap: 0 } .feats .one { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-block: 10px; border-bottom: 1px solid #1e4a5e } .feats .one:last-child { border: 0 } .feats b { grid-row: 1 / 3; grid-column: 2; font-size: 32px } .feats { padding-bottom: 16px }
-    section.band { padding-top: 32px }
-    #rank li { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 10px; padding-block: 11px } .no { grid-row: 1 / 3; align-self: start } .bar { grid-column: 2; grid-row: 2; height: 20px } .bar i { line-height: 20px; font-size: 13px }
-    .pts { grid-column: 3; grid-row: 1 } .side { display: none } .side.m { display: block; grid-column: 3; grid-row: 2; font-size: 13px } .side.m b { font-size: 14px }
-    .row { grid-template-columns: minmax(0, 1fr) 70px 70px 26px }
+    .hero { padding-block: 26px 32px } .stage { grid-template-columns: minmax(0, 1fr) } h1 { font-size: 36px } h1 wbr { display: none } #meta { margin-top: 6px; font-size: 14px } .hero::before { background: linear-gradient(#010a13cc, #010a1366 40%, #010a13) }
+    .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px } .tops .card { max-width: none } .tops .card:nth-child(2) { max-width: none; grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 10 } .tops .card:nth-child(2) .num { font-size: 50px } .tops .card:not(:nth-child(2)) .num { font-size: 32px } .tops .card:not(:nth-child(2)) small:last-child { display: none }
+    section { padding-top: 40px } h2 { font-size: 25px } nav a { padding-inline: 11px }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none } .tabs button { flex: none; min-height: 44px }
+    #rank li { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 4px } #rank .no, #rank .face { grid-row: 1 / 3 } .bar { grid-column: 3; grid-row: 2; height: 16px } .bar i { font-size: 13px; line-height: 16px } .val { grid-column: 4; grid-row: 1 } .side { grid-column: 4; grid-row: 2; font-size: 13px } .tier { display: inline-block; margin-left: 6px }
+    .records { grid-template-columns: 1fr 1fr; gap: 10px } .head { padding-inline: 16px } .body { padding-inline: 16px } dialog { border-inline: 0 } summary { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 10px; padding-inline: 8px } summary .h { display: none }
   }
-  @media (min-width: 761px) { .m { display: none } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } html { scroll-behavior: auto } }
 </style>
 
-<div class="hero band">
-  <svg class="scene" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#b5e3ed" stop-opacity="0"/><stop offset="1" stop-color="#b5e3ed" stop-opacity=".85"/></linearGradient></defs>
-    <path fill="#347f98" d="M-20 560 150 400 177 440 195 480 231 520 237 560Z"/><path fill="#27697f" d="M150 400 177 440 195 480 231 520 237 560 340 560Z"/><path fill="#a9d8e4" opacity="0.55" d="M150 400 99 448 118 438 127 455 144 437 161 458 176 438 190 454 207 448Z"/><path fill="#347f98" d="M210 560 380 372 412 419 429 466 442 513 474 560Z"/><path fill="#27697f" d="M380 372 412 419 429 466 442 513 474 560 590 560Z"/><path fill="#a9d8e4" opacity="0.55" d="M380 372 329 428 348 417 357 437 374 416 393 440 408 417 424 435 443 428Z"/><path fill="#347f98" d="M385 560 585 150 625 252 630 355 649 458 697 560Z"/><path fill="#27697f" d="M585 150 625 252 630 355 649 458 697 560 815 560Z"/><path fill="#a9d8e4" opacity="0.55" d="M585 150 525 273 548 248 558 291 578 246 599 298 616 248 633 288 654 273Z"/><path fill="#347f98" d="M590 560 810 200 825 290 847 380 883 470 911 560Z"/><path fill="#27697f" d="M810 200 825 290 847 380 883 470 911 560 1000 560Z"/><path fill="#a9d8e4" opacity="0.55" d="M810 200 744 308 769 286 780 324 802 284 821 330 836 286 850 321 867 308Z"/><path fill="#347f98" d="M820 560 1010 165 1062 264 1047 362 1093 461 1104 560Z"/><path fill="#27697f" d="M1010 165 1062 264 1047 362 1093 461 1104 560 1230 560Z"/><path fill="#a9d8e4" opacity="0.55" d="M1010 165 953 284 975 260 984 301 1003 257 1023 307 1040 260 1056 298 1076 284Z"/><path fill="#236a84" d="M-220 560 -30 235 -13 316 34 398 37 479 71 560Z"/><path fill="#164f67" d="M-30 235 -13 316 34 398 37 479 71 560 160 560Z"/><path fill="#e6f6fa" opacity="0.9" d="M-30 235 -87 332 -65 313 -56 347 -37 311 -19 352 -4 313 10 344 27 332Z"/><path fill="#236a84" d="M132 560 262 452 276 479 306 506 302 533 330 560Z"/><path fill="#164f67" d="M262 452 276 479 306 506 302 533 330 560 412 560Z"/><path fill="#e6f6fa" opacity="0.9" d="M262 452 223 484 238 478 244 489 257 477 271 491 282 478 294 488 307 484Z"/><path fill="#236a84" d="M900 560 1150 95 1174 211 1182 328 1210 444 1222 560Z"/><path fill="#164f67" d="M1150 95 1174 211 1182 328 1210 444 1222 560 1320 560Z"/><path fill="#e6f6fa" opacity="0.9" d="M1150 95 1075 234 1104 207 1116 255 1141 204 1160 262 1173 207 1186 251 1201 234Z"/><path fill="#236a84" d="M765 560 955 310 977 372 988 435 1006 498 1028 560Z"/><path fill="#164f67" d="M955 310 977 372 988 435 1006 498 1028 560 1105 560Z"/><path fill="#e6f6fa" opacity="0.9" d="M955 310 898 385 920 370 929 396 948 368 964 400 975 370 986 394 1000 385Z"/><path fill="#124a62" d="M1045 560 1235 280 1271 350 1259 420 1297 490 1297 560Z"/><path fill="#0c384d" d="M1235 280 1271 350 1259 420 1297 490 1297 560 1385 560Z"/><path fill="#ffffff" opacity="0.95" d="M1235 280 1178 364 1200 347 1209 377 1228 346 1244 381 1255 347 1266 374 1280 364Z"/>
-    <path fill="url(#mist)" d="M0 330h1200v230H0Z"/><g fill="#fff" opacity=".85"><circle cx="231" cy="219" r="1.8"/><circle cx="605" cy="211" r="1.8"/><circle cx="44" cy="14" r="2.2"/><circle cx="439" cy="40" r="3.2"/><circle cx="778" cy="217" r="3.2"/><circle cx="159" cy="303" r="2.2"/><circle cx="562" cy="186" r="1.8"/><circle cx="647" cy="184" r="1.8"/><circle cx="849" cy="74" r="2.2"/><circle cx="514" cy="65" r="1.8"/><circle cx="132" cy="252" r="3.2"/><circle cx="373" cy="300" r="2.2"/><circle cx="926" cy="274" r="2.2"/><circle cx="278" cy="228" r="3.2"/><circle cx="248" cy="216" r="3.2"/><circle cx="445" cy="14" r="2.6"/><circle cx="632" cy="24" r="2.2"/><circle cx="393" cy="215" r="1.8"/><circle cx="96" cy="88" r="2.2"/><circle cx="914" cy="146" r="1.8"/><circle cx="683" cy="165" r="3.2"/><circle cx="160" cy="52" r="1.8"/><circle cx="437" cy="312" r="2.2"/><circle cx="41" cy="321" r="2.6"/><circle cx="771" cy="246" r="2.2"/><circle cx="1000" cy="308" r="2.2"/><circle cx="800" cy="107" r="2.2"/><circle cx="646" cy="130" r="2.2"/><circle cx="398" cy="95" r="2.2"/><circle cx="805" cy="261" r="1.8"/><circle cx="873" cy="38" r="1.8"/><circle cx="233" cy="33" r="2.6"/><circle cx="498" cy="214" r="2.6"/><circle cx="871" cy="319" r="3.2"/></g>
-  </svg>
-  <div class="stage">
-    <div class="say"><h1>海克斯大乱斗<wbr>积分榜</h1><p id="meta">正在读取…</p></div>
-    <div class="podium" id="podium"></div>
-  </div>
-</div>
-<svg class="bridge" aria-hidden="true">
-  <defs><pattern id="arch" width="260" height="140" patternUnits="userSpaceOnUse" x="50%">
-    <path fill="#1d4d62" d="M0 16h260v76H0Z"/><path fill="#2b647b" d="M0 16h260v12H0Z"/><path stroke="#123b4e" stroke-width="2" d="M0 45h260M44 28v17M130 28v17M216 28v17M0 28v17M87 45v12M173 45v12"/>
-    <path fill="#0b2f41" d="M18 92c4-24 48-38 112-38s108 14 112 38Z"/><path fill="#a9d6e2" d="M0 8C40 0 90 11 130 6S220 2 260 8V20C246 28 226 14 205 19S170 31 150 21 112 14 90 22 50 31 34 21 12 14 0 20Z" transform="translate(0 6)"/><path fill="#fff" d="M0 8C40 0 90 11 130 6S220 2 260 8V20C246 28 226 14 205 19S170 31 150 21 112 14 90 22 50 31 34 21 12 14 0 20Z"/>
-  </pattern></defs><rect width="100%" height="92" fill="url(#arch)"/>
-</svg>
+<nav class="band"><div id="nav"></div></nav>
+<header class="hero band">
+  <img id="splash" alt="" hidden>
+  <div class="stage"><div><h1 class="gilt">海克斯<wbr>大乱斗<wbr>积分榜</h1><p id="meta">正在读取…</p></div><div class="tops" id="tops"></div></div>
+</header>
 <div class="band" id="pub" role="status"></div>
-<div id="body" hidden>
-  <div class="feats band"><div id="feats"></div></div>
-  <section class="band"><div>
+<main id="body" hidden>
+  <section class="band" id="ladder"><div>
     <h2>总排名</h2>
-    <p class="key"><span><i class="D"></i>伤害第一，每次 3 分</span><span><i class="S"></i>伤害第二，每次 2 分</span><span><i class="T"></i>承伤第一，每次 2 分</span><span>格子里是次数，点名字看这个人的每一局</span></p>
-    <ol id="rank"></ol>
+    <div class="tabs" id="sort" role="group" aria-label="排名依据"></div>
+    <p class="key" id="key"></p>
+    <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
   </div></section>
-  <section class="band" id="detail"><div>
-    <div class="top"><h2 id="title"></h2><button class="plain" id="clear" type="button">看所有人的局</button></div>
-    <div id="list"></div>
-  </div></section>
-  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。三项加分可以叠加，一局最多 5 分。数据来自 WeGame，艾欧尼亚。</p></footer>
-</div>
+  <div id="fun"></div>
+  <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。段位按总分名次划分。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，与 Riot Games、腾讯无关。英雄图片版权归 Riot Games。</p></footer>
+</main>
+<dialog id="card" aria-labelledby="title"></dialog>
 <script>
 const $ = id => document.getElementById(id)
-const el = (tag, props = {}, ...kids) => { const { style, ...rest } = props, e = Object.assign(document.createElement(tag), rest); for (const k in style) e.style.setProperty(k, style[k]); e.append(...kids); return e }
+const el = (tag, props = {}, ...kids) => { const { style, ...rest } = props, e = Object.assign(document.createElement(tag), rest); for (const k in style) e.style.setProperty(k, style[k]); e.append(...kids.filter(k => k != null)); return e }
 const fmt = (t, o) => new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', ...o }).format(t)
 const DAY = { month: 'long', day: 'numeric' }, CLOCK = { hour: '2-digit', minute: '2-digit', hour12: false }
-const short = who => who.split('#')[0], num = n => n.toLocaleString('en-US')
-const name = who => { const [n, tag] = who.split('#'); return [n, ...(tag ? [el('span', { className: 'tag', textContent: ' #' + tag })] : [])] }
-let board = {}, picked = '', shown = 24
+const short = who => who.split('#')[0], num = n => Math.round(n).toLocaleString('en-US'), dec = n => n.toFixed(1), two = n => n.toFixed(2), pct = n => Math.round(n * 100) + '%', times = n => n + ' 次', games = n => n + ' 局'
+let board = {}, by = 'pts', wide = false, state
 
-function pick(w) {
-  picked = w; shown = 24; draw()
-  if (w) $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+// ---- 英雄图片：直接引用腾讯官方素材，国内快。拿不到就显示名字的第一个字 ----
+const CDN = 'https://game.gtimg.cn/images/lol/act/img/', heroes = new Map(), arts = {}
+fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => { for (const h of d.hero) heroes.set(+h.heroId, h); if (state) draw() }).catch(() => {})
+const heroName = id => heroes.get(id)?.title ?? ''
+const face = (hero, who = '') => {
+  const f = el('span', { className: 'face', textContent: short(who).slice(0, 1) }), h = heroes.get(hero)
+  if (h) f.append(el('img', { src: `${CDN}champion/${h.alias}.png`, alt: '', loading: 'lazy', onerror() { this.remove() } }))
+  return f
 }
+// 踩过的坑：按编号拼的原画地址（skinloading/103000.jpg）对部分新英雄是 404，要从每个英雄自己的资料里取
+const art = (img, hero, kind) => {
+  if (hero) (arts[hero] ??= fetch(`${CDN}js/hero/${hero}.js`).then(r => r.json()).then(d => d.skins[0])).then(s => { img.src = s[kind]; img.hidden = false }).catch(() => {})
+  return img
+}
+const picture = (hero, kind, loading = 'lazy') => art(el('img', { alt: '', loading, hidden: true, onerror() { this.remove() } }), hero, kind)
 
-function draw() {
+// ---- 统计 ----
+const EXTRA = ['hero', 'k', 'd', 'a', 'gold', 'cc', 'quadra', 'penta', 'honor']      // 顺序和书签里的 extra() 一致；旧数据没有这些
+const TIERS = [['最强王者', '#f4c874'], ['傲世宗师', '#ff6b5e'], ['超凡大师', '#c77dff'], ['璀璨钻石', '#7aa7ff'], ['流光翡翠', '#2fd08a'], ['华贵铂金', '#4fc3c0'], ['荣耀黄金', '#e0b04c'], ['不屈白银', '#a9b8c2'], ['英勇黄铜', '#b9805a'], ['坚韧黑铁', '#8a8079']]
+
+function crunch() {
   // 名单可能改过：五个人都还在现在的名单里才算。加分是书签算好的，这里只加总
   const who = new Map((board.list ?? []).map(p => [p.id, p.who]))
-  const rows = (board.rows ?? []).filter(g => g.t >= board.from && (!board.to || g.t < board.to) && g.five.every(p => who.has(p[0])))
-  $('body').hidden = !rows.length
-  if (!rows.length) { $('podium').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
-  const sum = new Map(), best = { dmg: [0], taken: [0] }
-  for (const g of rows) for (const [id, dmg, taken, pts, mark] of g.five) {
-    const w = who.get(id), s = sum.get(w) ?? { w, pts: 0, n: 0, D: 0, S: 0, T: 0, full: 0 }
-    s.pts += pts; s.n++; s.full += pts === 5; for (const m of mark) s[m]++
-    sum.set(w, s)
-    if (dmg > best.dmg[0]) best.dmg = [dmg, w, g.t]
-    if (taken > best.taken[0]) best.taken = [taken, w, g.t]
+  const rows = (board.rows ?? []).filter(g => g.t >= board.from && (!board.to || g.t < board.to) && g.five.every(p => who.has(p[0]))).sort((a, b) => b.t - a.t)
+  const people = new Map(), plays = [], pairs = new Map()
+  for (const g of rows) {
+    const five = g.five.map(([id, dmg, taken, pts, mark, ...x]) => ({ g, w: who.get(id), dmg, taken, pts, mark, ...Object.fromEntries(x.map((v, i) => [EXTRA[i], v])) }))
+    const kills = five.reduce((n, p) => n + (p.k ?? 0), 0)
+    for (const p of five) {
+      const over = k => five.filter(q => q[k] > p[k]).map(q => q[k])
+      const d = over('dmg'), t = over('taken')
+      p.five = five; p.third = d.length === 2; p.next = t.length === 1                 // 伤害第三、承伤第二：离加分只差一位
+      if (p.third) p.dmgGap = Math.min(...d) - p.dmg
+      if (p.next) p.takenGap = t[0] - p.taken
+      if (p.k != null) p.join = kills ? (p.k + p.a) / kills : 0
+      plays.push(p)
+      const s = people.get(p.w) ?? { w: p.w, log: [], pts: 0 }
+      s.log.push(p); s.pts += p.pts; people.set(p.w, s)
+      for (const q of five) if (p.w < q.w) { const k = p.w + '\n' + q.w, x = pairs.get(k) ?? { who: [p.w, q.w], n: 0, win: 0 }; x.n++; x.win += g.win; pairs.set(k, x) }
+    }
   }
-  const rank = [...sum.values()].sort((a, b) => b.pts - a.pts || a.n - b.n), top = rank[0].pts || 1
-  for (const s of rank) s.no = rank.findIndex(x => x.pts === s.pts) + 1      // 同分同名次
-  const tier = s => s.no <= 3 ? ' t' + s.no : ''
-  $('meta').textContent = `${fmt(board.from, DAY)}起，共 ${rows.length} 局，更新于 ${fmt(board.updated, DAY)} ${fmt(board.updated, CLOCK)}`
+  const all = [...people.values()].sort((a, b) => b.pts - a.pts || a.log.length - b.log.length)
+  for (const s of all) {
+    s.n = s.log.length; s.no = all.findIndex(x => x.pts === s.pts) + 1
+    s.tier = TIERS[s.no <= 3 ? s.no - 1 : Math.min(9, 3 + Math.floor((s.no - 4) / Math.max(1, all.length - 3) * 7))]
+    const h = new Map(); for (const p of s.log) if (p.hero) { const x = h.get(p.hero) ?? { hero: p.hero, n: 0, win: 0 }; x.n++; x.win += p.g.win; h.set(p.hero, x) }
+    s.heroes = [...h.values()].sort((a, b) => b.n - a.n || b.win - a.win); s.hero = s.heroes[0]?.hero
+  }
+  // 平均和比例类要打够局数才排，不然打一局拿五分的人永远第一
+  return { rows, all, plays, pairs: [...pairs.values()], of: new Map(all.map(s => [s.w, s])), need: Math.max(1, Math.min(10, Math.ceil(Math.max(0, ...all.map(s => s.n)) / 4))) }
+}
+const count = f => s => s.log.filter(f).length
+const total = k => s => s.log.reduce((n, p) => n + (p[k] ?? 0), 0)
+const has = s => s.log.filter(p => p.k != null)
+const mean = k => s => { const v = s.log.filter(p => p[k] != null); return v.length >= state.need ? v.reduce((n, p) => n + p[k], 0) / v.length : null }
+const share = f => s => s.n >= state.need ? s.log.filter(f).length / s.n : null
+const ratio = (a, b) => s => { const v = has(s); return v.length >= state.need ? v.reduce((n, p) => n + a(p), 0) / Math.max(1, v.reduce((n, p) => n + b(p), 0)) : null }
+const streak = win => s => { let best = 0, now = 0; for (const p of s.log) { now = p.g.win === win ? now + 1 : 0; best = Math.max(best, now) } return best }
+const winRate = share(p => p.g.win), night = p => new Date(p.g.t + 288e5).getUTCHours() < 6, kda = ratio(p => p.k + p.a, p => p.d)
+const wins = s => `${s.n} 局赢了 ${count(p => p.g.win)(s)} 局`
 
-  // 前三名（同分的一起上，最多五根柱子），第一名放中间；柱高和分数成正比
-  const lead = rank.filter(s => s.no <= 3).slice(0, 5), order = lead.length > 1 ? [lead[1], lead[0], ...lead.slice(2)] : lead
-  const gate = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gate.setAttribute('viewBox', '0 0 600 520'); gate.setAttribute('class', 'gate'); gate.setAttribute('aria-hidden', 'true')
-  gate.innerHTML = '<path fill="#bdeaf4" opacity=".22" d="M150 0h300l150 260-150 260H150L0 260Z"/><path fill="none" stroke="#d9f6fb" stroke-width="10" opacity=".55" d="M172 38h256l128 222-128 222H172L44 260Z"/><path fill="none" stroke="#fff" stroke-width="3" opacity=".6" d="M200 86h200l100 174-100 174H200L100 260Z"/>'
-  $('podium').replaceChildren(gate, ...order.map(s => {
-    const b = el('button', { className: 'pillar' + tier(s), type: 'button', onclick: () => pick(s.w) }, el('span', { className: 'n', textContent: short(s.w) }),
-      el('span', { className: 'prism', style: { '--h': s.pts / top } }, el('i', { className: 'l' }), el('i', { className: 'r' }), el('b', { className: 'c', textContent: s.pts }), el('b', { className: 't', textContent: s.no })))
-    b.setAttribute('aria-label', `第 ${s.no} 名 ${s.w}，${s.pts} 分，看这个人的每一局`)
-    return b
+// 排名依据：名字、怎么算、怎么显示、是不是平均类
+const SORT = { pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts'), two, 1], n: ['场次', s => s.n, String], win: ['胜率', winRate, pct, 1], dmg: ['场均伤害', mean('dmg'), num, 1], taken: ['场均承伤', mean('taken'), num, 1],
+  k: ['场均击杀', mean('k'), dec, 1], a: ['场均助攻', mean('a'), dec, 1], d: ['场均死亡', mean('d'), dec, 1], kda: ['KDA', kda, two, 1], gold: ['场均经济', mean('gold'), num, 1], join: ['参团率', mean('join'), pct, 1] }
+// 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排
+const FUN = [
+  ['hall', '名人堂', () => `平均和比例类的榜，打满 ${state.need} 局才能上。点名字看个人资料。`, [
+    ['输出机器', '场均对英雄伤害最高', mean('dmg'), num], ['人形坦克', '场均承受伤害最高', mean('taken'), num],
+    ['人头收割机', '场均击杀最多', mean('k'), dec], ['助攻王', '场均助攻最多', mean('a'), dec], ['首富', '场均经济最高', mean('gold'), num],
+    ['神仙操作', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['控制大师', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
+    ['性价比之王', '每 1000 经济打出的伤害最高', ratio(p => p.dmg * 1000, p => p.gold), num], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
+    ['MVP 常客', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['英雄海', '用过的英雄最多', s => s.heroes.length, n => n + ' 个'] ]],
+  ['grind', '肝帝与上分', null, [
+    ['肝帝', '有效局打得最多', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return h ? `一共 ${dec(h)} 小时` : '' }], ['效率之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分`],
+    ['满分选手', '一局拿满 5 分的次数最多', count(p => p.pts === 5), times], ['胜率之神', '胜率最高', winRate, pct, wins],
+    ['势不可挡', '有效局里连胜最长', streak(true), n => n + ' 连胜'], ['夜猫子', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}`] ]],
+  ['bad', '倒霉蛋', () => '离加分永远只差一步的人，和更惨的人。', [
+    ['万年老三', '伤害第三的次数最多，第二才有分', count(p => p.third), times], ['老三体质', '伤害第三的比例最高', share(p => p.third), pct, s => `${s.n} 局 ${count(p => p.third)(s)} 次`],
+    ['白挨打', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['白挨打体质', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
+    ['双料倒霉蛋', '同一局伤害第三又承伤第二，一分没有', count(p => p.third && p.next && !p.pts), times], ['陪跑冠军', '一分没拿的局占比最高', share(p => !p.pts), pct, s => `${s.n} 局 ${count(p => !p.pts)(s)} 局零分`],
+    ['泉水常客', '场均死亡最多', mean('d'), dec], ['拿钱不办事', '每 1000 经济打出的伤害最低', ratio(p => p.dmg * 1000, p => p.gold), num, null, true],
+    ['胜率洼地', '胜率最低', winRate, pct, wins, true], ['一路黑到底', '有效局里连败最长', streak(false), n => n + ' 连败'] ]],
+]
+const RECORDS = [['最高伤害', 'dmg', num], ['最高承伤', 'taken', num], ['最多击杀', 'k', String], ['最多助攻', 'a', String], ['最高经济', 'gold', num], ['最多死亡', 'd', String]]
+
+const placed = (list, low) => { list.sort((a, b) => (low ? a.v - b.v : b.v - a.v) || b.n - a.n); for (const x of list) x.no = list.findIndex(y => y.v === x.v) + 1; return list }
+const leaders = ([, , f, show, sub, low]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, hero: s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: sub?.(x.s) }))
+const open = w => () => profile(w)
+
+function panel(title, desc, list, limit = 3) {
+  if (!list.length) return null
+  const box = el('div', { className: 'board' })
+  const fill = all => box.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: desc }), ...list.slice(0, all ? undefined : limit).map((x, i) =>
+    el('button', { type: 'button', className: 'line' + (i ? '' : ' one'), onclick: open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...x.who.map(w => face(x.hero ?? state.of.get(w).hero, w))),
+      el('span', { className: 'n' }, x.who.map(short).join(' + '), x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt'), textContent: x.text }))),
+    ...(list.length > limit ? [el('button', { type: 'button', className: 'more', textContent: all ? '收起' : `看全部 ${list.length} 个`, onclick: () => fill(!all) })] : []))
+  fill(false)
+  return box
+}
+const section = (id, title, lead, ...kids) => el('section', { id, className: 'band' + (id === 'bad' ? ' bad' : '') }, el('div', {}, el('h2', { textContent: title }), lead ? el('p', { className: 'lead', textContent: lead }) : null, ...kids))
+
+function ladder() {
+  const [label, f, show, needs] = SORT[by], few = s => needs && f(s) == null
+  const list = by === 'pts' ? state.all.map(s => ({ s, v: s.pts, no: s.no })) : placed(state.all.filter(s => !few(s)).map(s => ({ s, v: f(s), n: s.n }))).concat(state.all.filter(few).map(s => ({ s, v: null, no: '' })))
+  const top = Math.max(...list.map(x => x.v ?? 0)) || 1
+  $('sort').replaceChildren(...Object.entries(SORT).filter(([, [, g]]) => state.all.some(s => g(s) != null)).map(([k, [text]]) => {
+    const b = el('button', { type: 'button', textContent: text, onclick: () => { by = k; ladder() } }); b.setAttribute('aria-pressed', k === by); return b
   }))
-
-  const full = [...rank].sort((a, b) => b.full - a.full)[0]
-  $('feats').replaceChildren(...[
-    ['单局最高伤害', num(best.dmg[0]), `${short(best.dmg[1])}，${fmt(best.dmg[2], DAY)}`], ['单局最高承伤', num(best.taken[0]), `${short(best.taken[1])}，${fmt(best.taken[2], DAY)}`],
-    ...(full.full ? [['一局拿满 5 分最多', `${full.full} 次`, short(full.w)]] : []),
-  ].map(([label, value, by]) => el('div', { className: 'one' }, el('p', { textContent: label }), el('b', { textContent: value }), el('span', { textContent: by }))))
-
-  $('rank').replaceChildren(...rank.map(s => {
-    const b = el('button', { className: 'who', type: 'button', onclick: () => pick(picked === s.w ? '' : s.w) }, ...name(s.w))
-    b.setAttribute('aria-pressed', picked === s.w)
-    const avg = (s.pts / s.n).toFixed(2)
-    const bar = el('div', { className: 'bar' }, ...[['D', 3], ['S', 2], ['T', 2]].filter(([k]) => s[k]).map(([k, v]) => {
-      const w = s[k] * v / top * 100
-      return el('i', { className: k, style: { width: w + '%' }, textContent: w > (innerWidth > 760 ? 3 : 7) ? s[k] : '' })
-    }))
-    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `伤害第一 ${s.D} 次，伤害第二 ${s.S} 次，承伤第一 ${s.T} 次`)
-    const li = el('li', { className: picked === s.w ? 'on' : '' }, el('b', { className: 'no' + tier(s), textContent: s.no }), b, bar,
-      el('span', { className: 'side' }, el('b', { textContent: s.n }), ' 局'), el('span', { className: 'side' }, '场均 ', el('b', { textContent: avg })),
-      el('span', { className: 'side m' }, el('b', { textContent: s.n }), ' 局，场均 ', el('b', { textContent: avg })), el('b', { className: 'pts', textContent: s.pts }))
-    Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, s.D, s.S, s.T].join() })
+  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' })) : [el('span', { textContent: needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
+  $('rank').replaceChildren(...list.slice(0, wide ? undefined : 10).map(({ s, v, no }) => {
+    const [D, S, T] = [...'DST'].map(m => count(p => p.mark.includes(m))(s))
+    const bar = el('div', { className: 'bar' }, ...(by === 'pts' ? [['D', D, 3], ['S', S, 2], ['T', T, 2]].filter(x => x[1]).map(([c, n, w]) => { const wd = n * w / top * 100; return el('i', { className: c, style: { width: wd + '%' }, textContent: wd > (innerWidth > 760 ? 3 : 9) ? n : '' }) }) : [el('i', { className: 'V', style: { width: (v ?? 0) / top * 100 + '%' } })]))
+    if (by === 'pts') { bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `伤害第一 ${D} 次，伤害第二 ${S} 次，承伤第一 ${T} 次`) }
+    const [n, tag] = s.w.split('#')
+    const li = el('li', { className: v == null ? 'few' : '', style: { '--c': s.tier[1] } }, el('b', { className: 'no num', textContent: no }), face(s.hero, s.w),
+      el('button', { type: 'button', className: 'who', onclick: open(s.w) }, n, tag ? el('span', { className: 'tag', textContent: ' #' + tag }) : null, el('span', { className: 'tier', textContent: s.tier[0] })), bar,
+      el('span', { className: 'side', textContent: by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
+    Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, D, S, T].join() })
     return li
   }))
-
-  const mine = rows.filter(g => !picked || g.five.some(p => who.get(p[0]) === picked)), days = new Map()
-  for (const g of mine) { const d = fmt(g.t, DAY); days.set(d, [...(days.get(d) ?? []), g]) }
-  $('title').textContent = picked ? `${short(picked)}的 ${mine.length} 局` : '每一局'
-  $('clear').hidden = !picked
-  let left = shown
-  $('list').replaceChildren(...[...days].flatMap(([d, gs]) => {
-    const some = gs.slice(0, Math.max(left, 0)); left -= gs.length
-    return some.length ? [el('h3', { textContent: d }, el('span', { textContent: `　${gs.length} 局` })), el('div', { className: 'day' }, ...some.map(g => {
-      const max = k => Math.max(...g.five.map(p => p[k])) || 1, md = max(1), mt = max(2)
-      const v = (x, m, c) => el('span', { className: 'v' + (x === m ? ' max' : ''), textContent: num(x), style: { '--w': x / m * 100 + '%', '--b': c } })
-      return el('article', {}, el('div', { className: 'row h' }, el('span', { textContent: fmt(g.t, CLOCK) }, el('b', { className: g.win ? 'w' : '', textContent: g.win ? '胜' : '负' })), el('span', { textContent: '伤害' }), el('span', { textContent: '承伤' }), el('span')),
-        ...g.five.map(([id, dmg, taken, pts]) => el('div', { className: 'row' + (who.get(id) === picked ? ' on' : '') }, el('span', { className: 'n', textContent: short(who.get(id)) }), v(dmg, md, 'var(--dmgbar)'), v(taken, mt, 'var(--tankbar)'), el('span', { className: 'p', textContent: pts ? '+' + pts : '' }))))
-    }))] : []
-  }), ...(mine.length > shown ? [el('button', { className: 'plain', type: 'button', style: { 'margin-top': '20px' }, textContent: `再看 24 局，还有 ${mine.length - shown} 局`, onclick: () => { shown += 24; draw() } })] : []))
+  $('all').hidden = list.length <= 10; $('all').textContent = wide ? '只看前 10 名' : `看全部 ${list.length} 人`
 }
-$('clear').onclick = () => pick('')
+$('all').onclick = () => { wide = !wide; ladder() }
+
+function draw() {
+  state = crunch()
+  const { rows, all, plays, pairs, need } = state
+  $('body').hidden = !rows.length
+  if (!rows.length) { $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
+  $('meta').textContent = `${fmt(board.from, DAY)}起，共 ${rows.length} 局，更新于 ${fmt(board.updated, DAY)} ${fmt(board.updated, CLOCK)}`
+
+  // 前三名（同分的一起上，最多五张），第一名放第二个位置，也就是中间
+  const lead = all.filter(s => s.no <= 3).slice(0, 5), order = lead.length > 1 ? [lead[1], lead[0], ...lead.slice(2)] : lead
+  art($('splash'), all[0].hero || 201, 'sourceImg')            // 旧数据没有英雄时用布隆，弗雷尔卓德的
+  $('tops').replaceChildren(...order.map(s => el('button', { type: 'button', className: 'card', style: { '--c': s.tier[1] }, onclick: open(s.w) }, picture(s.hero, s === all[0] && innerWidth <= 760 ? 'centerImg' : 'loadingImg', 'eager'),
+    el('span', { className: 'info' }, el('span', { className: 'rank', textContent: s.tier[0] }), el('b', { textContent: short(s.w) }), el('span', { className: 'num gilt', textContent: s.pts }), el('small', { textContent: `${s.n} 局` }), heroName(s.hero) ? el('small', { textContent: '最常用 ' + heroName(s.hero) }) : null))))
+
+  ladder()
+  const boards = FUN.map(([id, title, lead, items]) => [id, title, lead?.(), items.map(x => ({ title: x[0], desc: x[1], low: x[5], list: leaders(x) }))])
+  state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
+  const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
+  const duo = (f, show, low, min) => placed(pairs.filter(x => x.n >= min).map(x => ({ ...x, v: f(x) })), low).slice(0, 20).map(x => ({ ...x, text: show(x.v), sub: `一起 ${x.n} 局，赢 ${x.win} 局` }))
+  const records = RECORDS.map(([label, k, show]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
+  const mates = Math.max(2, need)
+  $('fun').replaceChildren(...boards.flatMap(([id, title, lead, items]) => {
+    const kids = items.map(x => panel(x.title, x.desc, x.list))
+    if (id === 'bad') kids.push(panel('一口气之差', '伤害第三，离第二只差这么点伤害', rare('dmgGap')), panel('就差一刀', '承伤第二，再多挨这么点就有分', rare('takenGap')))
+    return kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []
+  }), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
+  section('duo', '搭档', `胜率类的搭档要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('黄金搭档', '一起打胜率最高', duo(x => x.win / x.n, pct, false, mates)), panel('难兄难弟', '一起打胜率最低', duo(x => x.win / x.n, pct, true, mates)), panel('形影不离', '一起打的局最多', duo(x => x.n, games, false, 1))].filter(Boolean))))
+  $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
+}
+
+// ---- 个人资料 ----
+function profile(w) {
+  const s = state.of.get(w), mine = state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x), won = mine.filter(b => b.x.no === 1)
+  let shown = 10
+  const log = el('div'), five = p => el('div', { className: 'five' }, ...['队友', '伤害', '承伤', ''].map(t => el('span', { className: 'h', textContent: t })), ...p.five.flatMap(q => [short(q.w) + (q.hero ? `（${heroName(q.hero)}）` : ''), num(q.dmg), num(q.taken), q.pts ? '+' + q.pts : ''].map(t => el('span', { className: q === p ? 'me' : '', textContent: t }))))
+  const fill = () => log.replaceChildren(...s.log.slice(0, shown).map(p => el('details', { className: p.g.win ? 'w' : '' }, el('summary', {}, face(p.hero, p.w),
+    el('span', {}, el('b', { textContent: p.g.win ? '胜利' : '失败' }), el('small', { textContent: `${fmt(p.g.t, DAY)} ${fmt(p.g.t, CLOCK)}` })), el('span', { className: 'h' }, heroName(p.hero), el('small', { textContent: p.g.sec ? `${Math.round(p.g.sec / 60)} 分钟` : '' })),
+    el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p))),
+    ...(s.n > shown ? [el('button', { type: 'button', className: 'plain', textContent: `再看 20 局，还有 ${s.n - shown} 局`, onclick: () => { shown += 20; fill() } })] : []))
+  fill()
+  $('card').replaceChildren(el('button', { id: 'shut', type: 'button', textContent: '×', ariaLabel: '关闭', onclick: () => $('card').close() }),
+    el('div', { className: 'head' }, picture(s.hero, 'sourceImg'), (() => { const f = face(s.hero, w); f.style.setProperty('--s', '84px'); f.style.borderColor = s.tier[1]; return f })(), el('div', {}, el('h2', { id: 'title', textContent: short(w) }), el('p', { textContent: `${s.tier[0]}，第 ${s.no} 名，${s.n} 局 ${s.pts} 分` }))),
+    el('div', { className: 'body' }, won.length ? el('div', { className: 'medals' }, ...won.map(b => el('span', { className: b.id === 'bad' ? 'b' : '', title: b.desc, textContent: b.title }))) : null,
+      s.heroes.length ? el('h3', { textContent: '常用英雄' }) : null, el('div', { className: 'champs' }, ...s.heroes.slice(0, 5).map(h => el('div', {}, face(h.hero, w), el('span', {}, heroName(h.hero), el('small', { textContent: `${h.n} 局赢 ${h.win} 局` }))))),
+      el('h3', { textContent: '各榜名次' }), el('div', { className: 'stats' }, ...mine.filter(b => !b.low).map(b => el('div', { title: b.desc }, b.title, el('span', { className: 'num', textContent: b.x.text }), el('em', { textContent: `第 ${b.x.no}` }), ` / ${b.list.length}`))),
+      el('h3', { textContent: `${s.n} 局有效对局` }), log))
+  $('card').showModal(); $('card').scrollTop = 0
+}
+$('card').onclick = e => { if (e.target === $('card')) $('card').close() }        // 点外面关掉
+
+for (let i = 0; i < 16; i++) document.querySelector('.hero').append(el('i', { className: 'spark', style: { left: (i * 37 + 11) % 100 + '%', 'animation-delay': -i * 1.7 + 's', scale: .5 + i % 4 * .3 } }))
 const refresh = async () => { board = await (await fetch('data.json', { cache: 'no-cache' })).json(); draw() }
 refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。' })
 
@@ -228,7 +333,11 @@ async function publish(data) {
     // 名单和日期以新的为准；对局按编号合并，所以换一个数据少的浏览器来发布，也不会把以前的局冲掉
     // 默认格式超过 1 MB（约三千局）会读不到，object 和 raw 格式能到 100 MB，所以分两次取
     const { sha } = await gh('GET', undefined, 'application/vnd.github.object+json'), old = await gh('GET', undefined, 'application/vnd.github.raw+json')
-    const rows = new Map([...(old.rows ?? []), ...data.rows].map(r => [r.id + ':' + r.team, r]))
+    const rows = new Map()
+    for (const r of [...(old.rows ?? []), ...data.rows]) {
+      const key = r.id + ':' + r.team, had = rows.get(key)
+      if (!(had?.five[0].length > r.five[0].length)) rows.set(key, r)          // 旧版书签没有击杀、英雄这些，别让它把全的冲掉
+    }
     const next = { ...data, updated: Date.now(), rows: [...rows.values()].sort((a, b) => b.t - a.t) }
     await gh('PUT', { message: '更新榜单', sha, content: await base64(JSON.stringify(next)) })
     board = next; draw(); history.replaceState(null, '', location.pathname)

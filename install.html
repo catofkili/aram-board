@@ -83,7 +83,7 @@ fhdksjfhkdjskjss#42092
 时崎狂三保护你#36980
 姛头子朝凪依#13378`
 
-  // ponytail: 存在 localStorage，约 5 MB，够存五千局左右；真不够了再换 IndexedDB
+  // ponytail: 存在 localStorage，约 5 MB，够存两三千局；真不够了再换 IndexedDB
   const load = (k, d) => JSON.parse(localStorage['hex.' + k] ?? 'null') ?? d
   const save = (k, v) => { localStorage['hex.' + k] = JSON.stringify(v) }
   const games = load('games', {})   // 对局编号 → { t 开始时间, bad 重开, ps 十个人 }
@@ -115,9 +115,21 @@ fhdksjfhkdjskjss#42092
     .split('\n').map(l => l.split('=').map(s => s.trim())).filter(([id]) => id.includes('#'))
     .map(([id, who]) => { id = id.split('#').map(s => s.trim()).join('#'); return { id, who: who || id } })
 
+  // 趣味榜的数字按固定顺序存成数组，省地方。改顺序要连 index.html 的 EXTRA 一起改
+  const extra = p => [p.championId, p.championsKilled, p.numDeaths, p.assists, p.goldEarned, p.timeCcingOthers, p.quadraKills, p.pentaKills,
+    +p.battleHonour?.isMvp ? 1 : +p.battleHonour?.isSvp ? 2 : 0].map(v => +v || 0)
+  async function detail(id, u) {
+    const d = (await api('GetBattleDetail', { account_type: 2, area: AREA, id: u, game_id: id })).battle_detail
+    const ps = d?.player_details?.map(p => ({
+      u: p.openid, n: decodeURIComponent(p.tagName || p.name), team: +p.teamId, win: p.win === 'Win',
+      dmg: +p.totalDamageToChampions, taken: +p.totalDamageTaken, x: extra(p),
+    }))
+    return ps?.length === 10 && ps.every(p => p.dmg >= 0 && p.taken >= 0) ? { ps, sec: +d.game_time_played || 0 } : null
+  }
+
   async function update() {
     const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = []
-    let failed = 0, added = 0
+    let failed = 0, added = 0, patchy = 0
     const wait = Math.ceil((load('pause', 0) - began) / 6e4)
     if (wait > 0) return say(`WeGame 刚要求过人机验证，再等 ${wait} 分钟。现在硬查只会等更久。`)
     save('list', $('list').value)
@@ -154,15 +166,21 @@ fhdksjfhkdjskjss#42092
         say(`读对局详情 ${i + 1} / ${todo.length}`)
         const t = +g.b.game_start_time
         if (+g.b.was_early_surrender) { games[id] = { t, bad: 1, ps: [] }; added++; continue }
-        const ps = (await api('GetBattleDetail', { account_type: 2, area: AREA, id: g.u, game_id: id })).battle_detail?.player_details
-          ?.map(p => ({
-            u: p.openid, n: decodeURIComponent(p.tagName || p.name), team: +p.teamId, win: p.win === 'Win',
-            dmg: +p.totalDamageToChampions, taken: +p.totalDamageTaken,
-          }))
-        if (ps?.length !== 10 || ps.some(p => !(p.dmg >= 0 && p.taken >= 0))) { failed++; continue }
-        games[id] = { t, bad: 0, ps }; added++
+        const got = await detail(id, g.u)
+        if (!got) { failed++; continue }
+        games[id] = { t, bad: 0, ...got }; added++
         if (added % 20 === 0) save('games', games)
       }
+      // 旧版书签只存了伤害和承伤。趣味榜要的击杀、经济、英雄等，在这里给有效局补上，每局只补一次
+      const thin = [...new Set(score(all(), roster(p => p.who), floor).rows.map(r => r.id))].filter(id => !games[id].ps[0].x)
+      const open = new Set(done.map(me => me.u))           // 用读得到战绩的人去查，隐藏了战绩的人查不到
+      for (const [i, id] of thin.entries()) {
+        say(`补趣味榜的数据 ${i + 1} / ${thin.length}`)
+        const got = await detail(id, (games[id].ps.find(p => open.has(p.u)) ?? games[id].ps[0]).u)
+        if (got) Object.assign(games[id], got); else patchy++
+        if (i % 20 === 19) save('games', games)
+      }
+      if (patchy) notes.push(`有 ${patchy} 局的趣味数据没补上，再更新一次会补`)
       if (!failed) for (const me of done) Object.assign(me, { last: began, floor })
       const names = [...openids().keys()]
       for (const p of list.filter(p => p.lost && !names.includes(p.id))) {
@@ -197,9 +215,9 @@ fhdksjfhkdjskjss#42092
           const r = rank.get(who) ?? { who, pts: 0, n: 0, first: 0, second: 0, tank: 0 }
           r.pts += pts; r.n++; r.first += d === 0; r.second += d === 1; r.tank += tank
           rank.set(who, r)
-          return { who, u: p.u, dmg: p.dmg, taken: p.taken, pts, mark: (d === 0 ? 'D' : d === 1 ? 'S' : '') + (tank ? 'T' : '') }
+          return { who, u: p.u, dmg: p.dmg, taken: p.taken, pts, mark: (d === 0 ? 'D' : d === 1 ? 'S' : '') + (tank ? 'T' : ''), x: p.x }
         })
-        rows.push({ id: g.id, team, t: g.t, win: five[0].win, row: row.sort((a, b) => b.dmg - a.dmg) })
+        rows.push({ id: g.id, team, t: g.t, sec: g.sec, win: five[0].win, row: row.sort((a, b) => b.dmg - a.dmg) })
       }
       if (!counted) skipped.outsider++
     }
@@ -292,7 +310,7 @@ fhdksjfhkdjskjss#42092
       removeEventListener('message', hand)
       w.postMessage({
         from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people(),
-        rows: score(all(), id).rows.map(g => ({ id: g.id, team: g.team, t: g.t, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark]) })),
+        rows: score(all(), id).rows.map(g => ({ id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) })),
       }, origin)
     }
     addEventListener('message', hand)
