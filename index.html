@@ -292,7 +292,8 @@ function draw() {
   const { rows, all, plays, pairs, need } = state
   $('body').hidden = !rows.length
   if (!rows.length) { $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
-  $('meta').textContent = `${fmt(board.from, DAY)}起，共 ${rows.length} 局，更新于 ${fmt(board.updated, DAY)} ${fmt(board.updated, CLOCK)}`
+  const clock = fmt(board.from, CLOCK)
+  $('meta').textContent = `${fmt(board.from, DAY)}${clock === '00:00' ? '' : ' ' + clock + ' '}起，共 ${rows.length} 局，更新于 ${fmt(board.updated, DAY)} ${fmt(board.updated, CLOCK)}`
 
   // 前三名（同分的一起上，最多五张），第一名放第二个位置，也就是中间
   const lead = all.filter(s => s.no <= 3).slice(0, 5), order = lead.length > 1 ? [lead[1], lead[0], ...lead.slice(2)] : lead

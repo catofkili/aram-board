@@ -48,6 +48,7 @@ async function HEX() {
   const AREA = 1                                          // 艾欧尼亚
   const QUEUES = new Set([2400, 2401, 2403, 2405, 2410])  // 海克斯大乱斗，2410 是巅峰赛
   const DAY = 864e5
+  const START = '2026-12-22T18:00'                        // 从这一刻开局的才算，之前的作废（2026-12-24 群里定的）
   const LIST = `遇到我你肯定掉线#42863
 怎么都能钓中你#85087
 空山雀#27311
@@ -255,7 +256,7 @@ fhdksjfhkdjskjss#42092
   </style><main>
     <h1>海克斯大乱斗排行榜</h1>
     <div class="bar"><button id="update">更新战绩</button>
-      <label>从 <input type="date" id="from"></label><label>到 <input type="date" id="to"></label>
+      <label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
       <button id="publish">发布到网页</button><button id="copy">复制文字版</button><button id="backup">备份</button>
       <button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden><button id="close">关闭</button></div>
     <p id="say" role="status"></p>
@@ -270,7 +271,7 @@ fhdksjfhkdjskjss#42092
   const td = (text, cls = '', tag = 'td') => Object.assign(document.createElement(tag), { textContent: text, className: cls })
   const tr = cells => { const r = document.createElement('tr'); r.append(...cells); return r }
   const head = names => tr(names.map(([n, c]) => td(n, c, 'th')))
-  const day = (id, add) => { const d = new Date($(id).value + 'T00:00'); d.setDate(d.getDate() + add); return +d }
+  const day = (id, add) => { const v = $(id).value, d = new Date(v.includes('T') ? v : v + 'T00:00'); d.setDate(d.getDate() + add); return +d }
   let text = ''
 
   const all = () => Object.entries(games).map(([id, g]) => ({ id, ...g }))
@@ -298,7 +299,7 @@ fhdksjfhkdjskjss#42092
   }
 
   $('list').value = load('list', LIST)
-  $('from').value = load('from', new Date(Date.now() - 7 * DAY).toLocaleDateString('sv'))
+  $('from').value = [load('from', '')].find(v => v.includes('T')) ?? START       // 旧版只存了日期、没有钟点，一律换成 START
   $('to').value = load('to', '')
   $('from').onchange = () => { if ($('from').value) { save('from', $('from').value); render() } }
   $('to').onchange = () => { save('to', $('to').value); render() }

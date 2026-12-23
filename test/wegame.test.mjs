@@ -71,11 +71,12 @@ onload = async () => {
   const doc = new DOMParser().parseFromString(await (await fetch('/tool')).text(), 'text/html')
   const bookmark = new Function(doc.scripts[0].textContent.split("document.getElementById('mark').href")[0] + 'return bookmark')()
   const a = document.createElement('a'); a.href = bookmark('${SITE}'); document.body.append(a)
+  const week = () => { localStorage['hex.from'] = JSON.stringify(new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv') + 'T00:00') }; localStorage['hex.from'] = '"2020-01-01"'
   const out = []
   for (let i = 1; i <= 3; i++) {
     await send('/run', i); a.click(); await new Promise(r => st(r, 300))
     const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
-    if (i === 1) { out.push({ n: $('count').textContent }); $('list').value = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'; $('list').onchange() }
+    if (i === 1) { out.push({ n: $('count').textContent, from: $('from').value }); week(); $('from').value = JSON.parse(localStorage['hex.from']); $('list').value = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'; $('list').onchange() }
     if (i === 2) {   // 装作 1 号局是旧版书签存的：没有趣味数据，这次更新要补上
       const g = JSON.parse(localStorage['hex.games']); g[1].ps.forEach(p => delete p.x); delete g[1].sec; localStorage['hex.games'] = JSON.stringify(g)
       a.click(); await new Promise(r => st(r, 300))
@@ -87,7 +88,7 @@ onload = async () => {
   const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
   const rows = () => [...$('rank').rows].slice(1).map(r => r.textContent)
   const before = rows(); let blob; const make = URL.createObjectURL; URL.createObjectURL = b => make.call(URL, blob = b)
-  $('backup').onclick(); localStorage.clear(); a.click(); await new Promise(r => st(r, 300))
+  $('backup').onclick(); localStorage.clear(); week(); a.click(); await new Promise(r => st(r, 300))
   const empty = rows().length, dt = new DataTransfer(); dt.items.add(new File([blob], 'b.json')); $('file').files = dt.files
   await $('file').onchange(); const after = rows(), said = $('say').textContent
   const dt2 = new DataTransfer(); dt2.items.add(new File(['乱写的'], 'x.json')); $('file').files = dt2.files; await $('file').onchange()
@@ -95,7 +96,7 @@ onload = async () => {
   // 人机验证：第一下说清楚，第二下根本不发请求
   await send('/run', 4); await $('update').onclick(); const v1 = $('say').textContent; await send('/run', 5); await $('update').onclick()
   out.push({ v1, v2: $('say').textContent, publish: !$('publish').hidden })
-  $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv'); $('publish').onclick()
+  $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv') + 'T18:00'; $('publish').onclick()
   await send('/done', out)
 }`
 const out = await new Promise((resolve, reject) => {
@@ -124,7 +125,7 @@ console.dir(out, { depth: null, breakLength: 160 })
 const n = (r, fn, x) => log.filter(l => l[0] === r && l[1] === fn && (!x || l[2] === x)).length
 const pts = o => Object.fromEntries(o.rank.map(r => [r[1], +r[2]]))
 const [first, a, b, c, d, e] = out
-assert.equal(first.n, '34')
+assert.equal(first.n, '34'); assert.equal(first.from, '2026-12-22T18:00', '旧版存的日期要换成新的起始时间')
 // 第 1 次：6 号详情失败；乙靠队友记录认出来；丙隐藏也照算
 assert.deepEqual(pts(a), { '甲#1001': 6, 小乙: 4, 'べ戊#1005': 2, '己#1006': 2, '丙#1003': 0, '丁#1004': 0 })
 assert.match(a.note, /有效 2 局。未计入：重开 1 局，队里有非白名单的人 1 局/)
@@ -154,6 +155,7 @@ await type(KEY); await wait(async () => /已发布/.test(await pub()), '发布�
 const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
+assert.match(await page(`document.querySelector('#meta').textContent`), /日 18:00 起，共 3 局/)
 const webRank = () => page(`[...document.querySelectorAll('#rank li')].map(r => r.dataset.who + ',' + r.dataset.row)`)
 const toolRank = b.rank.map(r => [r[1], +r[2], +r[3], +r[5], +r[6], +r[7]].join())
 assert.deepEqual((await webRank()).sort(), toolRank.sort())        // 网页上的榜 = 书签里的榜
