@@ -209,7 +209,7 @@ async function gh(method, body, accept = 'application/vnd.github+json') {
   return r.json()
 }
 const base64 = text => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([text])) })
-const tell = text => $('pub').replaceChildren(el('p', { textContent: text }))
+const tell = text => { $('pub').replaceChildren(el('p', { textContent: text })); $('pub').scrollIntoView({ block: 'center' }) }
 
 function ask(data, why) {
   const key = el('input', { id: 'token', type: 'password', autocomplete: 'off', placeholder: 'github_pat_…' })
@@ -218,7 +218,7 @@ function ask(data, why) {
   const form = el('form', {}, el('p', {}, el('b', { className: 'why', textContent: why }), el('br'), link,
     `：Repository access 选 Only select repositories，只勾 ${REPO.split('/')[1]}；Permissions 里把 Contents 设成 Read and write。建好后粘到这里。`), key, el('button', { className: 'plain', textContent: '发布' }))
   form.onsubmit = e => { e.preventDefault(); localStorage.ghToken = key.value.trim(); publish(data) }
-  $('pub').replaceChildren(form)
+  $('pub').replaceChildren(form); key.focus()          // 提示在头图下面，聚焦会顺带滚过去
 }
 
 async function publish(data) {

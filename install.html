@@ -204,7 +204,7 @@ fhdksjfhkdjskjss#42092
       if (!counted) skipped.outsider++
     }
     return {
-      rank: [...rank.values()].sort((a, b) => b.pts - a.pts || a.n - b.n),
+      rank: [...rank.values()].sort((a, b) => b.pts - a.pts || a.n - b.n).map((r, _, all) => ({ ...r, no: all.findIndex(x => x.pts === r.pts) + 1 })),   // 同分同名次，和网页一致
       rows: rows.sort((a, b) => b.t - a.t), skipped,
     }
   }
@@ -257,7 +257,7 @@ fhdksjfhkdjskjss#42092
     $('note').textContent = `有效 ${rows.length} 局。未计入：重开 ${skipped.remake} 局，队里有非白名单的人 ${skipped.outsider} 局。`
     $('rank').replaceChildren(
       head([['名次'], ['玩家', 'l'], ['总分'], ['场次'], ['场均'], ['伤害第一'], ['伤害第二'], ['承伤第一']]),
-      ...rank.map((r, i) => tr([td(i + 1), td(r.who, 'l'), td(r.pts, 'total'), td(r.n), td((r.pts / r.n).toFixed(2)), td(r.first), td(r.second), td(r.tank)])))
+      ...rank.map(r => tr([td(r.no), td(r.who, 'l'), td(r.pts, 'total'), td(r.n), td((r.pts / r.n).toFixed(2)), td(r.first), td(r.second), td(r.tank)])))
     $('games').replaceChildren(
       head([['时间', 'l'], ['胜负', 'l'], ['玩家（按伤害从高到低）', 'l'], [''], [''], [''], ['']]),
       ...rows.map(g => tr([
@@ -265,7 +265,7 @@ fhdksjfhkdjskjss#42092
         td(g.win ? '胜' : '负', 'l'),
         ...g.row.map(p => td(`${p.who.split('#')[0]} ${p.dmg} / ${p.taken}${p.pts ? ` +${p.pts}` : ''}`, p.pts ? 'l hit' : 'l')),
       ])))
-    text = [`海克斯大乱斗排行榜（${rows.length} 局）`, ...rank.map((r, i) => `${i + 1} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
+    text = [`海克斯大乱斗排行榜（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
   }
 
   $('list').value = load('list', LIST)
