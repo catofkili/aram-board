@@ -235,11 +235,11 @@ function oddities(plays) {
 const isOdd = p => state.odd.get(p.g)?.why.length > 0
 function oddPanels() {
   const all = [...state.odd.values()], avg = k => all.reduce((n, x) => n + x[k], 0) / all.length, score = x => `我方 ${x.us} : ${x.them} 对面，${x.g.win ? '赢了' : '输了'}`
-  const list = (from, k, show, sub, low) => placed(from.map(x => ({ who: [x.five[0].w], v: x[k], n: 0, x })), low).slice(0, 10).map(y => ({ ...y, text: show(y.v), sub: sub(y.x), label: `${fmt(y.x.g.t, DAY)} ${fmt(y.x.g.t, CLOCK)}`, go: () => match(y.x), faces: () => [face(y.x.five[0].hero, y.x.five[0].w)] }))
+  const list = (from, k, show, sub, low, max = 10) => placed(from.map(x => ({ who: [x.five[0].w], v: x[k], n: 0, x })), low).slice(0, max).map(y => ({ ...y, text: show(y.v), sub: sub(y.x), label: `${fmt(y.x.g.t, DAY)} ${fmt(y.x.g.t, CLOCK)}`, go: () => match(y.x), faces: () => [face(y.x.five[0].hero, y.x.five[0].w)] }))
   const far = x => { const n = x.min / avg('min') - 1; return `比平均${n > 0 ? '长' : '短'} ${pct(Math.abs(n))}，${x.g.win ? '赢了' : '输了'}` }
   const mins = n => { const t = Math.round(n * 60); return `${Math.floor(t / 60)} 分 ${String(t % 60).padStart(2, '0')} 秒` }
   return all.length ? [
-    panel('鉴定为离谱', '数值越大越离谱，2 以上就算明显异常。点开看这一局', list(all.filter(x => x.why.length), 'score', dec, x => x.why.join('，')), 5),
+    panel('鉴定为离谱', '数值越大越离谱，2 以上就算明显异常。点开看这一局', list(all.filter(x => x.why.length), 'score', dec, x => x.why.join('，'), false, Infinity), 5),
     panel('加班局', `打得最久，平均是 ${mins(avg('min'))}`, list(all, 'min', mins, far)), panel('闪电战', '结束得最快', list(all, 'min', mins, far, true)),
     panel('血流成河', `双方人头加起来最多，平均是 ${Math.round(avg('heads'))} 个`, list(all, 'heads', n => n + ' 个头', score)), panel('绞肉机', `每分钟人头最多，平均是 ${dec(avg('speed'))} 个`, list(all, 'speed', n => dec(n) + ' 个', score)),
     panel('养生局', '每分钟人头最少，都在散步', list(all, 'speed', n => dec(n) + ' 个', score, true)), panel('惨案现场', '人头落后最多', list(all.filter(x => x.gap < 0), 'gap', String, score, true)), panel('单方面屠杀', '人头领先最多', list(all.filter(x => x.gap > 0), 'gap', n => '+' + n, score)),
