@@ -4,397 +4,154 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#010a13">
-<title>海克斯记分 · 更新数据</title>
+<title>用我的 WeGame 更新积分榜</title>
 <style>
   /* 配色和排行榜网页一致 */
-  :root { color-scheme: dark; --ink: #f0e6d2; --dim: #a09b8c; --gold: #c8aa6e; --bronze: #785a28; --title: "Songti SC", "Noto Serif CJK SC", "STZhongsong", "Microsoft YaHei", serif }
+  :root { color-scheme: dark; --ink: #f0e6d2; --dim: #a09b8c; --gold: #c8aa6e; --bronze: #785a28; --line: #1c2a35; --title: "Songti SC", "Noto Serif CJK SC", "STZhongsong", "Microsoft YaHei", serif }
   * { box-sizing: border-box }
-  body { margin: 0; background: #010a13 radial-gradient(110% 700px at 50% 0, #0c2d44, transparent) no-repeat; color: var(--ink); font: 16px/1.7 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif }
-  main { max-width: 760px; margin: 0 auto; padding: 40px max(4vw, 16px) 56px }
-  h1 { margin: 0; font: 900 36px/1.2 var(--title) } h2 { margin: 40px 0 12px; font: 900 23px/1.3 var(--title); color: var(--gold) } p { margin: 6px 0 } a { color: #7fe9df } .dim { color: var(--dim) }
-  ol { margin: 0; padding: 0; list-style: none; counter-reset: n } ol li { counter-increment: n; position: relative; padding: 14px 0 14px 54px; border-top: 1px solid #1c2a35 } ol li::before { content: counter(n); position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border: 1.5px solid var(--gold); border-radius: 50%; text-align: center; font: 700 18px/31px var(--title); color: var(--gold) }
-  ul { margin: 0; padding-left: 20px } ul li { margin: 8px 0 } ol .btn { margin: 8px 0 4px }
-  .btn { display: inline-block; padding: 11px 26px; border: 1.5px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); color: var(--ink); font-weight: 700; text-decoration: none; font-size: 16px; font-family: inherit; cursor: pointer } .btn:hover { background: linear-gradient(#2c5470, #123045); box-shadow: 0 0 16px #c8aa6e59 } :focus-visible { outline: 2px solid #0ac8b9; outline-offset: 2px }
   [hidden] { display: none !important }      /* .btn 的 display 会盖过 hidden */
-  #mark { background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; cursor: grab }
+  body { margin: 0; background: #010a13 radial-gradient(110% 700px at 50% 0, #0c2d44, transparent) no-repeat; color: var(--ink); font: 17px/1.7 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif }
+  main { max-width: 760px; margin: 0 auto; padding: 40px max(4vw, 16px) 56px }
+  h1 { margin: 0; font: 900 36px/1.25 var(--title); text-wrap: balance } h2 { margin: 0; font: 900 24px/1.4 var(--title) } p { margin: 6px 0 } a { color: #7fe9df } .dim { color: var(--dim); font-size: 15px }
+  .step { position: relative; margin-top: 18px; padding: 20px 22px 22px 76px; border: 1px solid var(--bronze); background: #061621 } .step > .n { position: absolute; left: 20px; top: 20px; width: 38px; height: 38px; border: 1.5px solid var(--gold); border-radius: 50%; text-align: center; font: 700 20px/35px var(--title); color: var(--gold) }
+  .btn { display: inline-block; margin: 10px 0 4px; padding: 12px 28px; border: 1.5px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); color: var(--ink); font: inherit; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer } .btn:hover { background: linear-gradient(#2c5470, #123045); box-shadow: 0 0 16px #c8aa6e59 } :focus-visible { outline: 2px solid #0ac8b9; outline-offset: 2px }
+  .gold { background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200 } #mark { cursor: grab } kbd { padding: 1px 8px; border: 1px solid var(--dim); border-bottom-width: 3px; border-radius: 5px; font: inherit; white-space: nowrap }
+  .tip { padding: 12px 18px; border-left: 3px solid var(--gold); background: #0a1f2e; margin-top: 16px } .bad { border-color: #ff6b5e } .good { border-color: #2fd08a }
+  /* 小示意图：浏览器顶上的书签栏长什么样 */
+  .pic { margin-top: 14px; border: 1px solid #33424e; border-radius: 9px; overflow: hidden; background: #0b1822; color: var(--dim); font-size: 13px; line-height: 1.5; user-select: none } .pic div { display: flex; gap: 8px; align-items: center; padding: 7px 12px } .pic .url { background: #14242f } .pic .url span { flex: 1; padding: 2px 12px; border-radius: 99px; background: #0a151d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .pic .marks { background: #182b38; border-block: 1px solid #33424e } .pic b { padding: 1px 10px; border-radius: 4px; background: #d9ba74; color: #1d1200 } .pic .drop { padding: 1px 10px; border: 1.5px dashed var(--gold); color: var(--gold) } .pic .view { height: 52px; justify-content: center }
+  @media (prefers-reduced-motion: no-preference) { .pic .up { animation: up 2.4s ease-in-out infinite } @keyframes up { 0%, 15% { transform: translateY(0); opacity: 1 } 70% { transform: translateY(-46px); opacity: 1 } 85%, 100% { transform: translateY(-46px); opacity: 0 } } .pic .tap { animation: tap 1.6s ease-in-out infinite } @keyframes tap { 50% { box-shadow: 0 0 0 5px #d9ba7455 } } }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px } summary { cursor: pointer; font-weight: 700; color: var(--gold) } details li { margin: 8px 0 } details ul, details ol { padding-left: 22px } .more { margin-top: 44px }
+  input[type=password], input[readonly] { width: 100%; padding: 10px 12px; border: 1px solid var(--bronze); background: #0a151d; color: inherit; font: 15px/1.4 ui-monospace, Consolas, monospace }
+  @media (max-width: 560px) { .step { padding: 66px 16px 18px } .step > .n { left: 16px; top: 16px } .btn { width: 100%; text-align: center } }
 </style>
 <main>
-<h1>更新积分榜</h1>
-<p class="dim">管理员用。电脑上的 Chrome 或 Edge 都行，不用开游戏。<a href="./">回排行榜</a></p>
-<h2>第一次用：装书签</h2>
-<ol>
-  <li>按 Ctrl+Shift+B（Mac 是 ⌘+Shift+B）让书签栏显示出来。</li>
-  <li>把这个按钮拖到书签栏。以前拖过的先删掉。<br><a id="mark" class="btn">海克斯记分</a></li>
-</ol>
-<h2>每次更新</h2>
-<ol>
-  <li>打开 WeGame 战绩页，没登录就用 QQ 或微信扫码。<br><a class="btn" id="go" href="https://www.wegame.com.cn/helper/lol/v2/index.html" target="_blank" rel="noopener">打开 WeGame 战绩页</a></li>
-  <li>在那个页面上点书签栏里的「海克斯记分」，记分板就出来了。</li>
-  <li>点「更新战绩」，等它跑完，再点「发布到网页」。一两分钟后群里就能看到新榜。</li>
-</ol>
-<p class="dim">一天更新一两次就够。短时间反复点，WeGame 会要求人机验证，得等半小时。</p>
-<h2 id="client">备用：WeGame 查不了的时候</h2>
-<p>从英雄联盟客户端里读战绩，不经过 WeGame。要用装了游戏的 Windows 电脑。</p>
-<ol>
-  <li>下载备用工具，整个解压到一个文件夹。装过的不用再下。<br><a class="btn" href="client.zip" download="海克斯备用工具.zip">下载备用工具</a></li>
-  <li>登录英雄联盟客户端到大厅（艾欧尼亚），双击「更新战绩.cmd」。弹出管理员授权时点「是」，不授权读不到客户端。</li>
-  <li>跑完会自动打开这个页面。点「选文件」，按 Ctrl+V 再回车，选中「海克斯对局.json」。<br><button class="btn" id="pick">选文件</button><input type="file" id="raw" accept=".json" hidden>
-    <p id="got" role="status"></p><button class="btn" id="send" hidden>发布到网页</button></li>
-</ol>
-<p class="dim">两边可以换着用，同一局不会重复算。客户端里没有 MVP、治疗队友和躺尸时间，下次用 WeGame 更新会补上。</p>
-<h2>计分规则</h2>
-<ul>
-  <li>己方五个人都在白名单里才算。重开不算，挂机的局照算，输赢都算。</li>
+<h1>用我的 WeGame 更新所有人的数据</h1>
+<p>跟着下面四步走，两分钟左右。用你的登录就能查到名单里所有人的战绩，没跟你打过的也行。只查战绩，不会动你的账号。</p>
+<p class="dim" id="when"></p>
+<p class="tip bad" id="phone" hidden>手机上做不了，请用电脑上的 Chrome 或 Edge 打开这个页面。</p>
+<p class="tip" id="right"></p>
+
+<section class="step"><span class="n">1</span>
+  <h2>把金色按钮拖到书签栏</h2>
+  <p id="once">只有第一次要做。看不到书签栏的话，先按 <kbd id="keys">Ctrl + Shift + B</kbd>。然后<b>按住</b>下面这个按钮，拖到浏览器最上面、网址下面那一条里，松手。</p>
+  <p><a id="mark" class="btn gold">海克斯记分</a></p>
+  <p class="tip" id="hint" role="status" hidden></p>
+  <div class="pic" aria-hidden="true"><div class="url"><span>catofkili.github.io/aram-board</span></div><div class="marks">☆ 书签 <span class="drop">拖到这一条里</span></div><div class="view"><b class="up">海克斯记分</b></div></div>
+</section>
+
+<section class="step"><span class="n">2</span>
+  <h2>打开 WeGame，登录</h2>
+  <p>没登录就用 QQ 或微信扫码。能看到你自己的战绩就行。</p>
+  <a class="btn" id="go" href="https://www.wegame.com.cn/helper/lol/v2/index.html" target="_blank" rel="noopener">打开 WeGame 战绩页</a>
+</section>
+
+<section class="step"><span class="n">3</span>
+  <h2>在 WeGame 页面上，点一下书签</h2>
+  <p>就是刚才拖上去的「海克斯记分」。它会自己开始查，等进度条走完，别关页面。</p>
+  <div class="pic" aria-hidden="true"><div class="url"><span>www.wegame.com.cn/helper/lol</span></div><div class="marks">☆ 书签 <b class="tap">海克斯记分</b> ← 点这里</div><div class="view">WeGame 战绩页</div></div>
+</section>
+
+<section class="step"><span class="n">4</span>
+  <h2>点「发布到网页」</h2>
+  <p>看到「已发布」就完成了，一两分钟后群里打开都是新榜。</p>
+</section>
+
+<div class="more">
+<details><summary>要知道的</summary><ul>
+  <li><b>一天更新一两次就够，谁来都行。</b>短时间反复查，WeGame 会要求人机验证，得等半小时。别人刚更新过就不用再来一遍。</li>
+  <li>隐藏了战绩的人查不到列表，会从同局队友的记录里补。五个人全都隐藏的局查不到，所以<b>请大家在 WeGame 里公开战绩</b>。</li>
+  <li>只把五个人都在名单里的局发出去。你的登录信息、名单外的人都不会离开你的浏览器。</li>
+</ul></details>
+<details><summary>计分规则</summary><ul>
+  <li>己方五个人都在名单里才算。重开不算，挂机的局照算，输赢都算。</li>
   <li>对英雄伤害第一 +3，第二 +2，承受伤害第一 +2，可以叠加。数值并列的人拿同样的分。</li>
-  <li>只算匹配的海克斯大乱斗和巅峰赛，不算自定义房间和「经典模式版」。只查艾欧尼亚。</li>
-</ul>
-<h2>要知道的</h2>
-<ul>
-  <li>隐藏了战绩的人，会从同局队友的记录里补，五个人全都隐藏的局查不到。<b>请大家在 WeGame 里公开战绩</b>：隐藏的人越少，要查的就越少，更新越快，越不容易触发人机验证。</li>
-  <li>数据存在这个浏览器里。清除浏览器数据会一起清掉，所以隔一阵点一次「备份」。点「发布到网页」只会把有效局发出去。</li>
-  <li>第一次发布要填一个 GitHub 令牌，页面上有步骤。令牌只存在你的浏览器里，别发给别人。</li>
-  <li>「从」那个日期既是统计的起点，也是往前拉战绩的起点。改早了要再点一次「更新战绩」。</li>
-</ul>
+  <li>只算艾欧尼亚的匹配海克斯大乱斗和巅峰赛，不算自定义房间和「经典模式版」。</li>
+</ul></details>
+<details id="client"><summary>备用：WeGame 查不了的时候，从游戏客户端里读</summary>
+  <p>不经过 WeGame。要用装了游戏的 Windows 电脑。</p>
+  <ol>
+    <li>下载备用工具，整个解压到一个文件夹。下过的不用再下。<br><a class="btn" href="client.zip" download="海克斯备用工具.zip">下载备用工具</a></li>
+    <li>登录英雄联盟客户端到大厅（艾欧尼亚），双击「更新战绩.cmd」。弹出管理员授权时点「是」，不授权读不到客户端。</li>
+    <li>跑完会自动打开这个页面。点「选文件」，按 Ctrl+V 再回车，选中「海克斯对局.json」。<br><button class="btn" id="pick">选文件</button><input type="file" id="raw" accept=".json" hidden>
+      <p id="got" role="status"></p><button class="btn gold" id="send" hidden>发布到网页</button></li>
+  </ol>
+  <p class="dim">两边可以换着用，同一局不会重复算。客户端里没有 MVP、治疗队友和躺尸时间，下次用 WeGame 更新会补上。</p>
+</details>
+<details id="admin"><summary>管理员：生成群链接</summary>
+  <p>群友打开过一次群链接，就能更新和发布，不用注册 GitHub。只需要做一次。</p>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new?name=aram-board-data&expires_in=366&contents=write" target="_blank" rel="noopener">打开 GitHub 建一个令牌</a>。有效期选最长。<b>Repository access 选 Only select repositories，只勾 <span id="store"></span></b>。Permissions 里 Contents 设成 Read and write。点最下面的 Generate token。</li>
+    <li>把 <code>github_pat_</code> 开头的那一串粘到这里：
+      <form id="make"><input type="password" id="token" autocomplete="off" aria-label="GitHub 令牌" placeholder="github_pat_…"><button class="btn">生成群链接</button></form></li>
+  </ol>
+  <p id="made" role="status"></p>
+  <div id="share" hidden><input readonly id="link" aria-label="群链接"><button class="btn gold" id="copy">复制群链接</button>
+    <p class="dim">发到群里，别发到群外：拿到链接的人都能改分数（改不了网页，改坏了能恢复）。漏出去了，就去 GitHub 删掉这个令牌，再生成一条新的。</p></div>
+</details>
+</div>
+<p class="more"><a href="./">回积分榜</a></p>
 </main>
-<script>
-// ---- 书签和备用方案共用：算分、整理成网页要的格式。计分规则只有这一处 ----
-// 名次 = 比自己高的人数，所以并列的人拿同样的分
-function score(games, players, from = 0, to = Infinity) {
-  const rank = new Map(), rows = [], skipped = { remake: 0, outsider: 0 }
-  for (const g of games) {
-    if (g.t < from || g.t >= to) continue
-    if (g.bad) { skipped.remake++; continue }
-    let counted = false
-    for (const team of [100, 200]) {
-      const five = g.ps.filter(p => p.team === team)
-      if (five.length !== 5 || !five.every(p => players.has(p.u))) continue
-      counted = true
-      const above = (p, k) => five.filter(q => q[k] > p[k]).length
-      const row = five.map(p => {
-        const d = above(p, 'dmg'), tank = above(p, 'taken') === 0
-        const pts = (d === 0 ? 3 : d === 1 ? 2 : 0) + (tank ? 2 : 0)
-        const who = players.get(p.u)
-        const r = rank.get(who) ?? { who, pts: 0, n: 0, first: 0, second: 0, tank: 0 }
-        r.pts += pts; r.n++; r.first += d === 0; r.second += d === 1; r.tank += tank
-        rank.set(who, r)
-        return { who, u: p.u, dmg: p.dmg, taken: p.taken, pts, mark: (d === 0 ? 'D' : d === 1 ? 'S' : '') + (tank ? 'T' : ''), x: p.x }
-      })
-      rows.push({ id: g.id, team, t: g.t, sec: g.sec, win: five[0].win, row: row.sort((a, b) => b.dmg - a.dmg) })
-    }
-    if (!counted) skipped.outsider++
-  }
-  return {
-    rank: [...rank.values()].sort((a, b) => b.pts - a.pts || a.n - b.n).map((r, _, all) => ({ ...r, no: all.findIndex(x => x.pts === r.pts) + 1 })),   // 同分同名次，和网页一致
-    rows: rows.sort((a, b) => b.t - a.t), skipped,
-  }
+<script type="module">
+import { DATA, SITE, fromClient } from './hex.js'
+const $ = id => document.getElementById(id), WG = $('go').href
+
+// 书签只有这一段：不在 WeGame 就先打开它，在了就加载网页上最新的 hex.js。功能都在 hex.js 里，改了不用重新拖
+const start = (home, code) => {
+  if (!location.href.startsWith(home)) { if (!open(home)) location.href = home; return }
+  import(code + '?' + Date.now()).then(m => { m.HEX() }, () => alert('连不上积分榜网页。换个网络或者开代理，再点一次书签。'))
 }
-const toSite = scored => scored.rows.map(g => ({ id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) }))
-const slots = (p, name, n, from) => Array.from({ length: n }, (_, i) => +p[name + (i + from)] || 0).filter(Boolean)
+$('mark').href = 'javascript:' + encodeURIComponent(`void (${start})(${JSON.stringify(WG)}, ${JSON.stringify(SITE + 'hex.js')})`)
+const hint = text => { $('hint').hidden = false; $('hint').textContent = text }
+$('mark').onclick = e => { e.preventDefault(); hint('不是点它。按住鼠标别松，把它拖到浏览器最上面的书签栏里。') }
+$('mark').ondragend = () => { localStorage.hexDragged = 1; hint('书签栏里能看到「海克斯记分」就成了，去第 2 步。没看到就再拖一次。') }
+if (localStorage.hexDragged) $('once').textContent = '这一步你做过了，书签栏里有「海克斯记分」就直接去第 2 步。没有的话，按住下面的按钮再拖一次。'
+if (/Mac/.test(navigator.platform)) $('keys').textContent = '⌘ + Shift + B'
+$('phone').hidden = !matchMedia('(pointer: coarse)').matches
 
-// ---- 书签 ----
-// HEX 加上面三个函数，最后被转成书签。它在 WeGame 自己的页面里运行，用的是当前登录，只查战绩。
-async function HEX() {
-  // WeGame 只认从战绩页发出的查询（从首页发会报「登录信息过期」8000120），所以不在那里就先跳过去
-  const HOME = 'https://www.wegame.com.cn/helper/lol/v2/index.html'
-  if (!location.href.startsWith(HOME)) { if (!open(HOME)) location.href = HOME; return }       // 在别的网页上点了：新开标签页，不顶掉原来的
-  document.getElementById('hex-board')?.remove()
-
-  const SITE = ''                                         // 排行榜网页的地址，装书签时填进来；空的就没有「发布」按钮
-  const AREA = 1                                          // 艾欧尼亚
-  const QUEUES = new Set([2400, 2401, 2403, 2405, 2410])  // 海克斯大乱斗，2410 是巅峰赛
-  const DAY = 864e5
-  const START = '2026-12-22T18:00'                        // 从这一刻开局的才算，之前的作废（2026-12-24 群里定的）
-  const LIST = `遇到我你肯定掉线#42863
-怎么都能钓中你#85087
-空山雀#27311
-晴天娃娃#17523
-ベルセルク#77029
-科比的弯勾#62530
-豺狼与加斯尔#60638
-梨小汁#36952
-乃cr#34108
-世1发条小炮卓定#19824
-友善网友#56142
-本乡姬奈#34578
-十七岁想进EDG#98653
-甜食下饭#64889
-黄前久美子#17343
-叮咚鸡#37014
-JohnSm1th#70842
-网瘾少年zzz#62179
-hanatan#18961
-夜之向日葵#73148
-play#29999
-柠Star星#77519
-ElClear#17722
-稻穗真津#38450
-乃琳queen#15044
-豆沙了可以吗#90716
-fhdksjfhkdjskjss#42092
-强运加神南瓜人#34693
-海绵宝宝王八儿#44153
-困眠小鹿#28106
-虎牙奇怪上单#10657
-始源之人Elysia#13089
-时崎狂三保护你#36980
-姛头子朝凪依#13378`
-
-  // ponytail: 存在 localStorage，约 5 MB，够存三千局左右。满了先丢掉起始日期之前的局（网页上已发布的不受影响）；还不够再换 IndexedDB
-  const load = (k, d) => JSON.parse(localStorage['hex.' + k] ?? 'null') ?? d
-  const save = (k, v) => {
-    try { localStorage['hex.' + k] = JSON.stringify(v) } catch {
-      for (const id in games) if (games[id].t < day('from', 0)) delete games[id]
-      localStorage['hex.games'] = JSON.stringify(games); localStorage['hex.' + k] = JSON.stringify(v)
-    }
-  }
-  const games = load('games', {})   // 对局编号 → { t 开始时间, bad 重开, ps 十个人 }
-  const ids = load('ids', {})       // 游戏名#编号 → { u 不变的 openid, last/floor 上次拉到哪 }。改名后旧名字仍然认得
-
-  const sleep = ms => new Promise(r => setTimeout(r, ms))
-  const api = async (fn, body) => {
-    for (let i = 1; ; i++) {
-      await sleep(700)              // 别调快：实测 450 毫秒一次、一小时内反复全量更新，WeGame 就要求人机验证（8000022）
-      let code = '网络错误'
-      try {
-        const r = await (await fetch('/api/v1/wegame.pallas.game.LolBattle/' + fn, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'trpc-caller': 'wegame.pallas.web.LolBattle' },
-          body: JSON.stringify({ ...body, from_src: 'lol_helper' }),
-        })).json()
-        code = +r.result.error_code
-        if (code === 0) return r
-      } catch {}
-      if ([8000102, 8025004, 8025009, 8000120].includes(code)) { $('login').hidden = false; throw Error('WeGame 没登录或登录过期了。点「去首页登录」，登录好了回到这个标签页，再点「更新战绩」。') }
-      if (code === 8000022) { save('pause', Date.now() + 18e5); throw Error('WeGame 嫌查得太多，要求人机验证。已经拉到的都在，半小时后再更新。') }
-      if ([8000009, 8000021].includes(code)) return { hidden: true }
-      if (i === 3 || [8000004, 8000023].includes(code)) return { code }
-      await sleep(1500 * i)
-    }
-  }
-
-  // 从客户端复制名字会带上看不见的方向控制符；中文输入法容易打出全角 ＃ ＝
-  const people = () => $('list').value.replace(/[\u200e\u200f\u2066-\u2069]/g, '').replaceAll('＃', '#').replaceAll('＝', '=')
-    .split('\n').map(l => l.split('=').map(s => s.trim())).filter(([id]) => id.includes('#'))
-    .map(([id, who]) => { id = id.split('#').map(s => s.trim()).join('#'); return { id, who: who || id } })
-
-  // 趣味榜的数字按固定顺序存成数组，省地方。改顺序要连 index.html 的 EXTRA 一起改；加字段要改 WIDTH，旧局才会重新补
-  const WIDTH = 14
-  const extra = p => [...[p.championId, p.championsKilled, p.numDeaths, p.assists, p.goldEarned, p.timeCcingOthers, p.quadraKills, p.pentaKills,
-    +p.battleHonour?.isMvp ? 1 : +p.battleHonour?.isSvp ? 2 : 0, p.totalHealthToMate, p.totalTimeSpentDead, p.turretsKilled].map(v => +v || 0),
-    slots(p, 'item', 6, 0), slots(p, 'playerAugment', 6, 1)]
-  async function detail(id, u) {
-    const d = (await api('GetBattleDetail', { account_type: 2, area: AREA, id: u, game_id: id })).battle_detail
-    const ps = d?.player_details?.map(p => ({
-      u: p.openid, n: decodeURIComponent(p.tagName || p.name), team: +p.teamId, win: p.win === 'Win',
-      dmg: +p.totalDamageToChampions, taken: +p.totalDamageTaken, x: extra(p),
-    }))
-    if (ps?.length !== 10 || ps.some(p => !(p.dmg >= 0 && p.taken >= 0))) return null
-    const known = roster(p => p.id)                       // 趣味数据只给算分的那一队留，不然浏览器很快存满
-    for (const p of ps) if (!ps.every(q => q.team !== p.team || known.has(q.u))) delete p.x
-    return { ps, sec: +d.game_time_played || 0 }
-  }
-
-  async function update() {
-    const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = []
-    let failed = 0, added = 0, patchy = 0
-    const wait = Math.ceil((load('pause', 0) - began) / 6e4)
-    if (wait > 0) return say(`WeGame 刚要求过人机验证，再等 ${wait} 分钟。现在硬查只会等更久。`)
-    save('list', $('list').value)
-    try {
-      for (const [i, p] of list.entries()) {
-        say(`读战绩列表 ${i + 1} / ${list.length}：${p.who}`)
-        if (!ids[p.id]) {
-          const r = await api('SearchPlayer', { nickname: p.id })
-          const hit = r.players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
-          const u = hit?.openid ?? openids().get(p.id)    // 搜索偶尔搜不到真实存在的人，从同局队友的记录里认
-          if (!u) { p.lost = true; continue }
-          ids[p.id] = { u }
-        }
-        const me = ids[p.id]
-        // 上次完整拉过就只看那之后的。多看 3 小时，补上当时还没打完或还没出数据的局；看多了白费请求，会触发人机验证
-        const since = me.last && me.floor <= floor ? Math.max(floor, me.last - 3 * 36e5) : floor
-        for (let offset = 0; ; offset += 10) {            // 一次最多 10 局，要 20 局会报错
-          const r = await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
-          if (r.hidden) { notes.push(`${p.who} 隐藏了战绩，已从队友的记录里补`); break }
-          if (!r.battles) { notes.push(`${p.who} 的战绩没读完（${r.code}），再更新一次`); break }
-          for (const b of r.battles) {
-            if (!QUEUES.has(+b.game_queue_id) || +b.game_start_time < since) continue
-            const g = found.get(b.game_id) ?? { b, u: me.u, seen: new Set() }
-            g.seen.add(p.id); found.set(b.game_id, g)
-          }
-          if (!r.battles.length || r.battles.some(b => +b.game_start_time < since)) { done.push(me); p.read = since; break }
-        }
-      }
-      // 五个人都在名单里的局，必定出现在每个读得到的人的列表里。所以「看见这局的人」加上「这个时间读不到的人」
-      // （隐藏了战绩、没读完、或只看了更晚的）凑不满五个，就不可能有效，不用查详情。隐藏的人越少，省得越多
-      const possible = g => g.seen.size + list.filter(p => !g.seen.has(p.id) && !(p.read <= +g.b.game_start_time)).length >= 5
-      const todo = [...found].filter(([id, g]) => !games[id] && (+g.b.team_made_size === 5 || g.seen.size > 1) && possible(g))
-      for (const [i, [id, g]] of todo.entries()) {
-        say(`读对局详情 ${i + 1} / ${todo.length}`)
-        const t = +g.b.game_start_time
-        if (+g.b.was_early_surrender) { games[id] = { t, bad: 1, ps: [] }; added++; continue }
-        const got = await detail(id, g.u)
-        if (!got) { failed++; continue }
-        games[id] = { t, bad: 0, ...got }; added++
-        if (added % 20 === 0) save('games', games)
-      }
-      // 旧版书签只存了伤害和承伤。趣味榜要的击杀、经济、英雄等，在这里给有效局补上，每局只补一次
-      const thin = [...new Set(score(all(), roster(p => p.who), floor).rows.filter(r => r.row[0].x?.length !== WIDTH).map(r => r.id))]
-      const open = new Set(done.map(me => me.u))           // 用读得到战绩的人去查，隐藏了战绩的人查不到
-      for (const [i, id] of thin.entries()) {
-        say(`补趣味榜的数据 ${i + 1} / ${thin.length}`)
-        const got = await detail(id, (games[id].ps.find(p => open.has(p.u)) ?? games[id].ps[0]).u)
-        if (got) Object.assign(games[id], got); else patchy++
-        if (i % 20 === 19) save('games', games)
-      }
-      if (patchy) notes.push(`有 ${patchy} 局的趣味数据没补上，再更新一次会补`)
-      if (!failed) for (const me of done) Object.assign(me, { last: began, floor })
-      const names = [...openids().keys()]
-      for (const p of list.filter(p => p.lost && !names.includes(p.id))) {
-        // 踩过的坑：平假名 べ 和片假名 ベ 肉眼分不出，名单里打错一个字，这个人的局就全不算。编号一样的多半就是他
-        const near = names.filter(n => n.split('#')[1] === p.id.split('#')[1])
-        notes.push(`查不到：${p.id}（${near.length ? `真名是不是 ${near.join(' 或 ')}？复制到白名单里换掉` : '名字或编号不对，或不在艾欧尼亚'}）`)
-      }
-      if (failed) notes.push(`有 ${failed} 局详情没读到，再更新一次会补`)
-      say([`更新完成，新增 ${added} 局。`, ...notes].join('\n'))
-    } catch (e) { say(e.message) }
-    finally { save('games', games); save('ids', ids); render() }
-  }
-
-  const openids = () => new Map(Object.values(games).flatMap(g => g.ps.map(p => [p.n, p.u])))
-
-  // ---- 界面。放在 shadow DOM 里，免得和 WeGame 的样式互相影响 ----
-  const host = Object.assign(document.createElement('div'), { id: 'hex-board' })
-  const root = host.attachShadow({ mode: 'open' })
-  root.innerHTML = `<style>
-    :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText;
-      font: 15px/1.5 "Microsoft YaHei", system-ui, sans-serif; --line: light-dark(#ddd, #3a3a3a); --dim: light-dark(#666, #aaa); --hit: light-dark(#fff1c9, #4a3c10) }
-    main { max-width: 1240px; margin: 24px auto; padding: 0 16px }
-    h1 { font-size: 22px; margin: 0 0 12px } h2 { font-size: 17px; margin: 32px 0 8px }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center } button { padding: 4px 12px }
-    .dim { color: var(--dim) } #say { white-space: pre-line; font-weight: 600 }
-    textarea { width: 100%; height: 260px; box-sizing: border-box; font: inherit }
-    .wrap { overflow-x: auto } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
-    th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
-    th { color: var(--dim); font-weight: 500 } .l { text-align: left } .total { font-weight: 700; font-size: 17px } .hit { background: var(--hit) }
-  </style><main>
-    <h1>海克斯大乱斗排行榜</h1>
-    <div class="bar"><button id="update">更新战绩</button>
-      <label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
-      <button id="publish">发布到网页</button><button id="copy">复制文字版</button><button id="backup">备份</button>
-      <button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden><button id="close">关闭</button></div>
-    <p><button id="login" hidden>去首页登录</button></p>
-    <p id="say" role="status"></p>
-    <details><summary>白名单（<span id="count"></span> 人）</summary>
-      <p class="dim">一行一个：游戏名#编号。想显示别的称呼就写 游戏名#编号=称呼；小号写同一个称呼，分数会合并。</p><textarea id="list"></textarea></details>
-    <p class="dim" id="note"></p>
-    <div class="wrap"><table id="rank"></table></div>
-    <h2>每局明细</h2><p class="dim">每格是 伤害 / 承伤，得分的人有底色。</p>
-    <div class="wrap"><table id="games"></table></div></main>`
-  const $ = id => root.getElementById(id)
-  const say = s => { $('say').textContent = s }
-  const td = (text, cls = '', tag = 'td') => Object.assign(document.createElement(tag), { textContent: text, className: cls })
-  const tr = cells => { const r = document.createElement('tr'); r.append(...cells); return r }
-  const head = names => tr(names.map(([n, c]) => td(n, c, 'th')))
-  const day = (id, add) => { const v = $(id).value, d = new Date(v.includes('T') ? v : v + 'T00:00'); d.setDate(d.getDate() + add); return +d }
-  let text = ''
-
-  const all = () => Object.entries(games).map(([id, g]) => ({ id, ...g }))
-  const roster = pick => {                                // openid → 称呼或编号
-    const byName = openids(), m = new Map()
-    for (const p of people()) { const u = ids[p.id]?.u ?? byName.get(p.id); if (u) m.set(u, pick(p)) }
-    return m
-  }
-
-  function render() {
-    const { rank, rows, skipped } = score(all(), roster(p => p.who), day('from', 0), $('to').value ? day('to', 1) : Infinity)
-    $('count').textContent = people().length
-    $('note').textContent = `有效 ${rows.length} 局。未计入：重开 ${skipped.remake} 局，队里有非白名单的人 ${skipped.outsider} 局。`
-    $('rank').replaceChildren(
-      head([['名次'], ['玩家', 'l'], ['总分'], ['场次'], ['场均'], ['伤害第一'], ['伤害第二'], ['承伤第一']]),
-      ...rank.map(r => tr([td(r.no), td(r.who, 'l'), td(r.pts, 'total'), td(r.n), td((r.pts / r.n).toFixed(2)), td(r.first), td(r.second), td(r.tank)])))
-    $('games').replaceChildren(
-      head([['时间', 'l'], ['胜负', 'l'], ['玩家（按伤害从高到低）', 'l'], [''], [''], [''], ['']]),
-      ...rows.map(g => tr([
-        td(new Date(g.t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }), 'l'),
-        td(g.win ? '胜' : '负', 'l'),
-        ...g.row.map(p => td(`${p.who.split('#')[0]} ${p.dmg} / ${p.taken}${p.pts ? ` +${p.pts}` : ''}`, p.pts ? 'l hit' : 'l')),
-      ])))
-    text = [`海克斯大乱斗排行榜（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
-  }
-
-  $('list').value = load('list', LIST)
-  $('from').value = [load('from', '')].find(v => v.includes('T')) ?? START       // 旧版只存了日期、没有钟点，一律换成 START
-  $('to').value = load('to', '')
-  $('from').onchange = () => { if ($('from').value) { save('from', $('from').value); render() } }
-  $('to').onchange = () => { save('to', $('to').value); render() }
-  $('list').onchange = () => { save('list', $('list').value); render() }
-  $('update').onclick = async () => { $('update').disabled = true; await update(); $('update').disabled = false }
-  $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
-  $('backup').onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ list: $('list').value, ids, games })]))
-    Object.assign(document.createElement('a'), { href: url, download: `海克斯记分备份-${new Date().toLocaleDateString('sv')}.json` }).click()
-  }
-  // GitHub 令牌不能放在 WeGame 的页面里（那里的脚本都读得到）。所以把排行榜网页开出来，把数据递给它，由它自己存。
-  // 只发有效局：名单外的人的名字、所有人的 openid 都不会离开这个浏览器
-  $('publish').hidden = !SITE
-  $('publish').onclick = () => {
-    const origin = new URL(SITE).origin, w = window.open(SITE + '#publish')
-    if (!w) return say('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次。')
-    const id = roster(p => p.id)
-    const hand = e => {
-      if (e.origin !== origin || e.source !== w || e.data !== 'hex-ready') return
-      removeEventListener('message', hand)
-      w.postMessage({
-        from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people(),
-        rows: toSite(score(all(), id, day('from', 0), $('to').value ? day('to', 1) : Infinity)),
-      }, origin)
-    }
-    addEventListener('message', hand)
-  }
-  $('restore').onclick = () => $('file').click()
-  $('file').onchange = async () => {                      // 合并而不是覆盖，所以两个人各拉各的也能并到一起
-    try {
-      const b = JSON.parse(await $('file').files[0].text())
-      Object.assign(games, b.games)
-      for (const [id, x] of Object.entries(b.ids)) ids[id] ??= { u: x.u }
-      $('list').value = b.list; save('list', b.list); save('games', games); save('ids', ids); render(); say('已恢复。')
-    } catch { say('这个文件不是记分备份。') }
-  }
-  $('login').onclick = () => { open('https://www.wegame.com.cn/home/'); $('login').hidden = true }       // 没真退出的话，打开首页登录就自己恢复了
-  $('close').onclick = () => host.remove()
-  document.documentElement.append(host)
-  render()
+// 有没有发布权限。群链接在另一个标签页打开后，这里会自己变
+const right = () => {
+  const ok = !!localStorage.ghToken; $('right').className = 'tip ' + (ok ? 'good' : 'bad')
+  $('right').textContent = ok ? '这个浏览器有发布权限，直接开始。' : '这个浏览器还没有发布权限：先去群里点一下「群链接」，用这个浏览器打开，再回来。'
+  $('share').hidden = !ok; $('link').value = ok ? SITE + '#k=' + localStorage.ghToken.replace('github_pat_', '') : ''
 }
-const bookmark = site => 'javascript:' + encodeURIComponent(`(() => { ${score}; const toSite = ${toSite}, slots = ${slots}; (${HEX.toString().replace("const SITE = ''", `const SITE = '${site}'`)})() })()`)
+right(); addEventListener('storage', right)
+fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => {
+  const h = (Date.now() - b.updated) / 36e5; $('when').textContent = `网页上次更新：${h < 1 ? Math.max(1, Math.round(h * 60)) + ' 分钟前，还很新，可以晚点再来。' : h < 48 ? Math.round(h) + ' 小时前。' : Math.round(h / 24) + ' 天前。'}`
+}).catch(() => {})
+if (location.hash === '#client' || location.hash === '#admin') { const d = $(location.hash.slice(1)); d.open = true; d.scrollIntoView() }
 
-// ---- 备用方案：client/pull.ps1 从游戏客户端取来的原始对局 → 网页要的格式 ----
-// 客户端里没有 MVP、给队友的治疗、阵亡时间，存成 null，网页算平均时会跳过。顺序同 HEX 里的 extra()
-function fromClient(file, board) {
-  const listed = new Set(board.list.map(p => p.id)), players = new Map(Object.entries(file.names).filter(([, id]) => listed.has(id)))
-  const games = file.games.map(g => {
-    const puuid = new Map(g.participantIdentities.map(x => [x.participantId, x.player.puuid]))
-    return { id: String(g.gameId), t: g.gameCreation, sec: g.gameDuration, bad: g.participants[0].stats.gameEndedInEarlySurrender || String(g.endOfGameResult).startsWith('Abort'),
-      ps: g.participants.map(({ participantId, teamId, championId, stats: s }) => ({ u: puuid.get(participantId), team: teamId, win: s.win, dmg: s.totalDamageDealtToChampions, taken: s.totalDamageTaken,
-        x: [championId, s.kills, s.deaths, s.assists, s.goldEarned, s.timeCCingOthers, s.quadraKills, s.pentaKills, null, null, null, s.turretKills, slots(s, 'item', 6, 0), slots(s, 'playerAugment', 6, 1)] })) }
-  })
-  return toSite(score(games, players, board.from, board.to || Infinity))
+// ---- 备用方案：选游戏客户端取来的文件 ----
+$('pick').onclick = () => $('raw').click()
+$('raw').onchange = async () => {
+  $('send').hidden = true
+  try {
+    const board = await (await fetch(DATA, { cache: 'no-cache' })).json(), file = JSON.parse(await $('raw').files[0].text())
+    const rows = fromClient(file, board), had = new Set(board.rows.map(r => r.id)), fresh = rows.filter(r => !had.has(r.id)).length
+    $('got').textContent = `文件里有 ${file.games.length} 局，五个人都在名单里的 ${rows.length} 局，其中网页上还没有的 ${fresh} 局。`
+    $('send').hidden = !fresh
+    // 发布由排行榜网页来做。同一个域名，用 sessionStorage 递过去就行
+    $('send').onclick = () => { sessionStorage.hexPublish = JSON.stringify({ rows }); location.href = './' }
+  } catch { $('got').textContent = '读不了这个文件。要选备用工具文件夹里的「海克斯对局.json」。' }
+  $('raw').value = ''                                     // 不清空的话，再选同一个文件不会有反应
 }
-document.getElementById('mark').href = bookmark(location.protocol.startsWith('http') ? new URL('.', location.href).href : '')
-{
-  const $ = id => document.getElementById(id)
-  $('pick').onclick = () => $('raw').click()
-  $('raw').onchange = async () => {
-    $('send').hidden = true
-    try {
-      const board = await (await fetch('data.json', { cache: 'no-cache' })).json(), file = JSON.parse(await $('raw').files[0].text())
-      const rows = fromClient(file, board), had = new Set(board.rows.map(r => r.id)), fresh = rows.filter(r => !had.has(r.id)).length
-      $('got').textContent = `文件里有 ${file.games.length} 局，五个人都在名单里的 ${rows.length} 局，其中网页上还没有的 ${fresh} 局。`
-      $('send').hidden = !fresh
-      // 发布由排行榜网页来做（令牌存在那边）。同一个域名，用 sessionStorage 递过去就行
-      $('send').onclick = () => { sessionStorage.hexPublish = JSON.stringify({ from: board.from, to: board.to, list: board.list, rows }); location.href = './' }
-    } catch { $('got').textContent = '读不了这个文件。要选备用工具文件夹里的「海克斯对局.json」。' }
-    $('raw').value = ''                                   // 不清空的话，再选同一个文件不会有反应
-  }
+
+// ---- 管理员：验一下令牌，生成群链接 ----
+const REPO = `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`
+$('store').textContent = REPO.split('/')[1] + '-data'
+$('make').onsubmit = async e => {
+  e.preventDefault(); const token = $('token').value.trim(), no = text => { $('made').textContent = text }
+  if (!token.startsWith('github_pat_')) return no('要用 github_pat_ 开头的那种令牌。ghp_ 开头的能改你所有的仓库，不能发到群里。')
+  // 往仓库里存一个没人引用的小文件块，不产生提交，只用来试有没有写权限
+  const can = async repo => (await fetch(`https://api.github.com/repos/${repo}/git/blobs`, { method: 'POST', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, body: '{"content":"."}' })).ok
+  no('正在检查…')
+  try {
+    if (!await can(REPO + '-data')) return no(`这个令牌写不了 ${REPO.split('/')[1]}-data。检查一下仓库有没有勾对、Contents 是不是 Read and write。`)
+    // 这个域名下还有别的网页，谁能改这里的代码，谁就能在大家的浏览器里跑东西。所以发到群里的令牌绝不能碰代码仓库
+    if (await can(REPO)) return no(`这个令牌还能改网页代码，不能发到群里。回 GitHub 重建一个，只勾 ${REPO.split('/')[1]}-data 一个仓库。`)
+  } catch { return no('连不上 GitHub，过会儿再试。') }
+  localStorage.ghToken = token; $('token').value = ''; right(); no('好了，复制下面的链接发到群里。')
 }
+$('copy').onclick = async () => { await navigator.clipboard.writeText($('link').value); $('copy').textContent = '已复制' }
 </script>
 </html>

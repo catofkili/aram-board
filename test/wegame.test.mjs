@@ -1,5 +1,5 @@
 // 运行：node test/wegame.test.mjs。假的 WeGame、假的 GitHub（同域名、自签证书）+ 无头 Chrome：
-// 点书签 → 更新三次 → 备份恢复 → 触发人机验证 → 发布到网页（先填错令牌）→ 核对网页
+// 点书签 → 更新三次 → 备份恢复 → 触发人机验证 → 发布到网页（没权限、群链接失效、成功）→ 核对网页 → 新人第一次更新 → 备用方案 → 生成群链接
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -8,21 +8,28 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const T = mkdtempSync(join(tmpdir(), 'hex-')), DAY = 864e5, now = Date.now()
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', `${T}/k`, '-out', `${T}/c`, '-days', '2', '-subj', '/CN=x'], { stdio: 'ignore' })
-const PORT = 20000 + Math.floor(Math.random() * 9000), SITE = 'https://someone.github.io/board/', KEY = 'test-key-1'
+const PORT = 20000 + Math.floor(Math.random() * 9000), SITE = 'https://someone.github.io/board/', KEY = 'github_pat_test1'
 
 // 假 GitHub：仓库里的 data.json 和它的 sha。Pages 直接读同一份
-const repo = { text: '{}', sha: 'sha0', puts: [], conflict: false }
+const week = new Date(now - 7 * DAY).setHours(0, 0, 0, 0)
+const repo = { text: JSON.stringify({ from: week, to: 0, list: [{ id: '甲#1001', who: '甲#1001' }], rows: [], updated: 0 }), sha: 'sha0', puts: [], conflict: false }
 const github = (q, body, r) => {
   const head = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
   const send = (code, x) => r.writeHead(code, head).end(typeof x === 'string' ? x : JSON.stringify(x))
   if (q.method === 'OPTIONS') return send(204, '')
-  assert.equal(q.url.split('?')[0], '/repos/someone/board/contents/data.json')
-  if (q.headers.authorization !== 'Bearer ' + KEY) return send(q.headers.authorization === 'Bearer read-only' ? 403 : 401, {})
+  if (q.url.endsWith('/git/blobs')) {         // 生成群链接时试写入权限
+    const all = q.headers.authorization === 'Bearer github_pat_all', one = q.headers.authorization === 'Bearer ' + KEY
+    return send(all || (one && q.url === '/repos/someone/board-data/git/blobs') ? 201 : 403, {})
+  }
+  assert.equal(q.url.split('?')[0], '/repos/someone/board-data/contents/data.json')
+  if (q.headers.authorization !== 'Bearer ' + KEY) return send(q.headers.authorization === 'Bearer github_pat_readonly' ? 403 : 401, {})
   if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? repo.text : { sha: repo.sha })
   const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) return send(409, {})
   repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text); send(200, {})
 }
 const html = readFileSync(new URL('../install.html', import.meta.url), 'utf8')
+// 书签的地址：照安装页那样拼出来
+const mark = new Function('WG', 'SITE', html.match(/const start = [\s\S]*?\n}\n/)[0] + 'return ' + html.match(/\$\('mark'\)\.href = (.*)/)[1])('https://www.wegame.com.cn/helper/lol/v2/index.html', SITE)
 
 // 甲乙丙丁戊己 在白名单。乙：搜索永远报错；丙：隐藏战绩；丁：第 2 次起搜不到（改名）；庚：查无此人
 const id = n => ({ 甲: '甲#1001', 乙: '乙 乙#1002', 丙: '丙#1003', 丁: '丁#1004', 戊: 'べ戊#1005', 己: '己#1006' }[n] ?? `${n}#9`)
@@ -68,45 +75,46 @@ const send = (p, x) => fetch(p, { method: 'POST', body: JSON.stringify(x) })
 onunhandledrejection = e => send('/error', String(e.reason?.stack ?? e.reason))
 onerror = m => send('/error', String(m))
 onload = async () => {
-  const doc = new DOMParser().parseFromString(await (await fetch('/tool')).text(), 'text/html')
-  const bookmark = new Function(doc.scripts[0].textContent.split("document.getElementById('mark').href")[0] + 'return bookmark')()
-  const a = document.createElement('a'); a.href = bookmark('${SITE}'); document.body.append(a)
-  const week = () => { localStorage['hex.from'] = JSON.stringify(new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv') + 'T00:00') }; localStorage['hex.from'] = '"2020-01-01"'
-  const out = []
+  const a = document.createElement('a'); a.href = await (await fetch('/mark')).text(); document.body.append(a)
+  const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x), out = []
+  const names = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'
+  const until = async f => { for (let i = 0; i < 100; i++) { try { if (f()) return } catch {} await new Promise(r => st(r, 50)) } throw Error('等不到 ' + f) }
+  // 点书签，等记分板开好。ran：装作刚查过，不让它自动开始
+  const click = async (auto) => { if (!auto) localStorage['hex.ran'] = Date.now(); else delete localStorage['hex.ran']; document.getElementById('hex-board')?.remove(); a.click(); await until(() => $('count').textContent && !window.hexBusy && !$('update').hidden) }
   for (let i = 1; i <= 3; i++) {
-    await send('/run', i); a.click(); await new Promise(r => st(r, 300))
-    const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
-    if (i === 1) { out.push({ n: $('count').textContent, from: $('from').value }); week(); $('from').value = JSON.parse(localStorage['hex.from']); $('list').value = '甲＃1001\\r\\n乙 乙#1002＝小乙\\n丙#1003\\n 丁#1004 \\n\\u2066べ戊#1005\\u2069\\n己#1006\\n庚#77\\n已#1006'; $('list').onchange() }
+    await send('/run', i); await click()
+    if (i === 1) { out.push({ n: $('count').textContent, from: +new Date($('from').value) }); $('list').value = names; $('list').onchange() }
     if (i === 2) {   // 装作 1 号局是旧版书签存的：没有趣味数据，这次更新要补上
       const g = JSON.parse(localStorage['hex.games']); g[1].ps.forEach(p => delete p.x); delete g[1].sec; localStorage['hex.games'] = JSON.stringify(g)
-      a.click(); await new Promise(r => st(r, 300))
+      await click()
     }
-    await document.getElementById('hex-board').shadowRoot.getElementById('update').onclick()
-    out.push({ login: $('login').hidden, say: $('say').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
+    if (i > 1) { $('list').value = names; $('list').onchange() }
+    await $('update').onclick()
+    out.push({ login: $('login').hidden, say: $('say').textContent + '\\n' + $('notes').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
   }
   // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
-  const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x)
   const rows = () => [...$('rank').rows].slice(1).map(r => r.textContent)
   const before = rows(); let blob; const make = URL.createObjectURL; URL.createObjectURL = b => make.call(URL, blob = b)
-  $('backup').onclick(); localStorage.clear(); week(); a.click(); await new Promise(r => st(r, 300))
+  $('backup').onclick(); localStorage.clear(); await click(); $('list').value = names; $('list').onchange()
   const empty = rows().length, dt = new DataTransfer(); dt.items.add(new File([blob], 'b.json')); $('file').files = dt.files
   await $('file').onchange(); const after = rows(), said = $('say').textContent
   const dt2 = new DataTransfer(); dt2.items.add(new File(['乱写的'], 'x.json')); $('file').files = dt2.files; await $('file').onchange()
   out.push({ before, empty, after, said, junk: $('say').textContent, kept: rows() })
   // 人机验证：第一下说清楚，第二下根本不发请求
-  await send('/run', 4); await $('update').onclick(); const v1 = $('say').textContent; await send('/run', 5); await $('update').onclick()
+  await send('/run', 4); await click(true); $('list').value = names; $('list').onchange(); const v1 = $('say').textContent; await send('/run', 5); await $('update').onclick()
   out.push({ v1, v2: $('say').textContent, publish: !$('publish').hidden })
-  $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv') + 'T18:00'; $('publish').onclick()
+  $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv') + 'T18:00'; $('from').onchange(); $('publish').onclick()
   await send('/done', out)
 }`
 const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') return github(q, body, r)
-    if (q.headers.host === 'someone.github.io' && q.url === '/board/install.html') return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
-    if (q.headers.host === 'someone.github.io') return q.url === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url))) : q.url === '/board/data.json' ? r.end(repo.text) : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
+    if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.text)
+    if (q.headers.host === 'someone.github.io' && q.url.startsWith('/board/install.html')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
+    if (q.headers.host === 'someone.github.io') return q.url.split('?')[0] === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url)))  : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
     if (q.url.startsWith('/helper/')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(`<!doctype html><body><script>${driver}</script>`)
-    if (q.url === '/tool') return r.end(html)
+    if (q.url === '/mark') return r.end(mark)
     if (q.url === '/error') { r.end('0'); return reject(Error(JSON.parse(body))) }
     if (q.url === '/run') { run = JSON.parse(body); return r.end('0') }
     if (q.url === '/done') { r.end('0'); return resolve(JSON.parse(body)) }
@@ -115,7 +123,7 @@ const out = await new Promise((resolve, reject) => {
     const x = reply(fn, b); x ? r.end(JSON.stringify(x)) : q.socket.destroy()
   }).listen(0, '127.0.0.1', () => {
     const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless', '--no-first-run', '--no-proxy-server', `--user-data-dir=${T}/p`, '--ignore-certificate-errors',
-      `--host-resolver-rules=${['www.wegame.com.cn', 'someone.github.io', 'api.github.com', 'game.gtimg.cn'].map(h => `MAP ${h}:443 127.0.0.1:${s.address().port}`)}`, '--disable-popup-blocking', `--remote-debugging-port=${PORT + 1}`, 'https://www.wegame.com.cn/helper/lol/v2/index.html'], { stdio: 'ignore' })
+      `--host-resolver-rules=${['www.wegame.com.cn', 'someone.github.io', 'api.github.com', 'game.gtimg.cn'].map(h => `MAP ${h}:443 127.0.0.1:${s.address().port}`)}`, '--disable-popup-blocking', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', `--remote-debugging-port=${PORT + 1}`, 'https://www.wegame.com.cn/helper/lol/v2/index.html'], { stdio: 'ignore' })
     const t = setTimeout(() => reject(Error('超时，最后的请求：' + JSON.stringify(log.slice(-3)))), 20000)
     process.on('exit', () => c.kill())
     const end = f => v => { clearTimeout(t); f(v) }
@@ -126,11 +134,11 @@ console.dir(out, { depth: null, breakLength: 160 })
 const n = (r, fn, x) => log.filter(l => l[0] === r && l[1] === fn && (!x || l[2] === x)).length
 const pts = o => Object.fromEntries(o.rank.map(r => [r[1], +r[2]]))
 const [first, a, b, c, d, e] = out
-assert.equal(first.n, '34'); assert.equal(first.from, '2026-12-22T18:00', '旧版存的日期要换成新的起始时间')
+assert.equal(first.n, '1'); assert.equal(first.from, week, '名单和起始时间来自网页')
 // 第 1 次：6 号详情失败；乙靠队友记录认出来；丙隐藏也照算
 assert.deepEqual(pts(a), { '甲#1001': 6, 小乙: 4, 'べ戊#1005': 2, '己#1006': 2, '丙#1003': 0, '丁#1004': 0 })
 assert.match(a.note, /有效 2 局。未计入：重开 1 局，队里有非白名单的人 1 局/)
-assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到：庚#77（名字或编号不对/); assert.match(a.say, /查不到：已#1006（真名是不是 己#1006？/); assert.match(a.say, /有 1 局详情没读到/)
+assert.match(a.say, /丙#1003 隐藏了战绩/); assert.match(a.say, /查不到：庚#77（名字或编号不对/); assert.match(a.say, /查不到：已#1006（真名是不是 己#1006？/); assert.match(a.say, /有 1 局没读到，等一会儿点「重新查」/); assert.match(a.say, /有 2 局新的。点「发布到网页」/)
 assert.equal(n(1, 'GetBattleDetail', '2') + n(1, 'GetBattleDetail', '4') + n(1, 'GetBattleDetail', '510'), 0)
 // 第 2 次：补上 6 号，丁改名仍认得，已有的不重复查
 assert.deepEqual(pts(b), { '甲#1001': 11, 小乙: 6, '丙#1003': 2, 'べ戊#1005': 2, '己#1006': 2, '丁#1004': 0 })
@@ -138,21 +146,25 @@ assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '
  assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
 // 第 3 次：登录过期 → 说清楚，已有数据不丢
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
-assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.equal(d.said, '已恢复。')
+assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局新的/)
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
 assert.match(e.v1, /要求人机验证/); assert.match(e.v2, /再等 30 分钟/); assert.equal(log.filter(l => l[0] === 5).length, 0); assert.ok(e.publish)
 
 // ---- 发布到网页：用调试协议操作弹出来的排行榜页 ----
 const wait = async (f, what) => { for (let i = 0; i < 50; i++) { const x = await f(); if (x) return x; await new Promise(r => setTimeout(r, 100)) } throw Error('等不到：' + what) }
-const tab = await wait(async () => (await (await fetch(`http://127.0.0.1:${PORT + 1}/json`)).json()).find(t => t.url.startsWith(SITE)), '排行榜页')
-const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r }); let seq = 0
-const page = expression => new Promise((ok, no) => { const id = ++seq; const h = m => { const d = JSON.parse(m.data); if (d.id !== id) return; ws.removeEventListener('message', h); d.result.exceptionDetails ? no(Error(JSON.stringify(d.result.exceptionDetails))) : ok(d.result.result.value) }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })) })
-const type = k => page(`document.querySelector('#pub input').value = '${k}'; document.querySelector('#pub form').requestSubmit()`)
+const connect = async url => {
+  const tab = await wait(async () => (await (await fetch(`http://127.0.0.1:${PORT + 1}/json`)).json()).find(t => t.type === 'page' && t.url.startsWith(url)), url)
+  const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r }); let seq = 0
+  return expression => new Promise((ok, no) => { const id = ++seq; const h = m => { const d = JSON.parse(m.data); if (d.id !== id) return; ws.removeEventListener('message', h); d.error || d.result.exceptionDetails ? no(Error(expression.slice(0, 200) + JSON.stringify(d.error ?? d.result.exceptionDetails).slice(0, 500))) : ok(d.result.result.value) }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })) })
+}
+const page = await connect(SITE)
 const pub = () => page(`document.querySelector('#pub').textContent`)
-await wait(async () => /第一次发布/.test(await pub()), '令牌框'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
-await type('wrong'); await wait(async () => /令牌不对/.test(await pub()), '令牌错误提示')
-await type('read-only'); await wait(async () => /没有写这个仓库的权限/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
-await type(KEY); await wait(async () => /已发布/.test(await pub()), '发布成功')
+// 没点过群链接 → 说清楚去哪点；在别的标签页点了群链接，这里自动接着发布
+const link = k => page(`localStorage.ghToken = '${k}'; dispatchEvent(new StorageEvent('storage', { key: 'ghToken', newValue: '${k}' }))`)
+await wait(async () => /还没有发布权限.*群链接/.test(await pub()), '没有权限的提示'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
+await link('github_pat_old'); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
+await link('github_pat_readonly'); await new Promise(r => setTimeout(r, 300)); await wait(async () => /群链接失效了/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
+await link(KEY); await wait(async () => /已发布，新增 3 局/.test(await pub()), '发布成功')
 const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
@@ -194,10 +206,22 @@ assert.equal(await page(`document.querySelector('#title').textContent + document
 await page(`publish({ ...board, rows: [], list: board.list.filter(p => !p.id.startsWith('己')) })`)
 assert.equal(JSON.parse(repo.text).rows.length, 3); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
 await page(`publish({ ...board, rows: board.rows.map(r => ({ ...r, five: r.five.map(p => p.slice(0, 5)) })) })`)          // 旧版书签发来的，不能冲掉趣味数据
-assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 19)); repo.puts.pop()
-repo.conflict = true; await page('publish(board)'); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
+assert.ok(JSON.parse(repo.text).rows.every(r => r.five[0].length === 19)); assert.match(await pub(), /已经是最新的/); assert.equal(repo.puts.length, 2, '没有变化就不提交')
+repo.conflict = true; await page(`publish({ rows: [], list: [...board.list, { id: '新人#1', who: '新人#1' }] })`); assert.match(await pub(), /别人也在发布/); assert.equal(repo.puts.length, 2)
 await page('refresh()'); assert.match(await page(`document.querySelector('#meta').textContent`), /共 2 局/)
 assert.match(await pub(), /再发布一次/); repo.conflict = false; await page(`document.querySelector('#pub button').click()`); await wait(async () => /已发布/.test(await pub()), '重试发布'); repo.puts.length = 2
+
+// ---- 新人第一次更新：只有书签，浏览器里什么都没有。名单和已有的局都从网页来，不重查详情 ----
+const wg = await connect('https://www.wegame.com.cn'), newbie = async n => {
+  run = n; await wg(`document.getElementById('hex-board')?.remove(); localStorage.clear(); document.querySelector('a').click()`); const at = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
+  await wait(() => wg(`!window.hexBusy && document.getElementById('hex-board')?.shadowRoot.getElementById('update').hidden === false`), '自动查完'); return wg(`${at('say')}.textContent + '|' + ${at('publish')}.hidden`)
+}
+hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
+seed({}); assert.match(await newbie(6), /^没有新的对局，网页已经是最新的。\|true$/); assert.equal(n(6, 'GetBattleDetail'), 0); assert.ok(n(6, 'GetBattleList', 'o甲') > 1)
+seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲'), 1, '别人刚查全过，只看第一页')
+add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 1)
+await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 1, '刚查过，不自动再查')
+delete G[9]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
 const now2 = JSON.parse(repo.text); now2.list.push({ id: '己#1006', who: '己#1006' }); repo.text = JSON.stringify(now2)
@@ -207,6 +231,7 @@ const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.fi
 const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + (getComputedStyle(document.querySelector('#send')).display === 'none')`) }
 await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
+assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.match(await page(`document.querySelector('#right').textContent`), /有发布权限/); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)
 assert.match(await pick(JSON.stringify({ names: puuid, games: [lcu(1, same.t, vals)] })), /有 1 局，五个人都在名单里的 1 局，其中网页上还没有的 0 局。\|true$/)
 // 500 是新局；777 是 1 号局换了个编号，伤害承伤都一样，不能算两遍，也不能把更全的 WeGame 数据冲掉
@@ -217,4 +242,12 @@ assert.match(await page(`document.querySelector('#meta').textContent`), /共 4 �
 assert.ok(!/NaN|undefined|null/.test(await page('document.body.innerText'))); await page(`profile(state.all[0].w); document.querySelectorAll('dialog details').forEach(d => { d.open = true })`); assert.ok(!/NaN|undefined|null/.test(await page(`document.querySelector('dialog').innerText`)))
 // 之后 WeGame 查到了同一局：更全的数据补进去
 await page(`publish({ ...board, rows: [{ ...board.rows[0], five: board.rows[0].five.map(p => p.map(v => v ?? 1)) }] })`); assert.equal(JSON.parse(repo.text).rows[0].five[0][13], 1); assert.equal(JSON.parse(repo.text).rows.length, 4)
-console.log('请求数', [1, 2, 3, 4, 5].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()
+// ---- 管理员生成群链接：只收专用令牌；能改代码仓库的不许发到群里。群友打开链接就有权限 ----
+await page(`delete localStorage.ghToken; location.href = 'install.html#admin'`); await wait(() => page(`document.querySelector('#admin')?.open && !!document.querySelector('#make').onsubmit`), '管理员区')
+const make = async k => { await page(`document.querySelector('#token').value = '${k}'; document.querySelector('#make').requestSubmit()`); await wait(async () => !/正在检查|^$/.test(await page(`document.querySelector('#made').textContent`)), '检查令牌'); return page(`document.querySelector('#made').textContent + '|' + document.querySelector('#link').value`) }
+assert.match(await page(`document.querySelector('#right').textContent`), /还没有发布权限/)
+assert.match(await make('ghp_x'), /github_pat_ 开头.*\|$/); assert.match(await make('github_pat_bad'), /写不了 board-data.*\|$/); assert.match(await make('github_pat_all'), /还能改网页代码.*\|$/)
+assert.equal(await make(KEY), '好了，复制下面的链接发到群里。|' + SITE + '#k=test1')
+await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=test1'`); await wait(() => page(`/可以更新积分榜了/.test(document.querySelector('#pub')?.textContent)`), '群链接'); assert.equal(await page(`localStorage.ghToken + location.hash`), KEY)
+assert.equal(await page(`document.querySelector('.update').getAttribute('href') + document.querySelector('.update').target`), 'install.html_blank')
+console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

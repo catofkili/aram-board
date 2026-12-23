@@ -2,6 +2,7 @@
 # 只读，不改任何游戏文件。这里只管把对局原样取下来，算分和发布都在网页里做，和书签用的是同一套规则。
 # 本文件必须存成「UTF-8 带 BOM」：Windows 自带的 PowerShell 5.1 会把没有 BOM 的中文按 GBK 读坏。
 $Site   = 'https://catofkili.github.io/aram-board/'
+$Data   = $Site.TrimEnd('/') + '-data/data.json'
 $Area   = 'HN1'                           # 艾欧尼亚
 $Queues = 2400, 2401, 2403, 2405, 2410    # 海克斯大乱斗（2410 是巅峰赛）。不含自定义房间和 2450 经典模式版
 
@@ -36,10 +37,10 @@ if (-not (Lcu '/lol-summoner/v1/current-summoner').puuid) { Quit '连不上客�
 # 用 WebClient 不用 curl：它会走系统代理。先下到临时文件：下载失败时它会把目标文件清空
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    (New-Object Net.WebClient).DownloadFile("${Site}data.json?$([DateTime]::Now.Ticks)", "$PSScriptRoot/data.tmp")
+    (New-Object Net.WebClient).DownloadFile("${Data}?$([DateTime]::Now.Ticks)", "$PSScriptRoot/data.tmp")
     Move-Item -Force data.tmp data.json
 } catch {
-    if (-not (Test-Path data.json)) { Quit "下载不到名单。用浏览器打开 ${Site}data.json ，把它另存到这个文件夹，再运行一次。" }
+    if (-not (Test-Path data.json)) { Quit "下载不到名单。用浏览器打开 $Data ，把它另存到这个文件夹，再运行一次。" }
     Write-Host '下载不到最新名单，先用上次的。' -ForegroundColor Yellow
 }
 # 用正则不用 ConvertFrom-Json：5.1 解析超过 2 MB 的 JSON 会报错，对局多了就会碰上

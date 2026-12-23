@@ -42,11 +42,11 @@ const lcu = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}
 })
 const list = [...Object.keys(names), '查无此人#0'].map(id => ({ id, who: id })), board = { from: now - 30 * DAY, to: 0, list, rows: [{ id: '9000000008', t: 1 }] }
 let site = true
-const web = plain((q, r) => site && q.url.startsWith('/data.json') ? r.end(JSON.stringify(board)) : r.writeHead(503).end())
+const web = plain((q, r) => site && q.url.startsWith('/board-data/data.json') ? r.end(JSON.stringify(board)) : r.writeHead(503).end())
 await Promise.all([lcu, web].map(s => new Promise(ok => s.listen(0, '127.0.0.1', ok))))
 
 // 在 Mac 上顶替几个 Windows 才有的命令，其余原样跑；网址换成假网页
-writeFileSync(join(W, 'pull.ps1'), readFileSync(join(W, 'pull.ps1'), 'utf8').replace(/\$Site   = '.*'/, `$$Site   = 'http://127.0.0.1:${web.address().port}/'`))
+writeFileSync(join(W, 'pull.ps1'), readFileSync(join(W, 'pull.ps1'), 'utf8').replace(/\$Site   = '.*'/, `$$Site   = 'http://127.0.0.1:${web.address().port}/board/'`))
 writeFileSync(join(T, 'run.ps1'), `function Get-CimInstance { [pscustomobject]@{ CommandLine = "LeagueClientUx.exe --app-port=${lcu.address().port} --remoting-auth-token=to_ken-x --app-pid=1" } }
 function curl.exe { curl @args }
 function explorer.exe { Write-Host "[打开] $args" }
@@ -69,8 +69,7 @@ assert.ok(!/Exception|ParserError|CommandNotFound|InvalidOperation/.test(one + t
 assert.ok(!existsSync(join(W, 'lcu.tmp')) && !existsSync(join(W, 'data.tmp')))
 
 // ---- 网页那一半：算分和格式 ----
-const js = readFileSync(here('../install.html'), 'utf8').match(/<script>([\s\S]*)<\/script>/)[1].split("document.getElementById('mark').href")[0]
-const fromClient = new Function(js + 'return fromClient')(), rows = fromClient(f2, board)
+const { fromClient } = await import('../hex.js'), rows = fromClient(f2, board)
 assert.deepEqual(rows.map(r => r.id - 9e9), [1, 6, 7])
 const pts = {}; for (const r of rows) for (const p of r.five) pts[p[0]] = (pts[p[0]] ?? 0) + p[3]
 assert.deepEqual(pts, { '比迪#77': 6, '改名哥#1': 12, '峡谷 老王#12345': 0, 'べFaker#99': 0, '全#88': 0, '替补#66': 3 })        // 真实对局里 p5 伤害第一，p2 伤害第二又承伤第一
