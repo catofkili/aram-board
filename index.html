@@ -214,6 +214,8 @@ const SORT = { pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts
 // 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排。称号尽管玩梗，说明要让没看过的人也懂在比什么
 const isD = p => p.mark.includes('D'), isT = p => p.mark.includes('T'), part = f => s => `${s.n} 局里占 ${pct(count(f)(s) / s.n)}`
 const shooter = p => p.hero && heroes.get(p.hero)?.roles?.includes('marksman')          // 射手，也就是 AD
+// 脆皮：定位里既没有坦克也没有战士，本来不该出肉的
+const softies = s => s.log.filter(p => { const r = heroes.get(p.hero)?.roles; return r && !r.includes('tank') && !r.includes('fighter') })
 const FUN = [
   ['hall', '名人堂', () => `平均和比例类的榜，打满 ${state.need} 局才能上。点名字看个人资料。`, [
     ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
@@ -224,6 +226,7 @@ const FUN = [
     ['主角光环', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['全能 King', '玩过的不同英雄最多，什么都能掏', s => s.heroes.length, n => n + ' 个', s => `一共 ${s.n} 局`] ]],
   ['toilet', '马桶区', () => '什么都往里装的人。承伤第一有 2 分，承伤第二只有味道。', [
     ['金牌马桶', '场均承受伤害最高', mean('taken'), num], ['马桶之王', '单局承伤第一的次数最多', count(isT), times, part(isT)], ['公共厕所', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'],
+    ['花样马桶奖', '玩不该出肉的英雄（法师、射手、刺客、辅助），场均承伤最高', s => { const v = softies(s); return v.length >= Math.min(4, state.need) ? v.reduce((n, p) => n + p.taken, 0) / v.length : null }, num, s => `脆皮 ${softies(s).length} 局，${softies(s).filter(isT).length} 局承伤第一`],
     ['焊死在马桶上', '连续每局都是承伤第一', ...spell(isT, ' 局')], ['备用马桶', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['祖传备用马桶', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
     ['就差一冲', '承伤第二，离第一不到 5%，少拿 2 分', count(p => p.nearT), times, s => `承伤第二共 ${count(p => p.next)(s)} 次`] ]],
   ['grind', '上分全靠肝', null, [
@@ -355,7 +358,8 @@ function draw() {
   $('fun').replaceChildren(...[lineup()].filter(Boolean), ...boards.flatMap(([id, title, lead, items]) => {
     const kids = items.map(x => panel(x.title, x.desc, x.list))
     if (id === 'bad') kids.push(panel('气得睡不着', '伤害第三，离第二只差这么点伤害', rare('dmgGap')))
-    if (id === 'toilet') kids.push(panel('差一滴就满', '承伤第二，再多挨这么点就有分', rare('takenGap')))
+    if (id === 'toilet') kids.push(panel('差一滴就满', '承伤第二，再多挨这么点就有分', rare('takenGap')), panel('脆皮也有大容量', '花样马桶的单局纪录：脆皮英雄一局承伤最高',
+      placed(all.flatMap(softies).map(p => ({ who: [p.w], v: p.taken, n: 0, hero: p.hero, p }))).slice(0, 10).map(x => ({ ...x, text: num(x.v), sub: `${heroName(x.hero)}，${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))))
     return kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []
   }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, el('div', { className: 'grid' }, ...kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值。', el('div', { className: 'records' }, ...records)),
   section('duo', '搭档', `胜率类的搭档要一起打满 ${mates} 局。`, el('div', { className: 'grid' }, ...[panel('天作之合', '一起打胜率最高', duo(x => x.win / x.n, pct, false, mates)), panel('卧龙凤雏', '一起打胜率最低', duo(x => x.win / x.n, pct, true, mates)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, false, 1))].filter(Boolean))))

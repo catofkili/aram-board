@@ -173,6 +173,9 @@ assert.deepEqual(P.人头狗.slice(0, 2), ['べ戊14.0', '己14.0']); assert.dee
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
+// 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
+await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
+const R = await panels(); assert.deepEqual(R.花样马桶奖, ['小乙2']); assert.deepEqual(R['JackeyLove 奖'], ['小乙3 次']); assert.deepEqual(R.脆皮也有大容量, ['小乙2', '小乙2', '小乙1'])
 // 差 5% 以内：正好 95% 也算。小乙离甲 5%，丙离小乙 4.2%
 await page(`board.rows[0].five.forEach((p, i) => { p[1] = [100, 95, 91, 50, 1][i] }); draw()`)
 const Q = await panels(); assert.deepEqual(Q.千年老二, ['小乙1 次']); assert.deepEqual(Q.煮熟的鸭子飞了, ['丙1 次']); await page('refresh()')
