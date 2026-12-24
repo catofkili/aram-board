@@ -33,9 +33,8 @@ export function changes(a, b) {
 // todo 一项是 { id, t 贴的时间, say 查完的结论 }。没有 say、也不在榜上，就是还等着。say 会公开，所以不能写名单外的人的名字
 // 发布时合并 todo：said 是这次查出来的 [编号, 结论]。again：名单或时间改过，以前「不算」的要重查。有结果的只留最近 30 局
 export const settle = (todo = [], said, have, again) => {
-  const now = new Map(said), all = todo.map(({ id, t, say }) => ({ id, t, say: now.get(id) ?? (again ? undefined : say) })), open = x => !x.say && !have.has(x.id)
-  const keep = new Set(all.filter(x => !open(x)).slice(-30))
-  return all.filter(x => open(x) || keep.has(x))
+  const now = new Map(said), all = todo.filter(x => !have.has(x.id)).map(({ id, t, say }) => ({ id, t, say: now.get(id) ?? (again ? undefined : say) })), keep = new Set(all.filter(x => x.say).slice(-30))
+  return all.filter(x => !x.say || keep.has(x))
 }
 // 输入框只收数字和空格，最多 100 个字符。别的字符换成空格而不是删掉：删掉的话 HN1_116… 会变成 1116…，一行一个贴进来会粘成一串
 // 这只挡得住从输入框进来的。拿着群链接的人能直接改 data.json，所以读 todo 的地方（这里的 show、hex.js 的 pending）都要再过一遍 isId，显示一律用纯文本
@@ -49,13 +48,16 @@ export const byId = (form, input, out) => {
   const tell = (text, look = '') => { out.hidden = false; out.className = 'tip ' + look; out.textContent = text }
   const fate = (x, have) => have.has(x.id) ? '已经在榜上了' : x.say || '已经记下了，等下次有人更新'
   let latest = { rows: [] }, busy = false
+  // 自己贴过的，记三天，最多 20 局
+  const asked = () => JSON.parse(localStorage.hexAsked ?? '[]').filter(x => isId(x.id) && Date.now() - x.t < 3 * 864e5)
+  const remember = ids => { localStorage.hexAsked = JSON.stringify([...asked().filter(x => !ids.includes(x.id)), ...ids.map(id => ({ id, t: Date.now() }))].slice(-20)) }
   const show = board => {
     latest = board
-    // 刚贴完就刷新，读到的还是一分钟前的旧数据，看着像没记上。自己十分钟内贴的先补进来
-    const have = new Set((board.rows ?? []).map(r => r.id)), mine = JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5)
-    const all = [...(board.todo ?? []).filter(x => isId(x.id)), ...mine.filter(x => !board.todo?.some(y => y.id === x.id))], wait = all.filter(x => !x.say && !have.has(x.id)).length
+    // 只列这个浏览器贴过的，别人贴的不关他的事（群主 2026-12-24 要求）。todo 里没有、榜上也没有，就是还等着：刚贴完读到的可能是一分钟前的旧数据
+    const have = new Set((board.rows ?? []).map(r => r.id)), told = new Map((board.todo ?? []).map(x => [x.id, x]))
+    const all = asked().map(x => told.get(x.id) ?? x), wait = all.filter(x => !x.say && !have.has(x.id)).length
     box.hidden = !all.length
-    box.replaceChildren(el('summary', { textContent: [wait && `${wait} 局等着查`, all.length > wait && `${all.length - wait} 局有结果`].filter(Boolean).join('，') }),
+    box.replaceChildren(el('summary', { textContent: '你贴的：' + [wait && `${wait} 局等着查`, all.length > wait && `${all.length - wait} 局有结果`].filter(Boolean).join('，') }),
       el('ul', {}, ...all.reverse().map(x => el('li', {}, have.has(x.id) ? el('a', { href: './#g/' + x.id, textContent: x.id }) : x.id, '：' + fate(x, have)))))
   }
   input.maxLength = 100; input.inputMode = 'numeric'
@@ -69,12 +71,12 @@ export const byId = (form, input, out) => {
       const have = new Set((board.rows ?? []).map(r => r.id)), was = new Map((board.todo ?? []).map(x => [x.id, x]))
       // 「查不到」的可以再贴一次重查：可能是当时 WeGame 还没出数据
       const add = all.filter(id => !have.has(id) && (!was.has(id) || was.get(id).say?.startsWith('查不到')))
-      return { add, wait: all.some(id => !have.has(id) && !was.get(id)?.say), rest: all.filter(id => !add.includes(id)).map(id => `${id}：${fate(was.get(id) ?? { id }, have)}。`) }
+      return { add, miss: all.filter(id => !have.has(id)), wait: all.some(id => !have.has(id) && !was.get(id)?.say), rest: all.filter(id => !add.includes(id)).map(id => `${id}：${fate(was.get(id) ?? { id }, have)}。`) }
     }
     let known = split(latest)
     // 网页开着没关的话，「还等着」可能已经过时。重读一次静态的 data.json，没变的话服务器只回一句「没变」，不占 GitHub 接口的次数
     if (!known.add.length && known.wait) { try { show(await (await fetch(`/${REPO.split('/')[1]}-data/data.json`, { cache: 'no-cache' })).json()) } catch {} known = split(latest) }
-    if (!known.add.length) { input.value = ''; return tell(known.rest.join('\n'), 'good') }
+    if (!known.add.length) { remember(known.miss); show(latest); input.value = ''; return tell(known.rest.join('\n'), 'good') }
     if (busy) return
     if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
     tell('正在记下…'); busy = true                          // 连点两下只记一次
@@ -85,12 +87,11 @@ export const byId = (form, input, out) => {
       const next = { ...old, todo: [...(old.todo ?? []).filter(x => !add.some(y => y.id === x.id)), ...add] }
       if (add.length) {
         await write(next, `${localStorage.hexMe ?? '未署名'}：${changes(old, next)}`, at)
-        localStorage.hexAsked = JSON.stringify([...JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5), ...add])
       }
       tell('', 'good')
       if (add.length) out.append(`${add.length > 1 ? `这 ${add.length} 局` : '本次对局'}已被记录，下一次任意人`, el('a', { href: 'install.html', target: '_blank', rel: 'noopener', textContent: '使用 WeGame 更新' }), '数据时同步更新至网页。', rest.length ? '\n' : '')
       out.append(rest.join('\n'))
-      input.value = ''; return show(next)
+      remember(now.miss); input.value = ''; return show(next)
     } catch (code) {
       if (code === 409 && i < 4) continue                 // 刚好有别人也在写，重读一遍再写
       if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell('群链接失效了，找管理员要一条新的。', 'bad') }

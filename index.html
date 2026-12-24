@@ -107,6 +107,7 @@
   .head h2 { display: block; font-size: 28px; overflow-wrap: anywhere } .head h2::before, .head h2::after { content: none } .head p { color: #d5ccb6; font-size: 15px } #shut { position: sticky; top: 0; float: right; z-index: 3; width: 48px; height: 48px; margin-bottom: -48px; font-size: 26px; text-align: center; background: #010a13cc; color: var(--gold) }
   .body { padding: 20px 24px 36px } .body h3 { margin: 26px 0 8px } .medals { display: flex; flex-wrap: wrap; gap: 8px } .medals span { padding: 5px 12px; border: 1px solid var(--gold); background: linear-gradient(#3a2f1a, #1a1508); font: 700 15px/1.4 var(--title) } .medals .b { border-color: #d8434e; background: linear-gradient(#4a1f2a, #1b0c12) }
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 20px } .stats div { padding-block: 9px; border-bottom: 1px solid #1c2a35; font-size: 14px; color: var(--dim) } .stats .num { display: block; font-size: 21px; line-height: 1.2; color: var(--ink) } .stats em { font-style: normal; color: var(--gold) }
+  .days { display: flex; flex-wrap: wrap; gap: 8px; max-height: 270px; margin-top: 10px; overflow: auto } .days button { flex: 0 0 116px; padding: 8px 10px; border: 1px solid var(--bronze); font-size: 14px; text-align: center; color: var(--dim) } .days b { display: block; font-size: 20px; line-height: 1.3; color: var(--ink) } .days small { font-size: 13px } .days button:disabled { opacity: .45; cursor: default } .days button:not(:disabled):hover, .days [aria-pressed=true] { border-color: var(--gold); background: #2c230c }
   .champs { display: flex; flex-wrap: wrap; gap: 10px 22px } .champs > * { display: flex; gap: 10px; align-items: center; font-size: 14px; text-align: left } .champs small { display: block; font-size: 13px; color: var(--dim) }
   details { border-left: 4px solid var(--lose); background: linear-gradient(90deg, #e0485a26, #0a141e 55%); margin-bottom: 6px } details.w { border-color: var(--win); background: linear-gradient(90deg, #28a0dc2e, #0a141e 55%) } summary { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto 34px; gap: 12px; align-items: center; padding: 8px 12px; font-size: 15px; cursor: pointer } summary small { display: block; font-size: 13px; color: var(--dim) } .w summary b { color: #63c4f1 } summary b { color: #ff8291 } .plus { text-align: right; font-size: 20px; color: var(--gold) }
   /* ---- 单局战报 ---- */
@@ -578,23 +579,35 @@ function match(g) {
 // ---- 个人资料 ----
 function profile(w) {
   const s = state.of.get(w), mine = state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x), won = mine.filter(b => b.x.no === 1)
-  let shown = 10
+  let shown = 10, only = ''
   const log = el('div'), places = el('div'), ranks = mine.filter(b => !b.low).sort((a, b) => a.x.no - b.x.no)
   const rankings = all => places.replaceChildren(el('div', { className: 'stats' }, ...ranks.slice(0, all ? undefined : 12).map(b => el('div', { title: b.desc }, b.title, el('span', { className: 'num', textContent: b.x.text }), el('em', { textContent: `第 ${b.x.no}` }), ` / ${b.list.length}`))),
     ...(ranks.length > 12 ? [el('button', { type: 'button', className: 'plain', textContent: all ? '只看最好的 12 个' : `看全部 ${ranks.length} 个榜`, onclick: () => rankings(!all) })] : []))
   rankings(false)
-  const fill = () => log.replaceChildren(...s.log.slice(0, shown).map(p => el('details', { className: p.g.win ? 'w' : '' }, el('summary', {}, face(p.hero, p.w),
+  // 每天几局，给他对照自己的 WeGame 找漏录的。零点换天、按开打时间算，和 WeGame 一样；每日战报是早上六点换天，两边数字对不上是正常的
+  const date = t => fmt(t, DAY), week = t => fmt(t, { weekday: 'short' }), per = new Map(), days = el('div', { className: 'days' }), title = el('h3')
+  for (let t = Math.max(Date.now(), board.updated); date(t) !== date(board.from - 864e5) && t > board.from - 864e5; t -= 864e5) per.set(date(t), { t, n: 0, win: 0 })
+  for (const p of s.log) { const d = per.get(date(p.g.t)); if (d) { d.n++; d.win += p.g.win } }
+  const pickDay = d => { only = only === d ? '' : d; fill(); if (only) title.scrollIntoView({ block: 'start' }) }
+  const fill = () => {
+    const list = only ? s.log.filter(p => date(p.g.t) === only) : s.log
+    title.textContent = only ? `${only}，${list.length} 局有效对局` : `${s.n} 局有效对局`
+    days.replaceChildren(...[...per].map(([d, x]) => el('button', { type: 'button', disabled: !x.n, ariaPressed: String(only === d), onclick: () => pickDay(d) }, `${d} ${week(x.t)}`, el('b', { textContent: `${x.n} 局` }), el('small', { textContent: x.n ? `赢 ${x.win} 局` : ' ' }))))
+    fillLog(list)
+  }
+  const fillLog = list => log.replaceChildren(...(only ? [el('button', { type: 'button', className: 'plain', textContent: '看全部日期', onclick: () => pickDay(only) })] : []), ...list.slice(0, only ? undefined : shown).map(p => el('details', { className: p.g.win ? 'w' : '' }, el('summary', {}, face(p.hero, p.w),
     el('span', {}, el('b', { textContent: p.g.win ? '胜利' : '失败' }), el('small', { textContent: `${fmt(p.g.t, DAY)} ${fmt(p.g.t, CLOCK)}` })), el('span', { className: 'h' }, heroName(p.hero), el('small', { textContent: p.g.sec ? `${Math.round(p.g.sec / 60)} 分钟` : '' })),
     el('span', {}, p.k != null ? `${p.k} / ${p.d} / ${p.a}` : `伤害 ${num(p.dmg)}`, el('small', { textContent: p.k != null ? `伤害 ${num(p.dmg)}` : `承伤 ${num(p.taken)}` })), el('span', { className: 'num plus', textContent: p.pts ? '+' + p.pts : '' })), five(p.five, p), el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n))), see(p.g) ? el('button', { type: 'button', className: 'plain', textContent: '看这一局的战报', onclick: see(p.g) }) : null))),
-    ...(s.n > shown ? [el('button', { type: 'button', className: 'plain', textContent: `再看 20 局，还有 ${s.n - shown} 局`, onclick: () => { shown += 20; fill() } })] : []))
+    ...(!only && s.n > shown ? [el('button', { type: 'button', className: 'plain', textContent: `再看 20 局，还有 ${s.n - shown} 局`, onclick: () => { shown += 20; fill() } })] : []))
   fill()
   $('card').replaceChildren(shut(),
     el('div', { className: 'head' }, picture(s.hero, 'sourceImg'), (() => { const f = face(s.hero, w); f.style.setProperty('--s', '84px'); f.style.borderColor = s.tier[1]; return f })(), el('div', {}, el('h2', { id: 'title', textContent: short(w) }), el('p', { textContent: `${s.tier[0]}，第 ${s.no} 名，${s.n} 局 ${s.pts} 分，${worth(s)}` }))),
     el('div', { className: 'body' }, won.length ? el('div', { className: 'medals' }, ...won.map(b => el('span', { className: b.id === 'bad' ? 'b' : '', title: b.desc, textContent: b.title }))) : null,
       el('h3', { textContent: `近 ${Math.min(40, s.n)} 局得分` }), last5(s, 40),
+      el('h3', { textContent: '每日场次' }), el('p', { className: 'key', textContent: '对照自己的 WeGame 看有没有漏录：零点换天，只算五个人都在名单里、没重开的海克斯局。点一天看那天的每一局。少了就回主页贴对局 ID。' }), days,
       s.heroes.length ? el('h3', { textContent: '常用英雄' }) : null, el('div', { className: 'champs' }, ...s.heroes.slice(0, 5).map(h => el('div', {}, face(h.hero, w), el('span', {}, heroName(h.hero), el('small', { textContent: `${h.n} 局赢 ${h.win} 局` }))))),
       el('h3', { textContent: '各榜名次' }), places,
-      el('h3', { textContent: `${s.n} 局有效对局` }), log))
+      title, log))
   if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0
 }
 $('card').onclick = e => { if (e.target === $('card')) $('card').close() }        // 点外面关掉
