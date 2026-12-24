@@ -78,9 +78,23 @@ export async function HEX() {
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
   let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
+  // 踩过的坑（2026-12-25）：战绩页没登录时只说「您未选定大区」，页面上根本没有登录按钮，按教程走到这里的人都卡住。
+  // 登录按钮只在首页有，用的是 WeGame 公开的登录组件。这里在战绩页上弹同一个组件，扫码、输密码都在腾讯自己的框里，我们碰不到。
+  // 第一次先试着恢复：账号多半没真退出，只是登录信息过期，首页一打开就是这么自动恢复的。恢复不了再弹框，只弹一次。
+  // 点 × 它只是藏起来，不发 destroy，只发 show: { visible: false }；不接这个，我们的页面就再也不回来了
+  // 返回 1 恢复了，2 本人登录好了，3 没成
+  const signIn = async tried => {
+    try {
+      if (!window.WeGameLogin) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'https://wegame.gtimg.com/g.55555-r.c4663/lib/login-sdk/wegame-login.desktop.js', onload: ok, onerror: no })))
+      const sdk = window.WeGameLogin
+      if (!tried && sdk.isLogin() && await sdk.checkLogin().then(() => true, () => false)) return 1
+      host.style.display = 'none'                         // 我们的页面盖在最上面，不让开就看不到登录框
+      return await new Promise(done => { const box = sdk.createWeGameLogin({ lang: 'zh-CN' }); box.on('success', () => done(2)); box.on('show', e => { if (!e.visible) { box.destroy(); done(3) } }) })
+    } catch { return 3 } finally { host.style.display = '' }
+  }
   let cut = false                   // 正在从头查的时候有人贴了对局 ID：停下，先查他要的
   const api = async (fn, body) => {
-    for (let i = 1; ; i++) {
+    for (let i = 1, asked = 0; ; i++) {
       if (cut) throw Error('')
       await sleep(700)              // 别调快：实测 450 毫秒一次、一小时内反复全量更新，WeGame 就要求人机验证（8000022）
       let code = '网络错误'; sent++
@@ -92,7 +106,10 @@ export async function HEX() {
         code = +r.result.error_code
         if (code === 0) return r
       } catch {}
-      if ([8000102, 8025004, 8025009, 8000120].includes(code)) { $('login').hidden = false; throw Error('WeGame 没登录或登录过期了。点「去首页登录」，登录好了回到这个标签页，再点「重新查」。') }
+      if ([8000102, 8025004, 8025009, 8000120].includes(code)) {
+        if (asked < 2 && (asked = await signIn(asked)) < 3) { i = 0; continue }          // 登录好了，接着查刚才那一步
+        $('login').hidden = false; throw Error('WeGame 没登录或登录过期了。点「重新查」会再弹一次登录框。\n弹不出来就点「去首页登录」，在首页右上角登录，好了回到这个标签页点「重新查」。')
+      }
       // 8000022 的原话是「请进行人机校验后，刷新重试」：不是查太多，验证完马上能接着查，第一次用的人也会碰上。
       // 踩过的坑（2026-12-24）：这里以前写「嫌查得太多，半小时后再来」并真的锁半小时，几个第一次用的人就此放弃。
       // 验证必须本人在 WeGame 自己的页面上做，不要在这里代做或绕过

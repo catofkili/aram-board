@@ -80,6 +80,11 @@ const st = setTimeout; window.setTimeout = (f, ms) => st(f, ms / 100)
 const send = (p, x) => fetch(p, { method: 'POST', body: JSON.stringify(x) })
 onunhandledrejection = e => send('/error', String(e.reason?.stack ?? e.reason))
 onerror = m => send('/error', String(m))
+// 假的 WeGame 登录组件。mode：close 本人关掉，ok 扫码成功，stuck 扫了还是没登录，expired 没真退出、能恢复
+let mode = 'close', boxes = 0, seen; window.WeGameLogin = {
+  isLogin: () => mode === 'expired', checkLogin: async () => { await send('/run', 99) },
+  createWeGameLogin: () => { boxes++; seen = document.getElementById('hex-board').style.display; const on = {}; st(async () => { if (mode === 'ok') await send('/run', 99); mode === 'close' ? on.show({ visible: false }) : on.success() }, 50); return { on: (k, f) => { on[k] = f }, destroy() {} } },
+}
 onload = async () => {
   const a = document.createElement('a'); a.href = await (await fetch('/mark')).text(); document.body.append(a)
   const $ = x => document.getElementById('hex-board').shadowRoot.getElementById(x), out = []
@@ -98,6 +103,12 @@ onload = async () => {
     await $('update').onclick()
     out.push({ login: $('login').hidden, say: $('say').textContent + '\\n' + $('notes').textContent, note: $('note').textContent, rank: [...$('rank').rows].slice(1).map(r => [...r.cells].map(c => c.textContent)), games: $('games').rows.length - 1, boards: document.querySelectorAll('#hex-board').length })
   }
+  const sign = {}
+  for (mode of ['ok', 'stuck', 'expired']) {
+    boxes = 0; seen = null; await send('/run', 3); await $('update').onclick()
+    sign[mode] = { boxes, seen, after: document.getElementById('hex-board').style.display, login: !$('login').hidden, say: $('say').textContent }
+  }
+  mode = 'close'; out.at(-1).sign = sign
   // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
   const rows = () => [...$('rank').rows].slice(1).map(r => r.textContent)
   const before = rows(); let blob; const make = URL.createObjectURL; URL.createObjectURL = b => make.call(URL, blob = b)
@@ -156,6 +167,10 @@ assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '
  assert.match(b.note, /有效 3 局/); assert.equal(b.boards, 1)
 // 第 3 次：登录过期 → 说清楚，已有数据不丢
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
+// 没登录：弹 WeGame 自己的登录框（我们的页面让开），登录好了自己接着查；过期的静默恢复，不弹；登录了还不行也只弹一次
+for (const [k, boxes, seen, login] of [['ok', 1, 'none', false], ['stuck', 1, 'none', true], ['expired', 0, null, false]]) {
+  const x = c.sign[k]; assert.deepEqual([x.boxes, x.seen, x.after, x.login], [boxes, seen, '', login], k); assert.equal(/没登录/.test(x.say), login, k + x.say)
+}
 assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局还没发布/)
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
 assert.match(e.v1, /先过一次人机验证.*不用等/); assert.match(e.v1, /第 1 次请求被拦，正在读战绩列表/); assert.ok(e.shown); assert.match(e.went, /#\/life\/history$/); assert.equal(log.filter(l => l[0] === 4).length, 1, '要验证就停，不硬查'); assert.equal(e.still, false); assert.doesNotMatch(e.v2, /验证|等/); assert.ok(log.filter(l => l[0] === 5).length > 1); assert.ok(e.publish)
