@@ -269,6 +269,9 @@ assert.deepEqual([n(14, 'SearchPlayer'), n(14, 'GetBattleDetail'), n(14, 'GetBat
 seed({ read: now }); run = 16; await wg(`window.setTimeout = st; document.getElementById('hex-board').remove(); localStorage.clear(); document.querySelector('a').click()`); await wait(() => wg(`!!window.hexBusy`), '自动开始查')
 assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再从头查')
 await wg('window.setTimeout = (f, ms) => st(f, ms / 100)')          // 上面这条要按真实速度跑，快进一百倍的话还没贴就查完了
+// 更新页带着编号过来（?hex=…）：点书签只查这几局，而且查完从网址里去掉
+seed({ read: now }); run = 18; await wg(`document.getElementById('hex-board').remove(); localStorage.clear(); history.replaceState(null, '', '?hex=20000001.20000002#/x'); document.querySelector('a').click()`)
+await wait(() => wg(`!window.hexBusy && /20000002/.test(document.getElementById('hex-board')?.shadowRoot.getElementById('say').textContent) && !${S('update')}.hidden`), '按网址里的编号查'); assert.equal(n(18, 'GetBattleList'), 0); assert.equal(n(18, 'GetBattleDetail'), 2); assert.equal(await wg(`location.search + location.hash`), '#/x')
 for (const k in G) if (k.length === 8) delete G[k]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
@@ -278,6 +281,13 @@ const lcu = (gid, t, vals) => { const g = structuredClone(base); Object.assign(g
 const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.find(p => p[0] === (n === '乙' ? id('乙') : id(n)))).map(p => [p[1], p[2]])
 const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + (getComputedStyle(document.querySelector('#send')).display === 'none')`) }
 await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
+// 按对局 ID 更新：已有的直接说有了；没有的带着编号去开 WeGame
+await page(`{ window.went = []; window.open = () => ({ close() { went.push('close') }, set location(u) { went.push(u) } }); 0 }`)
+const ask = async text => { await page(`document.querySelector('#gid').value = ${JSON.stringify(text)}; document.querySelector('#gids').onsubmit({ preventDefault() {} })`); return page(`document.querySelector('#gidsay').textContent`) }
+assert.match(await ask('没有数字'), /没看到对局 ID/); await page(`went = []`)
+const haveId = JSON.parse(repo.text).rows.map(r => r.id).find(i => i.length >= 8)
+assert.match(await ask('HN1_11601917114\n11601917115 11601917114'), /只查这 2 局/); assert.match(await page(`went.at(-1)`), /index\.html\?hex=11601917114\.11601917115$/)
+if (haveId) { assert.match(await ask(haveId), /已经有了/); assert.equal(await page(`went.at(-1)`), 'close') }
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
 assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.match(await page(`document.querySelector('#right').textContent`), /有发布权限/); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)

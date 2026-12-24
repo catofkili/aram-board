@@ -24,13 +24,14 @@
   .done { border-color: #2fd08a } .done > .n { border-color: #2fd08a; color: #2fd08a } #lift { position: fixed; inset: 0 0 auto; z-index: 9; padding: 18px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-size: 24px; font-weight: 700; text-align: center; pointer-events: none }
   details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px } summary { cursor: pointer; font-weight: 700; color: var(--gold) } details li { margin: 8px 0 } details ul, details ol { padding-left: 22px } .more { margin-top: 44px }
   .small { padding: 3px 12px; border: 1px solid var(--bronze); background: #0f2434; color: inherit; font: inherit; font-size: 14px; cursor: pointer } .small:hover { border-color: var(--gold) } #commits li { padding: 6px 0; border-bottom: 1px solid var(--line) }
-  input[type=password], input[readonly] { width: 100%; padding: 10px 12px; border: 1px solid var(--bronze); background: #0a151d; color: inherit; font: 15px/1.4 ui-monospace, Consolas, monospace }
+  #gid { resize: vertical } #gid, input[type=password], input[readonly] { width: 100%; padding: 10px 12px; border: 1px solid var(--bronze); background: #0a151d; color: inherit; font: 15px/1.4 ui-monospace, Consolas, monospace }
   @media (max-width: 560px) { .step { padding: 66px 16px 18px } .step > .n { left: 16px; top: 16px } .btn { width: 100%; text-align: center } }
 </style>
 <main>
 <p class="dim">知顺妹k博士杯</p>
 <h1>用我的 WeGame 更新所有人的数据</h1>
 <p>跟着下面四步走，两分钟左右。用你的登录就能查到名单里所有人的战绩，没跟你打过的也行。只查战绩，不会动你的账号。</p>
+<p>只想补一两局？<a href="#byid">按对局 ID 更新</a>，几秒钟就好。</p>
 <p class="dim" id="when"></p>
 <p class="tip bad" id="phone" hidden>手机上做不了，请用电脑上的 Chrome 或 Edge 打开这个页面。</p>
 <p class="tip" id="right"></p>
@@ -57,7 +58,6 @@
   <h2>在 WeGame 页面上，点一下书签</h2>
   <p>就是刚才拖上去的「海克斯记分」。页面会变成深蓝色，自己开始查。等进度条走完，别关页面。</p>
   <p>要是说「先过一次人机验证」：点「去验证」，在新开的页面里完成验证，回来点「重新查」。第一次用可能会碰上，不用等。</p>
-  <p>只想补漏掉的某一局：把那局的<b>对局 ID</b> 贴到下面的框里，点「查这局」。</p>
   <p class="dim">点了却回到这个引导页，就是第 1 步装错了，重新拖一次。</p>
   <div class="pic" aria-hidden="true"><div class="url"><span>www.wegame.com.cn/helper/lol</span></div><div class="marks">☆ 书签 <b class="tap">海克斯记分</b> ← 点这里</div><div class="view">WeGame 战绩页</div></div>
 </section>
@@ -65,6 +65,13 @@
 <section class="step"><span class="n">4</span>
   <h2>点「发布到网页」</h2>
   <p>看到「已发布」就完成了，一两分钟后群里打开都是新榜。</p>
+</section>
+
+<section class="step" id="byid"><span class="n">ID</span>
+  <h2>只补一两局：按对局 ID 更新</h2>
+  <p>漏了哪局就贴哪局的对局 ID，一次最多 20 个。不用知道是谁打的，查得最快，也最不容易碰上人机验证。书签要先装好（第 1 步）。</p>
+  <form id="gids"><textarea id="gid" rows="2" placeholder="例如 11601846097，多个就换行或用空格隔开" aria-label="对局 ID"></textarea><button class="btn">去 WeGame 查这几局</button></form>
+  <p class="tip" id="gidsay" role="status" hidden></p>
 </section>
 
 <div class="more">
@@ -146,6 +153,22 @@ fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => {
   const h = (Date.now() - b.updated) / 36e5; $('when').textContent = `网页上次更新：${h < 1 ? Math.max(1, Math.round(h * 60)) + ' 分钟前，还很新，可以晚点再来。' : h < 48 ? Math.round(h) + ' 小时前。' : Math.round(h / 24) + ' 天前。'}`
 }).catch(() => {})
 if (['#client', '#log', '#admin'].includes(location.hash)) { const d = $(location.hash.slice(1)); d.open = true; d.scrollIntoView() }
+
+// ---- 按对局 ID 更新 ----
+// 编号放在 WeGame 的网址里带过去（?hex=…），书签看到就只查这几局，不从头查。两个网站不能互相读存储，只有网址递得过去
+$('gids').onsubmit = async e => {
+  e.preventDefault()
+  const tell = (text, look = '') => { $('gidsay').hidden = false; $('gidsay').className = 'tip ' + look; $('gidsay').textContent = text }
+  const all = [...new Set($('gid').value.match(/\d{8,}/g))].slice(0, 20)
+  if (!all.length) return tell('没看到对局 ID。它是一串十来位的数字。', 'bad')
+  // 先开窗口再等别的：等完再开，浏览器会当成弹窗拦掉
+  const w = window.open('about:blank'), had = new Set(await fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => b.rows.map(r => r.id), () => []))
+  const want = all.filter(id => !had.has(id)), old = all.length - want.length
+  if (!want.length) { w?.close(); return tell(old > 1 ? `这 ${old} 局网页上都有了，不用补。` : '这局网页上已经有了，不用补。', 'good') }
+  if (!w) return tell('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次。', 'bad')
+  w.location = `${WG}?hex=${want.join('.')}`
+  tell(`${old ? `有 ${old} 局网页上已经有了，剩下 ${want.length} 局。` : ''}在新开的 WeGame 页面上点一下书签「海克斯记分」，它只查这 ${want.length} 局。算分的话再点「发布到网页」。`)
+}
 
 // ---- 备用方案：选游戏客户端取来的文件 ----
 $('pick').onclick = () => $('raw').click()

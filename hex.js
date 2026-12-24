@@ -372,5 +372,11 @@ export async function HEX() {
   // 自动开始，省得再点一下。半小时内自己查过、或者有任何人发布过，就不自动查：少查是不触发人机验证的唯一正路。
   // 不要去打乱查询顺序、装成真人（2026-12-24 有人提过）：那是躲检测，出了事是大家的账号担着
   const ago = Math.round((Date.now() - Math.max(load('ran', 0), board.updated ?? 0)) / 6e4)
+  // 从更新页「按对局 ID 更新」过来的：只查那几局。查过就从网址里去掉，不然再点书签又是这几局
+  const asked = new URLSearchParams(location.search).get('hex')
+  if (asked) {
+    history.replaceState(history.state, '', location.pathname + location.hash)
+    $('gid').value = asked; return $('one').onsubmit({ preventDefault() {} })
+  }
   if (ago >= 30) await $('update').onclick(); else finish(`${ago < 1 ? '刚刚' : ago + ' 分钟前'}才更新过，不用再查。刚打完新的一局，就点「重新查」。`)
 }
