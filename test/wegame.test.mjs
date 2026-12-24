@@ -65,12 +65,12 @@ const reply = (fn, b) => {
     const mine = Object.values(G).filter(g => g.five.some(n => 'o' + n === b.id)).sort((x, y) => y.t - x.t)
     return ok({ battles: mine.slice(b.offset, b.offset + 10).map(g => ({ game_id: g.gid, game_start_time: String(g.t), game_queue_id: g.queue, was_early_surrender: g.early, team_made_size: g.size })) })
   }
-  const g = G[b.game_id]
+  const g = G[b.game_id]; if (!g) return err(8000004)
   if (g.gid === '6' && run === 1) return err(8000002)
   const side = (names, team, v) => names.map((n, i) => ({ openid: 'o' + n, tagName: encodeURIComponent(id(n)), teamId: team, win: g.leaver ? 'LeaverFail' : 'Win', totalDamageToChampions: v[i][0], totalDamageTaken: v[i][1],
     championId: 100 + i, championsKilled: 10 + i, numDeaths: i, assists: 20 - i, goldEarned: 15000 + i, timeCcingOthers: 30 + i, quadraKills: 0, pentaKills: i === 0 ? 1 : 0, battleHonour: { isMvp: i === 0 ? 1 : 0, isSvp: 0 },
     totalHealthToMate: 0, totalTimeSpentDead: 60 + i, turretsKilled: 1, item0: i === 0 ? 4645 : 0, item1: 3020, item2: 0, item6: 220013, playerAugment1: 1310, playerAugment2: i === 1 ? 1311 : 0 }))
-  return ok({ battle_detail: { game_time_played: 1200, player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
+  return ok({ battle_detail: { game_start_time: String(g.t), game_queue_id: String(g.queue), was_early_surrender: String(g.early), game_time_played: 1200, player_details: [...side(g.five, 200, g.vals), ...side(g.foe, 100, g.vals)] } })
 }
 // 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
 const driver = `
@@ -259,6 +259,16 @@ const again = async r => { run = r; await wg(`${S('update')}.onclick()`); return
 await wg('Math.random = () => .2'); assert.match(await again(11), /^有 1 局新的/, '没抽中'); assert.equal(n(11, 'GetBattleList', 'o甲'), 1)
 await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，从头查'); assert.ok(n(12, 'GetBattleList', 'o甲') > 1); assert.equal(n(12, 'GetBattleDetail'), 1, '从头查也不重读已有的局')
 delete G[10]; delete G[11]; repo.text = keep
+// 贴对局 ID：一局一次请求；不算分的说清楚原因；正在从头查的时候贴，先停下查这几局
+add('20000001', ago(300), [...'甲乙丙丁戊']); add('20000002', ago(310), [...'甲乙丙丁外']); add('20000003', ago(320), [...'甲乙丙丁戊'], { early: 1 }); add('20000004', ago(330), [...'甲乙丙丁戊'], { queue: 450 }); seed({ updated: now })
+const paste = async (r, text) => { run = r; await wg(`${S('gid')}.value = ${JSON.stringify(text)}; ${S('one')}.onsubmit({ preventDefault() {} })`); return wg(`${S('say')}.textContent + '|' + ${S('publish')}.hidden`) }
+await newbie(13); const got = await paste(14, 'HN1_20000001，20000002 20000003\n20000004 20000005')
+assert.match(got, /20000001：.*算分。\n20000002：.*不算分，队里这些人不在名单上：外#9。\n20000003：重开局.*\n20000004：不是海克斯大乱斗.*\n20000005：查不到.*\n有 1 局还没发布.*\|false$/s)
+assert.deepEqual([n(14, 'SearchPlayer'), n(14, 'GetBattleDetail'), n(14, 'GetBattleList')], [1, 5, 0]); assert.match(await paste(15, '随便写的'), /没看到对局 ID/)
+seed({ read: now }); run = 16; await wg(`window.setTimeout = st; document.getElementById('hex-board').remove(); localStorage.clear(); document.querySelector('a').click()`); await wait(() => wg(`!!window.hexBusy`), '自动开始查')
+assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再从头查')
+await wg('window.setTimeout = (f, ms) => st(f, ms / 100)')          // 上面这条要按真实速度跑，快进一百倍的话还没贴就查完了
+for (const k in G) if (k.length === 8) delete G[k]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
 const now2 = JSON.parse(repo.text); now2.list.push({ id: '己#1006', who: '己#1006' }); repo.text = JSON.stringify(now2)

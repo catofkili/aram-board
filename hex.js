@@ -74,8 +74,10 @@ export async function HEX() {
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
   let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
+  let cut = false                   // 正在从头查的时候有人贴了对局 ID：停下，先查他要的
   const api = async (fn, body) => {
     for (let i = 1; ; i++) {
+      if (cut) throw Error('')
       await sleep(700)              // 别调快：实测 450 毫秒一次、一小时内反复全量更新，WeGame 就要求人机验证（8000022）
       let code = '网络错误'; sent++
       try {
@@ -107,8 +109,10 @@ export async function HEX() {
   const extra = p => [...[p.championId, p.championsKilled, p.numDeaths, p.assists, p.goldEarned, p.timeCcingOthers, p.quadraKills, p.pentaKills,
     +p.battleHonour?.isMvp ? 1 : +p.battleHonour?.isSvp ? 2 : 0, p.totalHealthToMate, p.totalTimeSpentDead, p.turretsKilled].map(v => +v || 0),
     slots(p, 'item', 6, 0), slots(p, 'playerAugment', 6, 1)]
-  async function detail(id, u) {
-    const d = (await api('GetBattleDetail', { account_type: 2, area: AREA, id: u, game_id: id })).battle_detail
+  // u 只要是真实的 openid 就行，不必打过这一局（2026-12-24 实测：没打过的人去查，十个人的数据一模一样）
+  const raw = async (id, u) => (await api('GetBattleDetail', { account_type: 2, area: AREA, id: u, game_id: id })).battle_detail
+  const detail = async (id, u) => pack(await raw(id, u))
+  function pack(d) {
     const ps = d?.player_details?.map(p => ({
       u: p.openid, n: decodeURIComponent(p.tagName || p.name), team: +p.teamId, win: p.win === 'Win',
       dmg: +p.totalDamageToChampions, taken: +p.totalDamageTaken, x: extra(p),
@@ -218,6 +222,37 @@ export async function HEX() {
     finally { save('games', games); save('ids', ids); $('notes').textContent = notes.join('\n'); render() }
   }
 
+  // 输入框必须是 textarea：单行的 input 会吃掉换行，一行一个贴进来会粘成一串数字。
+  // 只查贴进来的这几局，一局一次请求。补漏用：不用知道是谁打的，五个人都隐藏了战绩也查得到
+  async function only(want) {
+    const out = [], when = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    sent = 0
+    try {
+      let u = Object.values(ids)[0]?.u
+      for (const p of u ? [] : people()) {               // 第一次用，一个 openid 都没有：搜到一个就够
+        say('正在准备…', 0)
+        const hit = (await api('SearchPlayer', { nickname: p.id })).players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
+        if (hit) { ids[p.id] = { u: u = hit.openid }; break }
+      }
+      for (const [i, id] of want.entries()) {
+        say(`正在查对局 ${id}`, i / want.length)
+        if (known.has(id)) { out.push(`${id}：网页上已经有了。`); continue }
+        const d = await raw(id, u), t = +d?.game_start_time
+        if (!t) { out.push(`${id}：查不到。看看是不是抄漏了数字，或者不是艾欧尼亚的。`); continue }
+        if (!QUEUES.has(+d.game_queue_id)) { out.push(`${id}：不是海克斯大乱斗，不算。`); continue }
+        if (t < day('from', 0) || t >= until()) { out.push(`${id}：${when(t)} 开打，不在比赛时间里，不算。`); continue }
+        if (+d.was_early_surrender) { games[id] = { t, bad: 1, ps: [] }; out.push(`${id}：重开局，不算。`); continue }
+        const got = pack(d)
+        if (!got) { out.push(`${id}：WeGame 给的数据不全，过一会儿再试。`); continue }
+        games[id] = { t, bad: 0, ...got }
+        const listed = roster(p => p.id), out5 = [100, 200].map(team => got.ps.filter(p => p.team === team && !listed.has(p.u))).sort((a, b) => a.length - b.length)[0]
+        out.push(`${id}：${when(t)} 开打，${out5.length ? `不算分，队里这些人不在名单上：${out5.map(p => p.n).join('、')}。` : '查到了，算分。'}`)
+      }
+      finish(out.join('\n'))
+    } catch (e) { finish([...out, e.message].join('\n')) }
+    finally { save('games', games); save('ids', ids); render() }
+  }
+
   // ---- 界面。放在 shadow DOM 里，免得和 WeGame 的样式互相影响 ----
   const host = Object.assign(document.createElement('div'), { id: 'hex-board' })
   const root = host.attachShadow({ mode: 'open' })
@@ -231,6 +266,7 @@ export async function HEX() {
     .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center } .top .bar { justify-content: center }
     button { padding: 6px 16px; border: 1px solid #785a28; background: #0f2434; color: inherit; font: inherit; cursor: pointer } button:hover { border-color: #c8aa6e }
     #publish { padding: 14px 44px; border: 0; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-size: 20px; font-weight: 700 } :focus-visible { outline: 2px solid #0ac8b9; outline-offset: 2px }
+    #one { margin-top: 36px } textarea#gid { width: 300px; max-width: 100%; height: 62px; padding: 5px 12px; resize: vertical; border: 1px solid #785a28; background: #0a151d; color: inherit; font: inherit }
     .dim, summary { color: var(--dim) } summary { cursor: pointer } #notes { white-space: pre-line } textarea { width: 100%; height: 260px; box-sizing: border-box; font: inherit }
     .wrap { overflow-x: auto } table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums }
     th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
@@ -238,7 +274,8 @@ export async function HEX() {
   </style><main>
     <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
-      <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div></div>
+      <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div>
+      <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" placeholder="对局 ID，可以一次贴几个" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
         <button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
@@ -283,6 +320,14 @@ export async function HEX() {
   $('update').onclick = async () => {
     window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
     await update(); window.hexBusy = null
+  }
+  $('one').onsubmit = async e => {
+    e.preventDefault()
+    const want = [...new Set($('gid').value.match(/\d{8,}/g))].slice(0, 20)             // 前面带 HN1_ 之类的也认
+    if (!want.length) return say('没看到对局 ID。它是一串十来位的数字。')
+    if (window.hexBusy) { cut = true; while (window.hexBusy) await sleep(100); cut = false }
+    window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
+    await only(want); $('gid').value = ''; window.hexBusy = null
   }
   $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
   $('backup').onclick = () => {
