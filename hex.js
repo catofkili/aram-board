@@ -73,7 +73,8 @@ export async function HEX() {
   let board, known, edited = false, read
   // 别人在网页上贴了对局 ID 等着补的（board.todo）。owed：该给个交代的编号。solved：查清了不算分的 → 公开的原因，发布时带过去
   const owed = new Set(), solved = new Map()
-  const pending = () => { const got = new Set(mine().map(r => r.id)); return (board.todo ?? []).filter(x => /^\d{8,12}$/.test(x.id) && !x.say && !known.has(x.id) && !got.has(x.id) && !solved.has(x.id)).map(x => x.id).slice(0, 20) }
+  // 回放文件和游戏客户端来的局缺几项（null），也在这里顺手补全，每局一次请求
+  const pending = () => { const got = new Set(mine().map(r => r.id)); return [...(board.todo ?? []), ...board.rows.filter(r => r.five.some(p => p.includes(null)))].filter(x => /^\d{8,12}$/.test(x.id) && !x.say && !known.has(x.id) && !got.has(x.id) && !solved.has(x.id)).map(x => x.id).slice(0, 20) }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
   let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
@@ -388,7 +389,8 @@ export async function HEX() {
   render()
   // 自动开始，省得再点一下。半小时内自己查过、或者有任何人发布过，就不自动查：少查是不触发人机验证的唯一正路。
   // 不要去打乱查询顺序、装成真人（2026-12-24 有人提过）：那是躲检测，出了事是大家的账号担着
-  const ago = Math.round((Date.now() - Math.max(load('ran', 0), board.updated ?? 0)) / 6e4)
+  // 要「发布过」而且「查全过」才算更新过：只贴了一局、拖了一个回放的，不能让后面的人以为不用查了
+  const ago = Math.round((Date.now() - Math.max(load('ran', 0), Math.min(board.updated ?? 0, board.read ?? Infinity))) / 6e4)
   if (ago >= 30) return $('update').onclick()
   // 刚更新过，但有人贴了对局 ID 等着：只查那几局
   const want = pending()

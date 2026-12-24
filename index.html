@@ -122,6 +122,7 @@
   footer { margin-top: 64px; padding-block: 26px 40px; border-top: 1px solid var(--bronze); color: var(--dim); font-size: 14px } footer p + p { margin-top: 6px } footer a { color: var(--gold) }
   .cup { margin: 2px 0 6px; font-size: 20px; letter-spacing: .12em; color: #cdbe91 }
   #gids { max-width: 400px; margin-top: 20px } #gids label { font-size: 15px; color: #d5ccb6 } #gids span { display: flex; margin-top: 6px } #gid { flex: 1; min-width: 0; height: 46px; padding: 10px 12px; border: 1px solid var(--gold); border-right: 0; border-radius: 0; background: #010a13d9; color: inherit; font: inherit; resize: none } #gid::placeholder { color: #8d8877 }
+  #drop { max-width: 400px; margin-top: 12px; font-size: 15px; color: #d5ccb6 } #drop button { min-height: 0; padding: 0 2px; border: 0; background: none; color: #e8cf94; text-decoration: underline } #drop.on { outline: 2px dashed var(--gold); outline-offset: 6px } @media (pointer: coarse) { #drop { display: none } }
   #gids button { flex: none; padding: 0 18px; border: 1px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); font-weight: 700 } #gids button:hover { background: linear-gradient(#2c5470, #123045) } .tip { max-width: 400px; margin-top: 10px; padding: 8px 14px; border-left: 3px solid var(--gold); background: #0a1f2ee6; font-size: 15px } .tip { white-space: pre-line } .tip a, .todo a { color: #e8cf94 } .hero .todo { max-width: 400px; margin: 10px 0 0; border: 0; background: none; font-size: 15px; color: #d5ccb6 } .hero .todo summary { display: list-item; padding: 0; cursor: pointer } .todo ul { max-height: 170px; margin: 6px 0 0; padding: 0; overflow: auto; list-style: none } .tip.bad { border-color: #ff6b5e } .tip.good { border-color: #2fd08a }
   .update { display: inline-block; margin-top: 18px; padding: 13px 26px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-weight: 700; font-size: 17px; line-height: 1.4; text-decoration: none } .update:hover { box-shadow: 0 0 22px #c8aa6e8c }
   #pub { padding-block: 18px; background: #2c230c; border-bottom: 1px solid var(--gold) } #pub:empty { display: none } #pub a { color: #7fe9df } #pub form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } #pub form p { flex-basis: 100% } #pub select { padding: 9px 12px; border: 1px solid var(--gold); background: #0a151d; color: inherit; font: inherit } #pub .plain { margin: 0 }
@@ -146,7 +147,8 @@
 <header class="hero band">
   <img id="splash" alt="" hidden>
   <div class="stage"><div><h1 class="gilt">知顺妹<wbr>k博士杯</h1><p class="cup">海克斯大乱斗积分榜</p><p id="meta">正在读取…</p><p><a class="update" href="install.html" target="_blank" rel="noopener">用我的 WeGame 更新所有人的数据</a></p>
-    <form id="gids"><label for="gid">漏了哪局？贴对局 ID，不用登录</label><span><textarea id="gid" rows="1" placeholder="多个 ID 用单个空格隔开"></textarea><button>补上</button></span></form><p id="gidsay" class="tip" role="status" hidden></p></div><div class="tops" id="tops"></div></div>
+    <form id="gids"><label for="gid">漏了哪局？贴对局 ID，不用登录</label><span><textarea id="gid" rows="1" placeholder="多个 ID 用单个空格隔开"></textarea><button>补上</button></span></form><p id="gidsay" class="tip" role="status" hidden></p>
+    <p id="drop">有这局的回放文件？<button type="button">选文件</button>或拖到网页上，马上算分<input type="file" accept=".rofl" multiple hidden></p></div><div class="tops" id="tops"></div></div>
 </header>
 <div class="band" id="pub" role="status"></div>
 <main id="body" hidden>
@@ -668,6 +670,25 @@ async function publish(data) {
 if (location.hash === '#publish' && opener) {
   addEventListener('message', e => { if (e.origin === WG && e.source === opener) publish(e.data) })
   opener.postMessage('hex-ready', WG)
+}
+// ---- 拖回放文件：在浏览器里读出数据直接发布，不用问 WeGame ----
+const drop = $('drop'), picked = drop.querySelector('input'), isFile = e => e.dataTransfer?.types.includes('Files')
+drop.querySelector('button').onclick = () => picked.click()
+picked.onchange = () => { replays([...picked.files]); picked.value = '' }
+addEventListener('dragover', e => { if (isFile(e)) { e.preventDefault(); drop.classList.add('on') } })
+addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('on') })
+addEventListener('drop', e => { if (isFile(e)) { e.preventDefault(); drop.classList.remove('on'); replays([...e.dataTransfer.files]) } })
+async function replays(files) {
+  const out = $('gidsay'), say = (text, look) => { out.hidden = false; out.className = 'tip ' + look; out.textContent = text }
+  say('正在读回放文件…', '')
+  const m = await import('./replay.js'), hero = new Map([...heroes].map(([id, h]) => [h.alias.toLowerCase(), id])), rows = [], lines = []
+  for (const f of files.slice(0, 20)) {
+    let r; try { r = m.convert(await m.read(f), f.name, f.lastModified, board, hero) } catch { r = { id: f.name, why: '读不了，要选客户端下载的 .rofl 文件' } }
+    if (r.row) rows.push(r.row)
+    lines.push(`${r.id}：${r.why ?? '算分'}。`)
+  }
+  say(lines.join('\n'), rows.length ? 'good' : '')
+  if (rows.length) await publish({ rows })
 }
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }

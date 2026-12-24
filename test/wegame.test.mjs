@@ -14,6 +14,7 @@ const PORT = 20000 + Math.floor(Math.random() * 9000), SITE = 'https://someone.g
 const week = new Date(now - 7 * DAY).setHours(0, 0, 0, 0)
 const versions = new Map()         // 提交编号 → 当时的内容
 const repo = { log: [], text: JSON.stringify({ from: week, to: 0, list: [{ id: '甲#1001', who: '甲#1001' }], rows: [], updated: 0 }), sha: 'sha0', puts: [], conflict: false }
+const asked = []                   // 问了 GitHub 几次
 const github = (q, body, r) => {
   const head = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
   const send = (code, x) => r.writeHead(code, head).end(typeof x === 'string' ? x : JSON.stringify(x))
@@ -115,7 +116,8 @@ onload = async () => {
 const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
-    if (q.headers.host === 'api.github.com') return github(q, body, r)
+    if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
+    if (['/board/replay.js', '/board/hex.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
     if (q.url === '/board-data/data.json') await new Promise(r => setTimeout(r, slow))
     if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.text)
@@ -207,6 +209,18 @@ assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主�
 { const was = repo.text, puts = repo.puts.length, log = [...repo.log], x = JSON.parse(was); repo.text = JSON.stringify({ ...x, todo: [{ id: '40000001', t: 1 }, { id: '40000002', t: 1 }] })
   await page(`publish({ rows: [], solved: [['40000001', '重开局，不算']] })`); const y = JSON.parse(repo.text); assert.deepEqual([y.todo.map(t => t.say), y.solved], [['重开局，不算', undefined], undefined]); assert.match(repo.log[0].commit.message, /查清 1 局待补的/)
   assert.match(await page(`document.querySelector('.hero .todo').textContent`), /^1 局等着查，1 局有结果/); repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
+// 拖回放文件：文件末尾的 JSON 里读出十个人，算分的直接发布；不算的说原因，不联网
+{ const was = repo.text, puts = repo.puts.length, log = [...repo.log], L = JSON.parse(was).list.map(p => p.id), R0 = JSON.parse(was).rows
+  const man = (who, team, i, o) => ({ RIOT_ID_GAME_NAME: who.split('#')[0], RIOT_ID_TAG_LINE: who.split('#')[1], TEAM: String(team), WIN: team === 100 ? 'Win' : 'Fail', SKIN: 'MasterYi', TOTAL_DAMAGE_DEALT_TO_CHAMPIONS: String(50000 - i), TOTAL_DAMAGE_TAKEN: String(1000 + i), CHAMPIONS_KILLED: '7', ITEM0: '3508', PLAYER_AUGMENT_1: '2100', GAME_ENDED_IN_EARLY_SURRENDER: '0', ...o })
+  const rofl = (five, o) => 'RIOT\u0002录像{"gameLength"乱码}'.repeat(50) + JSON.stringify({ gameLength: 900400, lastGameChunkId: 1, statsJson: JSON.stringify([...five.map((n, i) => man(n, 100, i, o)), ...[...'ABCDE'].map((n, i) => man(n + '#9', 200, i, o))]) }) + '\u0001\u0002\u0000\u0000'
+  const five = L.slice(0, 5), files = [['HN1-50000001.rofl', rofl(five)], ['HN1-50000002.rofl', rofl([...five.slice(0, 4), '路人#1'])], ['HN1-50000003.rofl', rofl(five, { GAME_ENDED_IN_EARLY_SURRENDER: '1' })], ['HN1-50000004.rofl', rofl(five, { PLAYER_AUGMENT_1: '0' })], ['改过名.rofl', rofl(five)], ['HN1-50000005.rofl', '乱写的']]
+  const put = fs => page(`(async () => { heroes.set(11, { heroId: 11, alias: 'MasterYi' }); const d = new DataTransfer(); for (const [n, t] of ${JSON.stringify(files)}.filter(f => ${JSON.stringify(fs)}.includes(f[0]))) d.items.add(new File([t], n, { lastModified: ${now - 36e5} })); await replays([...d.files]); return document.querySelector('#gidsay').textContent })()`)
+  asked.length = 0; const no = await put(files.slice(1).map(f => f[0]))
+  assert.match(no, /^50000002：不算分，队里这些人不在名单上：路人#1。\n50000003：重开局，不算。\n50000004：不是海克斯大乱斗，不算。\n改过名.rofl：文件名里没有对局 ID.*\n50000005.*|读不了/s); assert.match(no, /HN1-50000005.rofl：读不了/); assert.equal(asked.length, 0)
+  assert.equal(await put(['HN1-50000001.rofl']), '50000001：算分。'); const y = JSON.parse(repo.text), r = y.rows.find(r => r.id === '50000001')
+  assert.equal(y.rows.length, R0.length + 1); assert.deepEqual([r.sec, r.win, r.t, r.five[0].slice(0, 9), r.five[0][13], r.five[0].slice(-2)], [900, true, now - 36e5 - 9e5, [five[0], 50000, 1000, 3, 'D', 11, 7, 0, 0], null, [[3508], [2100]]]); assert.equal(r.five[4][4], 'T')
+  assert.match(await put(['HN1-50000001.rofl']), /已经在榜上了/)
+  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); document.querySelector('#gidsay').hidden = true; delete localStorage.hexSent; refresh()`) }
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
 // 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同
@@ -278,6 +292,11 @@ const day2 = now - 2 * DAY, owe = [{ id: '20000001', t: now }, { id: '20000002',
 seed({ updated: now, todo: owe }); const quick = await newbie(19); assert.match(quick, /20000001：.*算分。\n20000002：.*外#9。\n20000005：查不到.*有 1 局还没发布/s); assert.deepEqual([n(19, 'GetBattleList'), n(19, 'GetBattleDetail')], [0, 4])
 seed({ updated: now, todo: owe.slice(1, 2) }); assert.match(await newbie(20), /有 1 局别人贴的查清了，不算分。.*\|false$/s, '只有不算分的也能发布结论')
 seed({ read: now, todo: owe }); assert.match(await newbie(21), /20000001：.*算分。\n20000002/s); assert.ok(n(21, 'GetBattleList') > 1); assert.equal(n(21, 'GetBattleDetail', '20000004'), 0)
+{ const half = JSON.parse(keep).rows[0]; assert.match(half.id, /^\d+$/) }
+add('20000007', ago(100), [...'甲乙丙丁戊']); { const row = structuredClone(JSON.parse(keep).rows[0]); Object.assign(row, { id: '20000007', t: now - 90 * 6e4 }); row.five = row.five.map((p, i) => [id('甲乙丙丁戊'[i]), 9 - i, i + 1, 0, '', ...p.slice(5, 13), null, ...p.slice(14)]); seed({ updated: now, read: now, rows: [...JSON.parse(keep).rows, row] }) }
+assert.match(await newbie(22), /20000007：.*算分/, '回放来的局，刚更新过也顺手补全'); assert.equal(n(22, 'GetBattleList'), 0); delete G['20000007']
+seed({ updated: now, read: now - 2 * 36e5 }); await newbie(23); assert.ok(n(23, 'GetBattleList') > 1, '有人刚发布过一局，但很久没查全了：照样自动查')
+seed({ read: now, todo: owe }); await newbie(24)
 // 发布时递过去的东西：结论里不能有名单外的人的名字；才贴的「查不到」不下结论，贴了一天以上的才下
 const handed = await wg(`(async () => { const real = window.open; let got; const w = { postMessage: d => { got = d } }; window.open = () => w; ${S('publish')}.onclick(); window.open = real; const e = new Event('message'); Object.defineProperties(e, { origin: { value: 'https://someone.github.io' }, source: { value: w }, data: { value: 'hex-ready' } }); dispatchEvent(e); return JSON.stringify(got) })()`)
 const gave = JSON.parse(handed); assert.deepEqual(gave.solved, [['20000002', '不算分，队里有 1 个人不在名单上'], ['20000006', '查不到，可能抄漏了数字，或者不是艾欧尼亚的']]); assert.ok(!handed.includes('外#9'))
@@ -302,7 +321,9 @@ assert.match(await ask('1160191711411601917115'), /没看到对局 ID/, '两个�
 { const evil = '<img src=x onerror="window.hacked=1">'; const shown = await page(`import('./store.js').then(m => { const f = document.createElement('form'), i = document.createElement('textarea'), o = document.createElement('p'), d = document.createElement('div'); d.append(f, o); document.body.append(d); m.byId(f, i, o)({ rows: [], todo: [{ id: ${JSON.stringify(evil)}, t: 1 }, { id: '11601917114', t: 1, say: ${JSON.stringify(evil)} }] }); const r = [d.querySelectorAll('li').length, d.querySelectorAll('img').length]; d.remove(); return r })`); assert.deepEqual(shown, [1, 0], '有人直接改 data.json 塞网页代码，也只当文字') }
 assert.match(await ask('HN1_11601917114\n11601917115 11601917114 30000009'), /^这 2 局已被记录，下一次任意人使用 WeGame 更新数据时同步更新至网页。\n30000009：已经在榜上了。$/); assert.deepEqual(todo(), ['11601917114', '11601917115']); assert.match(repo.log[0].commit.message, /记下 2 局待补/)
 assert.match(await page(`document.querySelector('#gidsay a').href`), /\/board\/install\.html$/); assert.match(await list(), /^2 局等着查/)
-assert.match(await ask('11601917114'), /等下次有人更新/); assert.equal(repo.puts.length, puts3 + 1, '贴过的不再写')
+assert.match(await ask('11601917114'), /已经记下了，等下次有人更新/); assert.equal(repo.puts.length, puts3 + 1, '贴过的不再写')
+asked.length = 0; assert.match(await ask('11601917114 30000009'), /已经记下了.*\n30000009：已经在榜上了/s); assert.equal(asked.length, 0, '网页上已经读到的，一个请求都不发')
+await page(`{ const f = document.querySelector('#gids'), i = document.querySelector('#gid'); i.value = '11601917120'; const e = { preventDefault() {} }; window.twice = Promise.all([f.onsubmit(e), f.onsubmit(e)]) } 0`); await page('twice'); assert.equal(asked.filter(m => m === 'PUT').length, 1, '连点两下只记一次')
 repo.conflict = 2; assert.match(await ask('11601917116'), /^本次对局已被记录/, '撞车会自己重试'); repo.conflict = true; assert.match(await ask('11601917118'), /别人也在更新/); repo.conflict = false
 { const x = JSON.parse(repo.text); x.todo = [{ id: '11601917114', t: 1, say: '重开局，不算' }, { id: '11601917115', t: 1, say: '查不到，可能抄漏了数字' }]; repo.text = JSON.stringify(x) }
 assert.match(await ask('11601917114 11601917115'), /^本次对局已被记录.*\n11601917114：重开局，不算。/s); assert.deepEqual(todo(), ['11601917114重开局，不算', '11601917115'], '查不到的可以再贴一次')

@@ -47,8 +47,10 @@ const el = (tag, props, ...kids) => { const e = Object.assign(document.createEle
 export const byId = (form, input, out) => {
   const box = el('details', { className: 'todo', hidden: true }); out.after(box)
   const tell = (text, look = '') => { out.hidden = false; out.className = 'tip ' + look; out.textContent = text }
-  const fate = (x, have) => have.has(x.id) ? '已经在榜上了' : x.say || '等下次有人更新'
+  const fate = (x, have) => have.has(x.id) ? '已经在榜上了' : x.say || '已经记下了，等下次有人更新'
+  let latest = { rows: [] }, busy = false
   const show = board => {
+    latest = board
     // 刚贴完就刷新，读到的还是一分钟前的旧数据，看着像没记上。自己十分钟内贴的先补进来
     const have = new Set((board.rows ?? []).map(r => r.id)), mine = JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5)
     const all = [...(board.todo ?? []).filter(x => isId(x.id)), ...mine.filter(x => !board.todo?.some(y => y.id === x.id))], wait = all.filter(x => !x.say && !have.has(x.id)).length
@@ -62,18 +64,29 @@ export const byId = (form, input, out) => {
     e.preventDefault()
     const typed = digits(input.value).split(' ').filter(Boolean), all = [...new Set(typed.filter(isId))]
     if (!all.length) return tell('没看到对局 ID。它是 11 位左右的数字，多个 ID 用单个空格隔开。', 'bad')
-    if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
-    tell('正在记下…')
-    for (let i = 1; ; i++) try {
-      const at = await sha(), old = await read(), have = new Set(old.rows.map(r => r.id)), was = new Map((old.todo ?? []).map(x => [x.id, x]))
+    // 先跟网页上已经读到的比：都有了就直接说，一个请求都不发。真要记的，下面写之前还会拿最新的再比一遍
+    const split = board => {
+      const have = new Set((board.rows ?? []).map(r => r.id)), was = new Map((board.todo ?? []).map(x => [x.id, x]))
       // 「查不到」的可以再贴一次重查：可能是当时 WeGame 还没出数据
-      const add = all.filter(id => !have.has(id) && (!was.has(id) || was.get(id).say?.startsWith('查不到'))).map(id => ({ id, t: Date.now() }))
+      const add = all.filter(id => !have.has(id) && (!was.has(id) || was.get(id).say?.startsWith('查不到')))
+      return { add, wait: all.some(id => !have.has(id) && !was.get(id)?.say), rest: all.filter(id => !add.includes(id)).map(id => `${id}：${fate(was.get(id) ?? { id }, have)}。`) }
+    }
+    let known = split(latest)
+    // 网页开着没关的话，「还等着」可能已经过时。重读一次静态的 data.json，没变的话服务器只回一句「没变」，不占 GitHub 接口的次数
+    if (!known.add.length && known.wait) { try { show(await (await fetch(`/${REPO.split('/')[1]}-data/data.json`, { cache: 'no-cache' })).json()) } catch {} known = split(latest) }
+    if (!known.add.length) { input.value = ''; return tell(known.rest.join('\n'), 'good') }
+    if (busy) return
+    if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
+    tell('正在记下…'); busy = true                          // 连点两下只记一次
+    try { for (let i = 1; ; i++) try {
+      const at = await sha(), old = await read(), now = split(old), rest = now.rest, add = now.add.map(id => ({ id, t: Date.now() }))
+      // 有人乱贴一大堆的话，每个更新的人都要替他白查，容易撞上人机验证
+      if (add.length && (old.todo ?? []).filter(x => !x.say).length + add.length > 60) return tell('等着查的太多了。先让人用 WeGame 更新一次，再来贴。', 'bad')
       const next = { ...old, todo: [...(old.todo ?? []).filter(x => !add.some(y => y.id === x.id)), ...add] }
       if (add.length) {
         await write(next, `${localStorage.hexMe ?? '未署名'}：${changes(old, next)}`, at)
         localStorage.hexAsked = JSON.stringify([...JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5), ...add])
       }
-      const rest = all.filter(id => !add.some(x => x.id === id)).map(id => `${id}：${fate(was.get(id) ?? { id }, have)}。`)
       tell('', 'good')
       if (add.length) out.append(`${add.length > 1 ? `这 ${add.length} 局` : '本次对局'}已被记录，下一次任意人`, el('a', { href: 'install.html', target: '_blank', rel: 'noopener', textContent: '使用 WeGame 更新' }), '数据时同步更新至网页。', rest.length ? '\n' : '')
       out.append(rest.join('\n'))
@@ -82,7 +95,7 @@ export const byId = (form, input, out) => {
       if (code === 409 && i < 4) continue                 // 刚好有别人也在写，重读一遍再写
       if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell('群链接失效了，找管理员要一条新的。', 'bad') }
       return tell(code === 409 ? '没记上：刚好有别人也在更新。再点一次就好。' : '没记上，可能是连不上 GitHub。过一会儿再点一次。', 'bad')
-    }
+    } } finally { busy = false }
   }
   return show
 }
