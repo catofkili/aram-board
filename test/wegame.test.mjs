@@ -297,6 +297,9 @@ seed({ read: now, todo: owe }); assert.match(await newbie(21), /20000001：.*算
 add('20000007', ago(100), [...'甲乙丙丁戊']); { const row = structuredClone(JSON.parse(keep).rows[0]); Object.assign(row, { id: '20000007', t: now - 90 * 6e4 }); row.five = row.five.map((p, i) => [id('甲乙丙丁戊'[i]), 9 - i, i + 1, 0, '', ...p.slice(5, 13), null, ...p.slice(14)]); seed({ updated: now, read: now, rows: [...JSON.parse(keep).rows, row] }) }
 assert.match(await newbie(22), /20000007：.*算分/, '回放来的局，刚更新过也顺手补全'); assert.equal(n(22, 'GetBattleList'), 0); delete G['20000007']
 seed({ updated: now, read: now - 2 * 36e5 }); await newbie(23); assert.ok(n(23, 'GetBattleList') > 1, '有人刚发布过一局，但很久没查全了：照样自动查')
+// 直接改 data.json 加的新人（带 t）：他从头查，别人照旧只看最近的；查全过一次以后就和别人一样
+{ const L = t => [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n), ...(n === '甲' && { t }) })); seed({ read: now - 60e3, list: L(now) }); await newbie(25); assert.ok(n(25, 'GetBattleList', 'o甲') > 1); assert.equal(n(25, 'GetBattleList', 'o丁'), 1)
+  seed({ read: now, list: L(now - 60e3) }); await newbie(26); assert.equal(n(26, 'GetBattleList', 'o甲'), 1) }
 seed({ read: now, todo: owe }); await newbie(24)
 // 发布时递过去的东西：结论里不能有名单外的人的名字；才贴的「查不到」不下结论，贴了一天以上的才下
 const handed = await wg(`(async () => { const real = window.open; let got; const w = { postMessage: d => { got = d } }; window.open = () => w; ${S('publish')}.onclick(); window.open = real; const e = new Event('message'); Object.defineProperties(e, { origin: { value: 'https://someone.github.io' }, source: { value: w }, data: { value: 'hex-ready' } }); dispatchEvent(e); return JSON.stringify(got) })()`)

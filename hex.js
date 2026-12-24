@@ -177,7 +177,8 @@ export async function HEX() {
         const me = ids[p.id]
         // 自己上次、或者网页上（别人）已经完整查到的时间之前，不用再看。多看 1 小时（从上次查全的时间往前算，不是从现在往前算），补上当时还没打完或还没出数据的局。
         // 112 局里最长 33 分钟，所以半小时不够；1 小时和半小时花的请求一样多，一页就有 10 局
-        const covered = floor >= board.from && board.list.some(x => x.id === p.id) ? board.read ?? 0 : 0
+        // 名单里带 t（加进来的时间）的是直接改 data.json 加的新人：上次查全时还没有他，要从头查一遍，不然他以前的局全漏
+        const covered = floor >= board.from && board.list.some(x => x.id === p.id && !(x.t > board.read)) ? board.read ?? 0 : 0
         const since = full ? floor : Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 36e5)
         for (let offset = 0; ; offset += 10) {            // 一次最多 10 局，要 20 局会报错
           const r = await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
