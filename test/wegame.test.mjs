@@ -247,7 +247,11 @@ seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲')
 add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 3, '认人两局 + 新的一局')
 await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 3, '刚查过，不自动再查')
 seed({ updated: now - 5 * 6e4 }); assert.match(await newbie(9), /^\d 分钟前才更新过，不用再查。/); assert.equal(log.filter(l => l[0] === 9).length, 0, '别人半小时内更新过，一次都不查')
-delete G[9]; repo.text = keep
+// 平时只看上次更新前半小时之后的局；更早漏掉的，要点「从头到尾查一遍」才补得上
+delete G[9]; const ago = m => m / 1440, S = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
+add('10', ago(20), [...'甲乙丙丁戊']); add('11', ago(40), [...'甲乙丙丁戊']); seed({ read: now }); assert.match(await newbie(10), /^有 1 局新的/, '20 分钟前的算，40 分钟前的不看')
+run = 11; await wg(`${S('full')}.onclick()`); assert.match(await wg(`${S('say')}.textContent`), /^有 2 局新的/); assert.ok(n(11, 'GetBattleList', 'o甲') > 1); assert.equal(n(11, 'GetBattleDetail'), 1, '从头查也不重读已有的局')
+delete G[10]; delete G[11]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
 const now2 = JSON.parse(repo.text); now2.list.push({ id: '己#1006', who: '己#1006' }); repo.text = JSON.stringify(now2)

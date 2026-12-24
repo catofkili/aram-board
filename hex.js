@@ -149,7 +149,8 @@ export async function HEX() {
   const mine = () => toSite(score(all(), roster(p => p.id), day('from', 0), until()))
   const fresh = () => mine().filter(r => !known.has(r.id)).length
 
-  async function update() {
+  // full：不管以前查到哪，从起始时间重新看一遍所有人的列表。已有的局仍然不重读详情
+  async function update(full) {
     const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
     let failed = 0, whole = true; sent = 0
     try {
@@ -164,9 +165,10 @@ export async function HEX() {
           ids[p.id] = { u }; need.delete(p.id)
         }
         const me = ids[p.id]
-        // 自己上次、或者网页上（别人）已经完整查到的时间之前，不用再看。多看 3 小时，补上当时还没打完或还没出数据的局；看多了白费请求，会触发人机验证
+        // 自己上次、或者网页上（别人）已经完整查到的时间之前，不用再看。多看半小时（2026-12-24 群主定的，之前是 3 小时），补上当时还没打完或还没出数据的局。
+        // 已知会漏：更新那一刻已经开打超过半小时的局（112 局里最长 33 分钟，只有一局超过）。由「从头到尾查一遍」补
         const covered = floor >= board.from && board.list.some(x => x.id === p.id) ? board.read ?? 0 : 0
-        const since = Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 3 * 36e5)
+        const since = full ? floor : Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 30 * 6e4)
         for (let offset = 0; ; offset += 10) {            // 一次最多 10 局，要 20 局会报错
           const r = await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
           if (r.hidden) { notes.push(`${p.who} 隐藏了战绩，已从队友的记录里补`); break }
@@ -237,7 +239,8 @@ export async function HEX() {
       <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
-        <button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
+        <button id="full">从头到尾查一遍</button><button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
+      <p class="dim">平时只查上次更新前半小时之后的局。觉得漏了局，就点「从头到尾查一遍」，查完照样要发布。请求至少多一倍，局数越多越慢，更容易碰上人机验证，隔几天一次就够。</p>
       <p id="notes" class="dim"></p>
       <h2>白名单（<span id="count"></span> 人）</h2>
       <p class="dim">一行一个：游戏名#编号。想显示别的称呼就写 游戏名#编号=称呼；小号写同一个称呼，分数会合并。改完点「重新查」，再发布。</p><textarea id="list"></textarea>
@@ -276,10 +279,12 @@ export async function HEX() {
   }
 
   $('from').onchange = $('to').onchange = $('list').onchange = () => { if (!$('from').value) return; edited = true; $('publish').hidden = false; render() }
-  $('update').onclick = async () => {
+  const go = async full => {
+    if (window.hexBusy) return                            // 正在查，别叠一份
     window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
-    await update(); window.hexBusy = null
+    await update(full); window.hexBusy = null
   }
+  $('update').onclick = () => go(false); $('full').onclick = () => go(true)
   $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
   $('backup').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ list: $('list').value, ids, games })]))
