@@ -311,7 +311,7 @@ function oddPanels() {
 const softies = s => s.log.filter(p => { const r = heroes.get(p.hero)?.roles; return r && !r.includes('tank') && !r.includes('fighter') })
 const FUN = [
   ['grind', '上分全靠肝', () => `平均和比例类的榜，打满 ${state.need} 局才能上。点名字看个人资料。`, [
-    ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分，胜率 ${pct(s.rate)}`], ['又当爹又当马桶', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`],
+    ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分，胜率 ${pct(s.rate)}`], ['你又双收了？', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`],
     ['肝帝', '有效局打得最多，建议体检', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return `${h ? `一共 ${dec(h)} 小时，` : ''}拿了 ${s.pts} 分` }], ['阎王预约名单', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}，深夜场均 ${two(s.log.filter(night).reduce((n, p) => n + p.pts, 0) / count(night)(s))} 分`],
     ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games], ['吉祥物', '胜率最高，分不分的另说', winRate, pct, s => `${wins(s)}，场均 ${two(s.avg)} 分`] ]],
   ['hall', '名人堂', () => '各项数据最突出的人，小字是他的场均分和胜率。', [
