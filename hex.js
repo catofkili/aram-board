@@ -357,12 +357,15 @@ export async function HEX() {
   $('publish').onclick = () => {
     const origin = new URL(SITE).origin, w = window.open(SITE + '?' + Date.now() + '#publish')          // 带个时间，免得打开的是浏览器缓存里十分钟前的旧网页
     if (!w) return say('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次「发布到网页」。')
+    let heard = false
     const hand = e => {
       if (e.origin !== origin || e.source !== w) return
+      if (e.data?.hex) heard = !/^正在|^GitHub 半天/.test(e.data.hex)
       if (e.data?.hex) return say(e.data.hex)              // 排行榜网页说的真实结果：正在发布、已发布、没权限……
       if (e.data !== 'hex-ready') return
       w.postMessage({ rows: mine(), ...(solved.size && { solved: [...solved] }), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
       say('正在发布，还没好。看到「已发布」才算完成，先别关新开的那个标签页。')
+      setTimeout(() => { if (!heard) say('等了三分钟还没有结果。先去积分榜网页看「更新于」变了没有：变了就是发布好了，没变就再点一次「发布到网页」。') }, 18e4)
     }
     addEventListener('message', hand)
   }

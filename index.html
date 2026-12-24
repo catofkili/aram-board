@@ -652,9 +652,9 @@ function askName() {
   $('pub').append(form)
 }
 
-async function publish(data) {
+async function publish(data, tries = 0) {
   if (!localStorage.ghToken) return ask(data, '数据已经查好了，但这个浏览器还没有发布权限。')
-  tell('正在发布…')
+  tell(tries ? 'GitHub 半天没回，正在核对刚才发成了没有…' : '正在发布…')
   try {
     // 对局按编号合并，所以换一个数据少的浏览器来发布，也不会把以前的局冲掉。名单和日期只有在书签里改过才会带过来
     const store = await import('./store.js'), sha = await store.sha(), old = await store.read()
@@ -670,13 +670,15 @@ async function publish(data) {
     if (old.todo) next.todo = store.settle(old.todo, solved, new Set(next.rows.map(r => r.id)), !!data.list)
     const what = store.changes(old, next)
     history.replaceState(null, '', location.pathname)
-    if (!what) return tell('网页已经是最新的，不用再发布。')          // 刚有人发过同样的，不留一条空记录
+    if (!what) { board = old; draw(); return tell(tries ? '已发布。刚才 GitHub 没回话，核对过了，数据都在。' : '网页已经是最新的，不用再发布。') }          // 刚有人发过同样的，不留一条空记录
     await store.write(next, `${localStorage.hexMe ?? '未署名'}：${what}`, sha)
     board = next; draw(); localStorage.hexSent = next.updated
     tell(`已发布：${what}。你现在看到的就是新榜，群里要等一两分钟才会更新。`)
     if (!localStorage.hexMe) askName()
   } catch (code) {
     if (code === 401 || code === 403 || code === 404) { delete localStorage.ghToken; return ask(data, '群链接失效了，找管理员要一条新的。') }
+    // 不是数字就是没等到回复。可能已经写进去了，重来一遍会先读最新的：写进去了就没有变化，不会重复发
+    if (typeof code !== 'number' && tries < 2) return publish(data, tries + 1)
     tell(code === 409 ? '刚好有别人也在发布，再点一次就好。' : '发布失败，可能是连不上 GitHub。', data)
   }
 }

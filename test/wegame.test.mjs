@@ -30,7 +30,7 @@ const github = (q, body, r) => {
   if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? versions.get(new URLSearchParams(query).get('ref')) ?? repo.text : { sha: repo.sha })
   const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) { if (repo.conflict > 0 && repo.conflict !== true) repo.conflict--; return send(409, {}) }      // true：一直撞；数字：撞几次
   repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text)
-  const ref = 'commit' + (repo.log.length + 1); versions.set(ref, repo.text); repo.log.unshift({ sha: ref, parents: [{ sha: repo.log[0]?.sha ?? 'commit0' }], commit: { message: b.message, committer: { date: new Date().toISOString() } } }); send(200, {})
+  const ref = 'commit' + (repo.log.length + 1); versions.set(ref, repo.text); repo.log.unshift({ sha: ref, parents: [{ sha: repo.log[0]?.sha ?? 'commit0' }], commit: { message: b.message, committer: { date: new Date().toISOString() } } }); if (repo.mute) { repo.mute = false; return }; send(200, {})
 }
 const html = readFileSync(new URL('../install.html', import.meta.url), 'utf8')
 // 书签的地址：照安装页那样拼出来
@@ -210,6 +210,11 @@ assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主�
   await page(`publish({ rows: [], solved: [['40000001', '重开局，不算']] })`); const y = JSON.parse(repo.text); assert.deepEqual([y.todo.map(t => t.say), y.solved], [['重开局，不算', undefined], undefined]); assert.match(repo.log[0].commit.message, /查清 1 局待补的/)
   assert.equal(await page(`document.querySelector('.hero .todo').hidden`), true, '别人贴的不显示')
   await page(`localStorage.hexAsked = JSON.stringify([{ id: '40000001', t: Date.now() }, { id: '40000002', t: Date.now() }]); draw()`); assert.match(await page(`document.querySelector('.hero .todo').textContent`), /^你贴的：1 局等着查，1 局有结果/); await page(`delete localStorage.hexAsked`); repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
+// 写进去了但回复丢了：不能一直停在「正在发布」，要自己核对，也不能发两遍
+{ const was = repo.text, puts = repo.puts.length, log = [...repo.log], x = JSON.parse(was).rows[0]; repo.mute = true
+  await page(`(async () => { const real = AbortSignal.timeout; AbortSignal.timeout = ms => real.call(AbortSignal, ms / 100); await publish({ rows: [{ ...board.rows[0], id: '50000010', t: board.rows[0].t + 1, five: board.rows[0].five.map((p, i) => [p[0], 777 - i, ...p.slice(2)]) }] }); AbortSignal.timeout = real })()`)
+  assert.match(await pub(), /^已发布。刚才 GitHub 没回话/); assert.equal(repo.puts.length, puts + 1); assert.equal(JSON.parse(repo.text).rows.length, JSON.parse(was).rows.length + 1)
+  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
 // 拖回放文件：文件末尾的 JSON 里读出十个人，算分的直接发布；不算的说原因，不联网
 { const was = repo.text, puts = repo.puts.length, log = [...repo.log], L = JSON.parse(was).list.map(p => p.id), R0 = JSON.parse(was).rows
   const man = (who, team, i, o) => ({ RIOT_ID_GAME_NAME: who.split('#')[0], RIOT_ID_TAG_LINE: who.split('#')[1], TEAM: String(team), WIN: team === 100 ? 'Win' : 'Fail', SKIN: 'MasterYi', TOTAL_DAMAGE_DEALT_TO_CHAMPIONS: String(50000 - i), TOTAL_DAMAGE_TAKEN: String(1000 + i), CHAMPIONS_KILLED: '7', ITEM0: '3508', PLAYER_AUGMENT_1: '2100', GAME_ENDED_IN_EARLY_SURRENDER: '0', ...o })

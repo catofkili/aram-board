@@ -2,7 +2,8 @@
 export const REPO = `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`          // catofkili.github.io/仓库名/
 const call = async (path, accept = 'application/vnd.github+json', method = 'GET', body) => {
   const r = await fetch(`https://api.github.com/repos/${REPO}-data/${path}`, {
-    method, cache: 'no-store', headers: { Accept: accept, ...(localStorage.ghToken && { Authorization: 'Bearer ' + localStorage.ghToken }) }, body: body && JSON.stringify(body),
+    // 踩过的坑（2026-12-24）：没设超时。群主说发布卡住，查了 GitHub 其实已经写进去了，多半是回复丢在半路，网页就一直干等
+    method, cache: 'no-store', signal: AbortSignal.timeout(3e4), headers: { Accept: accept, ...(localStorage.ghToken && { Authorization: 'Bearer ' + localStorage.ghToken }) }, body: body && JSON.stringify(body),
   })
   if (!r.ok) throw r.status
   return r.json()
@@ -93,7 +94,7 @@ export const byId = (form, input, out) => {
       out.append(rest.join('\n'))
       remember(now.miss); input.value = ''; return show(next)
     } catch (code) {
-      if (code === 409 && i < 4) continue                 // 刚好有别人也在写，重读一遍再写
+      if ((code === 409 || typeof code !== 'number') && i < 4) continue      // 刚好有别人也在写，或者没等到回复（可能已经写进去了）：重读一遍再说
       if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell('群链接失效了，找管理员要一条新的。', 'bad') }
       return tell(code === 409 ? '没记上：刚好有别人也在更新。再点一次就好。' : '没记上，可能是连不上 GitHub。过一会儿再点一次。', 'bad')
     } } finally { busy = false }
