@@ -73,10 +73,11 @@ export async function HEX() {
   let board, known, edited = false, read
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
+  let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
   const api = async (fn, body) => {
     for (let i = 1; ; i++) {
       await sleep(700)              // 别调快：实测 450 毫秒一次、一小时内反复全量更新，WeGame 就要求人机验证（8000022）
-      let code = '网络错误'
+      let code = '网络错误'; sent++
       try {
         const r = await (await fetch('/api/v1/wegame.pallas.game.LolBattle/' + fn, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'trpc-caller': 'wegame.pallas.web.LolBattle' },
@@ -89,7 +90,7 @@ export async function HEX() {
       // 8000022 的原话是「请进行人机校验后，刷新重试」：不是查太多，验证完马上能接着查，第一次用的人也会碰上。
       // 踩过的坑（2026-12-24）：这里以前写「嫌查得太多，半小时后再来」并真的锁半小时，几个第一次用的人就此放弃。
       // 验证必须本人在 WeGame 自己的页面上做，不要在这里代做或绕过
-      if (code === 8000022) { $('verify').hidden = false; throw Error('WeGame 要你先过一次人机验证，过了就能接着查，不用等。\n点「去验证」，在新开的页面里完成弹出来的验证，再回到这个标签页点「重新查」。\n没弹出来，就在那个页面右上角搜一下自己的名字。') }
+      if (code === 8000022) { $('verify').hidden = false; throw Error(`WeGame 要你先过一次人机验证，过了就能接着查，不用等。\n点「去验证」，在新开的页面里完成弹出来的验证，再回到这个标签页点「重新查」。\n没弹出来，就在那个页面右上角搜一下自己的名字。\n（第 ${sent} 次请求被拦，正在${{ SearchPlayer: '搜人', GetBattleList: '读战绩列表' }[fn] ?? '读对局详情'}）`) }
       if ([8000009, 8000021].includes(code)) return { hidden: true }
       if (i === 3 || [8000004, 8000023].includes(code)) return { code }
       await sleep(1500 * i)
@@ -127,22 +128,40 @@ export async function HEX() {
     return m
   }
 
+  // 第一次用的人，浏览器里一个 openid 都没有。挨个搜名单要连着搜三十多次，所以只搜一个，
+  // 再读网页上他打过的旧局，一局最多认出另外四个人（2026-12-24 的数据：读 10 到 12 局就认全 30 人）。
+  // need：还没认出来的人。读过一局还对不上的（改了名）就划掉，留给搜索，不然会把他的旧局挨个读一遍。shut：隐藏了战绩，用他的号读不到详情
+  async function meet(need, shut) {
+    for (;;) {
+      const [best] = board.rows.filter(r => known.has(r.id)).map(r => {
+        const five = r.five.map(p => p[0])
+        return { id: r.id, five, by: five.find(n => ids[n] && !shut.has(n)), more: five.filter(n => need.has(n)).length }
+      }).filter(x => x.by && x.more).sort((a, b) => b.more - a.more)
+      if (!best) return
+      const got = await detail(best.id, ids[best.by].u)
+      if (!got) { shut.add(best.by); continue }
+      for (const p of got.ps) if (need.has(p.n)) ids[p.n] = { u: p.u }
+      for (const n of best.five) need.delete(n)
+    }
+  }
+
   const until = () => $('to').value ? day('to', 1) : Infinity
   const mine = () => toSite(score(all(), roster(p => p.id), day('from', 0), until()))
   const fresh = () => mine().filter(r => !known.has(r.id)).length
 
   async function update() {
-    const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = []
-    let failed = 0, whole = true
+    const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
+    let failed = 0, whole = true; sent = 0
     try {
       for (const [i, p] of list.entries()) {
         say(`正在读战绩列表：${p.who.split('#')[0]}`, i / list.length / 2)
+        if (!ids[p.id]) await meet(need, shut)
         if (!ids[p.id]) {
           const r = await api('SearchPlayer', { nickname: p.id })
           const hit = r.players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
           const u = hit?.openid ?? openids().get(p.id)    // 搜索偶尔搜不到真实存在的人，从同局队友的记录里认
           if (!u) { p.lost = true; continue }
-          ids[p.id] = { u }
+          ids[p.id] = { u }; need.delete(p.id)
         }
         const me = ids[p.id]
         // 自己上次、或者网页上（别人）已经完整查到的时间之前，不用再看。多看 3 小时，补上当时还没打完或还没出数据的局；看多了白费请求，会触发人机验证

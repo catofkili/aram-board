@@ -154,7 +154,7 @@ assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
 assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局还没发布/)
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
-assert.match(e.v1, /先过一次人机验证.*不用等/); assert.ok(e.shown); assert.match(e.went, /#\/life\/history$/); assert.equal(log.filter(l => l[0] === 4).length, 1, '要验证就停，不硬查'); assert.equal(e.still, false); assert.doesNotMatch(e.v2, /验证|等/); assert.ok(log.filter(l => l[0] === 5).length > 1); assert.ok(e.publish)
+assert.match(e.v1, /先过一次人机验证.*不用等/); assert.match(e.v1, /第 1 次请求被拦，正在读战绩列表/); assert.ok(e.shown); assert.match(e.went, /#\/life\/history$/); assert.equal(log.filter(l => l[0] === 4).length, 1, '要验证就停，不硬查'); assert.equal(e.still, false); assert.doesNotMatch(e.v2, /验证|等/); assert.ok(log.filter(l => l[0] === 5).length > 1); assert.ok(e.publish)
 
 // ---- 发布到网页：用调试协议操作弹出来的排行榜页 ----
 const wait = async (f, what) => { for (let i = 0; i < 50; i++) { const x = await f(); if (x) return x; await new Promise(r => setTimeout(r, 100)) } throw Error('等不到：' + what) }
@@ -242,10 +242,10 @@ const wg = early, newbie = async n => {
   await wait(() => wg(`!window.hexBusy && document.getElementById('hex-board')?.shadowRoot.getElementById('update').hidden === false`), '自动查完'); return wg(`${at('say')}.textContent + '|' + ${at('publish')}.hidden`)
 }
 hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), updated: 0, read: undefined, list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
-seed({}); assert.match(await newbie(6), /^没有新的对局，网页已经是最新的。\|true$/); assert.equal(n(6, 'GetBattleDetail'), 0); assert.ok(n(6, 'GetBattleList', 'o甲') > 1)
+seed({}); assert.match(await newbie(6), /^没有新的对局，网页已经是最新的。\|true$/); assert.deepEqual([n(6, 'SearchPlayer'), n(6, 'GetBattleDetail')], [1, 2], '只搜一个人，其余从两局旧对局里认出来'); assert.ok(n(6, 'GetBattleList', 'o甲') > 1)
 seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲'), 1, '别人刚查全过，只看第一页')
-add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 1)
-await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 1, '刚查过，不自动再查')
+add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 3, '认人两局 + 新的一局')
+await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 3, '刚查过，不自动再查')
 seed({ updated: now - 5 * 6e4 }); assert.match(await newbie(9), /^\d 分钟前才更新过，不用再查。/); assert.equal(log.filter(l => l[0] === 9).length, 0, '别人半小时内更新过，一次都不查')
 delete G[9]; repo.text = keep
 
