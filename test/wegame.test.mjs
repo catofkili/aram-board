@@ -364,7 +364,7 @@ await page(`localStorage.keyKeep = localStorage.ghToken; delete localStorage.ghT
 const merged = await page(`import('./store.js').then(m => { const q = [{ id: 'a', t: 1 }, { id: 'b', t: 1, say: '不算' }, { id: 'c', t: 1 }], say = x => x.map(y => y.id + (y.say ?? '')).join(), many = [...Array(50)].map((_, i) => ({ id: 'x' + i, t: 1, say: i % 2 ? '' : 'y' })).concat([...Array(40)].map((_, i) => ({ id: 'z' + i, t: 1, say: 'y' }))); return [say(m.settle(q, [['a', '重开']], new Set(['c']))), say(m.settle(q, [], new Set(), true)), m.settle(many, [], new Set()).length] })`)
 assert.deepEqual(merged, ['a重开,b不算', 'a,b,c', 55]); repo.text = before3; repo.puts.length = puts3; repo.log.splice(0, repo.log.length, ...log3)
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
-assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.match(await page(`document.querySelector('#right').textContent`), /有发布权限/); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
+assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.equal(await page(`document.querySelector('#right').hidden`), true, '有权限就不啰嗦'); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)
 assert.match(await pick(JSON.stringify({ names: puuid, games: [lcu(1, same.t, vals)] })), /有 1 局，五个人都在名单里的 1 局，其中网页上还没有的 0 局。\|true$/)
 // 500 是新局；777 是 1 号局换了个编号，伤害承伤都一样，不能算两遍，也不能把更全的 WeGame 数据冲掉
@@ -388,7 +388,7 @@ await page(`{ const a = document.createElement('a'); a.href = document.querySele
 // ---- 管理员生成群链接：只收专用令牌；能改代码仓库的不许发到群里。群友打开链接就有权限 ----
 await page(`delete localStorage.ghToken; location.href = 'install.html?a#admin'`); await wait(() => page(`document.querySelector('#admin')?.open && !!document.querySelector('#make').onsubmit`), '管理员区')
 const make = async k => { await page(`document.querySelector('#token').value = '${k}'; document.querySelector('#make').requestSubmit()`); await wait(async () => !/正在检查|^$/.test(await page(`document.querySelector('#made').textContent`)), '检查令牌'); return page(`document.querySelector('#made').textContent + '|' + document.querySelector('#link').value`) }
-assert.match(await page(`document.querySelector('#right').textContent`), /还没有发布权限/)
+assert.equal(await page(`document.querySelector('#right').hidden`), false, '没权限才提示去点群链接')
 assert.match(await make('ghp_x'), /github_pat_ 开头.*\|$/); assert.match(await make('github_pat_bad'), /写不了 board-data.*\|$/); assert.match(await make('github_pat_all'), /还能改网页代码.*\|$/)
 assert.equal(await make(KEY), '好了，复制下面的链接发到群里。|' + SITE + '#k=test1')
 await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=test1'`); await wait(() => page(`/可以更新积分榜了/.test(document.querySelector('#pub')?.textContent)`), '群链接'); assert.equal(await page(`localStorage.ghToken + location.hash`), KEY)

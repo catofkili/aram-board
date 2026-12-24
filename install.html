@@ -30,50 +30,37 @@
 <main>
 <p class="dim">知顺妹k博士杯</p>
 <h1>用我的 WeGame 更新所有人的数据</h1>
-<p>跟着下面四步走，两分钟左右。用你的登录就能查到名单里所有人的战绩，没跟你打过的也行。只查战绩，不会动你的账号。</p>
-<p>只是漏了一两局？<a href="#byid">贴对局 ID</a> 就行，不用登录，也不用装书签。</p>
 <p class="dim" id="when"></p>
-<p class="tip bad" id="phone" hidden>手机上做不了，请用电脑上的 Chrome 或 Edge 打开这个页面。</p>
-<p class="tip" id="right"></p>
-
-<p class="tip bad" id="wrong" hidden>是从书签点回这里的吗？那说明书签栏里存的是<b>这个网页</b>，不是金色按钮。右键把那个书签删掉，再照第 1 步，把金色按钮拖上去。</p>
+<p class="tip bad" id="phone" hidden>请用电脑上的 Chrome 或 Edge 打开。</p>
+<p class="tip bad" id="right" hidden>先去群里点一下「群链接」，再回来。</p>
+<p class="tip bad" id="wrong" hidden>书签存错了。删掉它，把金色按钮重新拖上去。</p>
 
 <section class="step" id="one"><span class="n">1</span>
-  <h2>把金色按钮拖到书签栏</h2>
-  <p>只有第一次要做。<b>按住</b>这个金色按钮不松手，一直往上拖，拖到网址下面那一条里再松手。看不到那一条，先按 <kbd id="keys">Ctrl + Shift + B</kbd>。</p>
+  <h2>按住金色按钮，拖到书签栏</h2>
   <p><a id="mark" class="btn gold">海克斯记分</a></p>
-  <p>别点星星，也别收藏这个网页：那样存的是网页，点了只会回到这里。</p>
-  <p class="tip" id="hint" role="status">拖好以后，<b>点一下书签栏里的「海克斯记分」</b>，装对了这里会打勾。</p>
+  <p class="dim">没有书签栏？按 <kbd id="keys">Ctrl + Shift + B</kbd></p>
+  <p class="tip" id="hint" role="status">拖好了，点一下书签栏里的它，这里会打勾。</p>
   <div class="pic" aria-hidden="true"><div class="url"><span>catofkili.github.io/aram-board</span></div><div class="marks">☆ 书签 <span class="drop">拖到这一条里</span></div><div class="view"><b class="up">海克斯记分</b></div></div>
 </section>
-<div id="lift" hidden>↑ 继续往上，拖到网址下面那一条里再松手 ↑</div>
+<div id="lift" hidden>↑ 拖到网址下面那一条里再松手 ↑</div>
 
 <section class="step"><span class="n">2</span>
-  <h2>打开 WeGame 战绩页</h2>
-  <p>打开就行，不用在上面点什么。写着「您未选定大区」是还没登录，不要紧，下一步会弹出登录框。</p>
-  <a class="btn" id="go" href="https://www.wegame.com.cn/helper/lol/v2/index.html" target="_blank" rel="noopener">打开 WeGame 战绩页</a>
+  <a class="btn" id="go" style="margin: -4px 0 0" href="https://www.wegame.com.cn/helper/lol/v2/index.html" target="_blank" rel="noopener">打开 WeGame</a>
 </section>
 
 <section class="step"><span class="n">3</span>
-  <h2>在 WeGame 页面上，点一下书签</h2>
-  <p>就是刚才拖上去的「海克斯记分」。<b>没登录会先弹出 WeGame 的登录框</b>，用 QQ 或微信扫码，登录好了自己接着查。</p>
-  <p>页面变成深蓝色就是在查了。等进度条走完，别关页面。</p>
-  <p>要是说「先过一次人机验证」：点「去验证」，在新开的页面里完成验证，回来点「重新查」。第一次用可能会碰上，不用等。</p>
-  <p class="dim">点了却回到这个引导页，就是第 1 步装错了，重新拖一次。</p>
-  <div class="pic" aria-hidden="true"><div class="url"><span>www.wegame.com.cn/helper/lol</span></div><div class="marks">☆ 书签 <b class="tap">海克斯记分</b> ← 点这里</div><div class="view">WeGame 战绩页</div></div>
+  <h2>在 WeGame 页面上，点书签「海克斯记分」</h2>
+  <div class="pic" aria-hidden="true"><div class="url"><span>www.wegame.com.cn/helper/lol</span></div><div class="marks">☆ 书签 <b class="tap">海克斯记分</b> ← 点这里</div><div class="view">WeGame</div></div>
 </section>
 
 <section class="step"><span class="n">4</span>
-  <h2>点「发布到网页」</h2>
-  <p>看到「已发布」就完成了，一两分钟后群里打开都是新榜。</p>
+  <h2>等进度条走完，点「发布到网页」</h2>
 </section>
 
 <section class="step" id="byid"><span class="n">ID</span>
-  <h2>只是漏了一两局：贴对局 ID</h2>
-  <p>漏了哪局就贴哪局的对局 ID，多个 ID 用单个空格隔开，贴完就不用管了。不用登录 WeGame，不用装书签，手机上也行。下次有人更新时会自动查：算分的直接上榜，不算的在这里写明原因。</p>
-  <form id="gids"><textarea id="gid" rows="2" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button class="btn">记下来</button></form>
+  <h2>只漏了一两局？贴对局 ID 就行</h2>
+  <form id="gids" style="margin-top: 10px"><textarea id="gid" rows="2" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button class="btn">记下来</button></form>
   <p class="tip" id="gidsay" role="status" hidden></p>
-  <p class="dim">想马上算分：在游戏客户端的历史战绩里下载那局的回放，把文件（在「文档\League of Legends\Replays」里，别改名）拖到<a href="./">积分榜网页</a>上。</p>
 </section>
 
 <div class="more">
@@ -138,16 +125,15 @@ addEventListener('hex-ok', () => { localStorage.hexOk = 1; done(); $('go').scrol
 $('wrong').hidden = !!document.referrer || !!localStorage.hexOk || !!location.hash || !(localStorage.hexSeen || localStorage.ghToken)
 localStorage.hexSeen = 1
 if (localStorage.hexOk) done()
-$('mark').onclick = e => { e.preventDefault(); hint('不是点它。按住鼠标别松，把它往上拖到书签栏里。', 'bad') }
+$('mark').onclick = e => { e.preventDefault(); hint('不是点它，按住往上拖。', 'bad') }
 $('mark').ondragstart = () => { $('lift').hidden = false }
-$('mark').ondragend = () => { $('lift').hidden = true; hint('松手了。现在点一下书签栏里的「海克斯记分」，装对了这里会打勾。书签栏里没有它，就再拖一次。') }
-addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); hint(`不是收藏这个网页。按住上面的金色按钮，拖到书签栏里。`, 'bad'); $('mark').scrollIntoView({ block: 'center' }) } })
+$('mark').ondragend = () => { $('lift').hidden = true; hint('点一下书签栏里的「海克斯记分」，这里会打勾。没有就再拖一次。') }
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); hint('不是收藏这个网页，是拖上面的金色按钮。', 'bad'); $('mark').scrollIntoView({ block: 'center' }) } })
 $('phone').hidden = !matchMedia('(pointer: coarse)').matches
 
 // 有没有发布权限。群链接在另一个标签页打开后，这里会自己变
 const right = () => {
-  const ok = !!localStorage.ghToken; $('right').className = 'tip ' + (ok ? 'good' : 'bad')
-  $('right').textContent = ok ? '这个浏览器有发布权限，直接开始。' : '这个浏览器还没有发布权限：先去群里点一下「群链接」，用这个浏览器打开，再回来。'
+  const ok = $('right').hidden = !!localStorage.ghToken
   $('share').hidden = !ok; $('link').value = ok ? SITE + '#k=' + localStorage.ghToken.replace('github_pat_', '') : ''
 }
 right(); addEventListener('storage', right)
