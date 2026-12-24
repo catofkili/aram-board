@@ -74,6 +74,7 @@ const reply = (fn, b) => {
 }
 // 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
 const driver = `
+Math.random = () => .9        // 不抽中「从头查」，要测它的时候再改
 const st = setTimeout; window.setTimeout = (f, ms) => st(f, ms / 100)
 const send = (p, x) => fetch(p, { method: 'POST', body: JSON.stringify(x) })
 onunhandledrejection = e => send('/error', String(e.reason?.stack ?? e.reason))
@@ -247,10 +248,13 @@ seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲')
 add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 3, '认人两局 + 新的一局')
 await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 3, '刚查过，不自动再查')
 seed({ updated: now - 5 * 6e4 }); assert.match(await newbie(9), /^\d 分钟前才更新过，不用再查。/); assert.equal(log.filter(l => l[0] === 9).length, 0, '别人半小时内更新过，一次都不查')
-// 平时只看上次更新前半小时之后的局；更早漏掉的，要点「从头到尾查一遍」才补得上
+// 平时只看上次更新前 1 小时之后的局；五分之一的机会悄悄从头查，补上更早漏掉的。第一次用的人不抽
 delete G[9]; const ago = m => m / 1440, S = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
-add('10', ago(20), [...'甲乙丙丁戊']); add('11', ago(40), [...'甲乙丙丁戊']); seed({ read: now }); assert.match(await newbie(10), /^有 1 局新的/, '20 分钟前的算，40 分钟前的不看')
-run = 11; await wg(`${S('full')}.onclick()`); assert.match(await wg(`${S('say')}.textContent`), /^有 2 局新的/); assert.ok(n(11, 'GetBattleList', 'o甲') > 1); assert.equal(n(11, 'GetBattleDetail'), 1, '从头查也不重读已有的局')
+add('10', ago(150), [...'甲乙丙丁戊']); add('11', ago(200), [...'甲乙丙丁戊']); seed({ read: now - 2 * 36e5 }); await wg('Math.random = () => .1')
+assert.match(await newbie(10), /^有 1 局新的/, '上次更新是 2 小时前：150 分钟前的算，200 分钟前的不看；第一次用不从头查')
+const again = async r => { run = r; await wg(`${S('update')}.onclick()`); return wg(`${S('say')}.textContent`) }
+await wg('Math.random = () => .2'); assert.match(await again(11), /^有 1 局新的/, '没抽中'); assert.equal(n(11, 'GetBattleList', 'o甲'), 1)
+await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，从头查'); assert.ok(n(12, 'GetBattleList', 'o甲') > 1); assert.equal(n(12, 'GetBattleDetail'), 1, '从头查也不重读已有的局')
 delete G[10]; delete G[11]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
