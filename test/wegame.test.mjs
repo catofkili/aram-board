@@ -236,6 +236,11 @@ await page(`{ const keep = [board.rows, localStorage.hexMe]; const [a, b] = [boa
 const seen = await page('window.seen'); assert.deepEqual(seen.move, [3, -1, -1, -1, -1]); assert.equal(seen.mine, 1); assert.match(seen.me, /第 5 名/); assert.equal(seen.days, 2)
 // 得分为主、胜率为次：搭档按两人得分之和排（甲乙三局 5+7+5 分）；同分时胜率高的名次高
 assert.deepEqual(P.天作之合.slice(0, 2), ['小乙 + 甲5.67 分', 'べ戊 + 甲5.00 分']); assert.deepEqual(P.卧龙凤雏.slice(0, 1), ['丁 + 丙0.67 分']); assert.deepEqual(P.斗公预备役.slice(0, 1), ['丁0.00'])
+// 天降克星：造 20 局，甲平时 5 分，跟己一起只有 0 分；丁本来就没分，跟谁都不上榜
+{ const jinx = await page(`(() => { const keep = board, ids = [...'ABCDEF'].map(n => ({ id: n + '#1', who: n + '#1' })), row = (i, pts) => ({ id: 'j' + i, team: 100, t: board.from + i * 6e4, sec: 900, win: true, five: Object.entries(pts).map(([n, p]) => [n + '#1', 100, 100, p, '', 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, [], []]) })
+  board = { ...board, list: ids, rows: [...Array(20)].map((_, i) => i % 2 ? row(i, { A: 5, B: 2, C: 0, D: 0, E: 0 }) : row(i, { A: 0, B: 5, C: 2, D: 0, F: 0 })) }; draw()
+  const b = [...document.querySelectorAll('#duo .board')].find(b => b.querySelector('h3').textContent === '天降克星'), out = [...b.querySelectorAll('.line')].map(l => l.querySelector('.n').textContent + '|' + l.lastChild.textContent); board = keep; draw(); return out })()`)
+  assert.deepEqual(jinx, ['A 遇上 F平时 5.00 分，一起 0.00，10 局|-5.00', 'B 遇上 E平时 5.00 分，一起 2.00，10 局|-3.00', 'C 遇上 E平时 2.00 分，一起 0.00，10 局|-2.00']) }
 assert.deepEqual(await page(`placed([{ v: 2, avg: 2, rate: .2, n: 9 }, { v: 2, avg: 2, rate: .5, n: 1 }, { v: 3, avg: 3, rate: 0, n: 1 }], false, true).map(x => [x.no, x.rate])`), [[1, 0], [2, .5], [3, .2]])
 // 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
 await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)

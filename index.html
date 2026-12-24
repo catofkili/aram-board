@@ -227,7 +227,7 @@ function crunch() {
       plays.push(p)
       const s = people.get(p.w) ?? { w: p.w, log: [], pts: 0 }
       s.log.push(p); s.pts += p.pts; people.set(p.w, s)
-      for (const q of five) if (p.w < q.w) { const k = p.w + '\n' + q.w, x = pairs.get(k) ?? { who: [p.w, q.w], n: 0, win: 0, pts: 0 }; x.n++; x.pts += p.pts + q.pts; x.win += g.win; pairs.set(k, x) }
+      for (const q of five) if (p.w < q.w) { const k = p.w + '\n' + q.w, x = pairs.get(k) ?? { who: [p.w, q.w], n: 0, win: 0, pts: 0, own: [0, 0] }; x.n++; x.pts += p.pts + q.pts; x.own[0] += p.pts; x.own[1] += q.pts; x.win += g.win; pairs.set(k, x) }
     }
   }
   const all = [...people.values()].sort((a, b) => b.pts - a.pts || a.log.length - b.log.length)
@@ -362,7 +362,7 @@ function panel(title, desc, list, limit = 3) {
   // 选过「我是谁」的：榜上标出自己，没进前几名就贴在名单底边（样式里的 sticky）
   const mine = x => !x.label && x.who.includes(state.me)
   const row = (x, i) => el('button', { type: 'button', className: 'line' + (i ? '' : ' one') + (mine(x) ? ' mine' : ''), onclick: x.go ?? open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
-    el('span', { className: 'n' }, x.label ?? x.who.map(short).join(' + '), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
+    el('span', { className: 'n' }, x.label ?? x.who.map(short).join(x.sep ?? ' + '), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
   const rows = el('div', { className: 'rows' }, ...list.map(row)); rows.style.setProperty('--more', limit - 3)
   // 从没在卡片里滚过的人，碰到名单就提示一下；滚过一次以后再也不提示
   rows.onpointerenter = () => {
@@ -504,6 +504,12 @@ function draw() {
   state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
   const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
   const duo = (f, show, sub, low, min, strict) => placed(pairs.filter(x => x.n >= min).map(x => { const y = { ...x, avg: x.pts / x.n, rate: x.win / x.n }; return { ...y, v: f(y) } }), low, strict).slice(0, 20).map(x => ({ ...x, text: show(x.v), sub: sub(x) }))
+  // 卧龙凤雏比的是两人加起来的绝对分数，谁本来就菜，谁就把所有搭档都拉上榜（群主 2026-12-25 指出）。这里比的是同一个人「跟他一起」和「没跟他一起」的差。
+  // 一局的分是固定的（3+2+2），两个高手同队会互相抢，也会掉分，所以上榜不等于对方菜。群主要求不在网页上注明原因
+  const jinx = min => { const base = plays.reduce((n, p) => n + p.pts, 0) / plays.length
+    return placed(pairs.filter(x => x.n >= min).flatMap(x => [0, 1].map(i => { const a = state.of.get(x.who[i]), rest = a.n - x.n; return { who: [a.w, x.who[1 - i]], n: x.n, rest, usual: (a.pts - x.own[i]) / rest, now: x.own[i] / x.n } }))
+      .filter(x => x.rest >= min && x.usual > base && x.usual - x.now >= .3).map(x => ({ ...x, v: x.usual - x.now })))
+      .slice(0, 20).map(x => ({ ...x, sep: ' 遇上 ', text: '-' + two(x.v), sub: `平时 ${two(x.usual)} 分，一起 ${two(x.now)}，${x.n} 局` })) }
   const both = [x => x.avg, x => two(x) + ' 分', x => `一起 ${x.n} 局，胜率 ${pct(x.rate)}`]
   const records = RECORDS.map(([label, k, show, plain]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: see(p.g) ?? open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('small', { textContent: plain }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
   const mates = Math.max(2, need)
@@ -515,7 +521,7 @@ function draw() {
       placed(all.flatMap(softies).map(p => ({ who: [p.w], v: p.taken, n: 0, hero: p.hero, p }))).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: num(x.v), sub: `${heroName(x.hero)}，${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))))
     return kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []
   }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []), section('records', '单局纪录', '一局之内的最高值，点开看那一局的战报。', el('div', { className: 'records' }, ...records)),
-  section('duo', '搭档', `按两个人加起来平均每局拿几分排，同分看胜率。要一起打满 ${mates} 局。`, ...grid([panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1))].filter(Boolean))))
+  section('duo', '搭档', `按两个人加起来平均每局拿几分排，同分看胜率。天降克星只跟自己平时比。要一起打满 ${mates} 局。`, ...grid([panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('天降克星', '本来是高手，跟这个人一起打，场均分就掉这么多', jinx(mates)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1))].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
   mine(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
 }
