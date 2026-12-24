@@ -199,6 +199,9 @@ assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.dee
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
+// 点「看全部」：卡片高度不变，名单在里面滚；收起后恢复
+const roll = await page(`{ const b = [...document.querySelectorAll('.board')].find(b => b.querySelector('.more')), h = () => b.offsetHeight, r = b.querySelector('.rows'), o = [h(), r.children.length]; b.querySelector('.more').click(); o.push(h(), r.children.length, r.scrollHeight > r.clientHeight); b.querySelector('.more').click(); o.push(h(), r.children.length); o }`)
+assert.equal(roll[2], roll[0], '展开不能撑高卡片'); assert.ok(roll[3] > roll[1] && roll[4], '全部名单都在，而且能滚'); assert.deepEqual(roll.slice(5), roll.slice(0, 2))
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
 // 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同

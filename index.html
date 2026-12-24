@@ -74,7 +74,7 @@
   .team { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px } .team > span { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px } .team .face { --s: 32px } .nm { flex: 1; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } .team .num { color: #e8cf94 }
 
   /* ---- 趣味榜 ---- */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px } .grid:has(.open) { align-items: start }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px }
   .board { position: relative; padding: 16px 16px 10px; background: linear-gradient(#0d2233, #071019); border: 1px solid; border-image: linear-gradient(var(--gold), var(--edge) 40%, #1c2a35) 1 }
   .board, .board > div { display: flex; flex-direction: column } .board > div { flex: 1 } .board .more { margin-top: auto }
   .board::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -5px; rotate: 45deg; background: var(--bg); border: 1.5px solid var(--gold) }
@@ -82,6 +82,8 @@
   .line { position: relative; display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 46px; padding-block: 5px; border-top: 1px solid #1c2a35; font-size: 15px } button.line:hover { background: #12304680 }
   .line .n { overflow-wrap: anywhere; line-height: 1.3 } .line small { display: block; font-size: 13px; color: var(--dim) } .line .p { font-size: 15px; color: var(--dim); text-align: center !important } .line .num { font-size: 18px; text-align: right; white-space: nowrap } .line .face { --s: 32px }
   .line.one { margin-top: 10px; min-height: 76px; border: 0; grid-template-columns: auto minmax(0, 1fr) auto } .line.one .p { display: none } .line.one .face { --s: 60px; border: 2px solid var(--gold); box-shadow: 0 0 16px #c8aa6e66 } .line.one .n { font-weight: 700; font-size: 17px } .line.one .num { font-size: 31px } .line.one .long { font-size: 24px }
+  /* 点「看全部」以后：高度锁在点之前那么高，名单在里面滚，自己那行贴着边不滚走 */
+  .rows.roll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bronze) transparent; padding-right: 8px } .roll .mine { position: sticky; top: 0; bottom: 0; z-index: 1; background: linear-gradient(90deg, #c8aa6e3d, #c8aa6e12), #0b1c2a !important }
   /* 第一个榜放大。三列时：余一个就占满一行，余两个就占两列，正好整除就占两列两行；两列时个数是单数才占满一行 */
   .star { isolation: isolate; align-self: stretch; justify-content: flex-end } .star > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; opacity: .32 } .star h3 { font-size: 28px } .star .one .face { --s: 72px } .star .one .num { font-size: 42px } .swipe { display: none }
   @media (min-width: 761px) { .grid { grid-template-columns: 1fr 1fr } .star:nth-last-child(odd) { grid-column: span 2 } .star:nth-last-child(odd) > img { left: auto; width: 66%; opacity: 1; mask: linear-gradient(90deg, transparent, #000 60%) } .star:nth-last-child(odd) > div { width: 54% } }
@@ -346,8 +348,14 @@ function panel(title, desc, list, limit = 3) {
   const mine = x => !x.label && x.who.includes(state.me), at = list.findIndex(mine)
   const row = (x, i) => el('button', { type: 'button', className: 'line' + (i ? '' : ' one') + (mine(x) ? ' mine' : ''), onclick: x.go ?? open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
     el('span', { className: 'n' }, x.label ?? x.who.map(short).join(' + '), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
-  const fill = all => { box.classList.toggle('open', !!all); const n = all ? list.length : limit; inner.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: desc }), ...list.slice(0, n).map(row), ...(at >= n ? [row(list[at], at)] : []),
-    ...(list.length > limit ? [el('button', { type: 'button', className: 'more', textContent: all ? '收起' : `看全部 ${list.length} 个`, onclick: () => fill(!all) })] : [])) }
+  // 展开不能撑高卡片：同一排的会被拉变形，下面的整个往下跳。所以锁住高度，在里面滚。
+  // 也别一上来就做成滚动框：八十个榜，鼠标滚到哪张卡片上，整页就停在哪
+  const rows = el('div', { className: 'rows' }), more = el('button', { type: 'button', className: 'more', onclick: () => fill(!rows.classList.contains('roll')) })
+  const fill = all => {
+    rows.style.height = all ? rows.offsetHeight + 'px' : ''; rows.classList.toggle('roll', all); rows.scrollTop = 0
+    const n = all ? list.length : limit; rows.replaceChildren(...list.slice(0, n).map(row), ...(at >= n ? [row(list[at], at)] : [])); more.textContent = all ? '收起' : `看全部 ${list.length} 个`
+  }
+  inner.append(el('h3', { textContent: title }), el('p', { textContent: desc }), rows, ...(list.length > limit ? [more] : []))
   fill(false)
   return box
 }
