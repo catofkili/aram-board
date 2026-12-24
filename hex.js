@@ -71,6 +71,9 @@ export async function HEX() {
   const ids = load('ids', {})       // 游戏名#编号 → { u 不变的 openid, last/floor 上次拉到哪 }。改名后旧名字仍然认得
   // 名单、起止时间、已有的局都以网页为准，谁来更新都一样。edited：在这里改过名单或时间，发布时才带上
   let board, known, edited = false, read
+  // 别人在网页上贴了对局 ID 等着补的（board.todo）。owed：该给个交代的编号。solved：查清了不算分的 → 公开的原因，发布时带过去
+  const owed = new Set(), solved = new Map()
+  const pending = () => { const got = new Set(mine().map(r => r.id)); return (board.todo ?? []).filter(x => !x.say && !known.has(x.id) && !got.has(x.id) && !solved.has(x.id)).map(x => x.id).slice(0, 20) }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
   let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
@@ -154,7 +157,7 @@ export async function HEX() {
   const fresh = () => mine().filter(r => !known.has(r.id)).length
 
   async function update() {
-    const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
+    const list = people(), floor = day('from', 0), out = [], began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
     let failed = 0, whole = true; sent = 0
     // 平均每五次有一次悄悄从起始时间重看所有人的列表，补上平时漏掉的局（已有的局不重读详情）。界面上不提，也不给按钮：群主要傻瓜式的。
     // 用随机就不用找地方存「大家一共查了几次」。第一次用的人不抽：他本来就要多花十几次请求认人，再加从头查更容易撞上人机验证
@@ -217,40 +220,52 @@ export async function HEX() {
         notes.push(`查不到：${p.id}（${near.length ? `真名是不是 ${near.join(' 或 ')}？复制到白名单里换掉` : '名字或编号不对，或不在艾欧尼亚'}）`)
       }
       if (!failed && whole) save('ran', Date.now())
-      finish(failed || !whole ? `有 ${failed || '几'} 局没读到，等一会儿点「重新查」会补上。` : '')
-    } catch (e) { finish(e.message) }
+      out.push(failed || !whole ? `有 ${failed || '几'} 局没读到，等一会儿点「重新查」会补上。` : '')
+      await look(pending(), out)
+      finish(out.filter(Boolean).join('\n'))
+    } catch (e) { finish([...out, e.message].filter(Boolean).join('\n')) }
     finally { save('games', games); save('ids', ids); $('notes').textContent = notes.join('\n'); render() }
   }
 
   // 输入框必须是 textarea：单行的 input 会吃掉换行，一行一个贴进来会粘成一串数字。
   // 只查贴进来的这几局，一局一次请求。补漏用：不用知道是谁打的，五个人都隐藏了战绩也查得到
   async function only(want) {
-    const out = [], when = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-    sent = 0
-    try {
-      let u = Object.values(ids)[0]?.u
-      for (const p of u ? [] : people()) {               // 第一次用，一个 openid 都没有：搜到一个就够
-        say('正在准备…', 0)
-        const hit = (await api('SearchPlayer', { nickname: p.id })).players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
-        if (hit) { ids[p.id] = { u: u = hit.openid }; break }
-      }
-      for (const [i, id] of want.entries()) {
-        say(`正在查对局 ${id}`, i / want.length)
-        if (known.has(id)) { out.push(`${id}：网页上已经有了。`); continue }
-        const d = await raw(id, u), t = +d?.game_start_time
-        if (!t) { out.push(`${id}：查不到。看看是不是抄漏了数字，或者不是艾欧尼亚的。`); continue }
-        if (!QUEUES.has(+d.game_queue_id)) { out.push(`${id}：不是海克斯大乱斗，不算。`); continue }
-        if (t < day('from', 0) || t >= until()) { out.push(`${id}：${when(t)} 开打，不在比赛时间里，不算。`); continue }
-        if (+d.was_early_surrender) { games[id] = { t, bad: 1, ps: [] }; out.push(`${id}：重开局，不算。`); continue }
-        const got = pack(d)
-        if (!got) { out.push(`${id}：WeGame 给的数据不全，过一会儿再试。`); continue }
-        games[id] = { t, bad: 0, ...got }
-        const listed = roster(p => p.id), out5 = [100, 200].map(team => got.ps.filter(p => p.team === team && !listed.has(p.u))).sort((a, b) => a.length - b.length)[0]
-        out.push(`${id}：${when(t)} 开打，${out5.length ? `不算分，队里这些人不在名单上：${out5.map(p => p.n).join('、')}。` : '查到了，算分。'}`)
-      }
-      finish(out.join('\n'))
-    } catch (e) { finish([...out, e.message].join('\n')) }
+    const out = []; sent = 0
+    try { await look(want, out); finish(out.join('\n')) } catch (e) { finish([...out, e.message].join('\n')) }
     finally { save('games', games); save('ids', ids); render() }
+  }
+  // 逐局写进 out，中途出错前面的结果还在
+  async function look(want, out) {
+    const when = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    if (!want.length) return
+    let u = (Object.values(ids).find(x => x.last) ?? Object.values(ids)[0])?.u          // 先用读得到战绩的人，隐藏了战绩的查不到
+    for (const p of u ? [] : people()) {                 // 第一次用，一个 openid 都没有：搜到一个就够
+      say('正在准备…', 0)
+      const hit = (await api('SearchPlayer', { nickname: p.id })).players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
+      if (hit) { ids[p.id] = { u: u = hit.openid }; break }
+    }
+    const strangers = ps => { const listed = roster(p => p.id); return [100, 200].map(team => ps.filter(p => p.team === team && !listed.has(p.u))).sort((a, b) => a.length - b.length)[0] }
+    for (const [i, id] of want.entries()) {
+      say(`正在查对局 ${id}`, i / want.length)
+      // open：给公开的待补名单看的原因。名单外的人的名字只写在这个页面上，不发出去
+      const no = (text, open = text) => { out.push(`${id}：${text}。`); if (owed.has(id) && open) solved.set(id, open) }
+      if (known.has(id)) { no('网页上已经有了', ''); continue }
+      let g = games[id]                                  // 这次更新刚读过、已经知道不算的，不再查一遍
+      if (!g || !g.bad && !strangers(g.ps).length) {
+        const d = await raw(id, u), t = +d?.game_start_time
+        // 刚打完的局 WeGame 可能还没出数据，贴了不到一天的先不下结论，留给下一个人再查
+        if (!t) { const since = board.todo?.find(x => x.id === id)?.t; no('查不到。看看是不是抄漏了数字，或者不是艾欧尼亚的', since && Date.now() - since > DAY ? '查不到，可能抄漏了数字，或者不是艾欧尼亚的' : ''); continue }
+        if (!QUEUES.has(+d.game_queue_id)) { no('不是海克斯大乱斗，不算'); continue }
+        g = +d.was_early_surrender ? { bad: 1, ps: [] } : pack(d)
+        if (!g) { no('WeGame 给的数据不全，过一会儿再试', ''); continue }
+        g = games[id] = { t, bad: 0, ...g }
+      }
+      const out5 = strangers(g.ps)
+      if (g.t < day('from', 0) || g.t >= until()) no(`${when(g.t)} 开打，不在比赛时间里，不算`, '不在比赛时间里，不算')
+      else if (g.bad) no('重开局，不算')
+      else if (out5.length) no(`${when(g.t)} 开打，不算分，队里这些人不在名单上：${out5.map(p => p.n).join('、')}`, `不算分，队里有 ${out5.length} 个人不在名单上`)
+      else no(`${when(g.t)} 开打，查到了，算分`, '')
+    }
   }
 
   // ---- 界面。放在 shadow DOM 里，免得和 WeGame 的样式互相影响 ----
@@ -295,8 +310,8 @@ export async function HEX() {
   let text = ''
   // 查完了或者出错了：说清楚结果，有没发布过的局就亮出「发布」
   const finish = trouble => {
-    const n = fresh(); $('publish').hidden = !n && !edited; $('update').hidden = false
-    say([trouble, n ? `有 ${n} 局${trouble ? '还没发布' : '新的'}。点「发布到网页」，大家就能看到。` : trouble ? '' : '没有新的对局，网页已经是最新的。'].filter(Boolean).join('\n'))
+    const n = fresh(), m = solved.size; $('publish').hidden = !n && !edited && !m; $('update').hidden = false
+    say([trouble, n ? `有 ${n} 局${trouble ? '还没发布' : '新的'}。点「发布到网页」，大家就能看到。` : m ? `有 ${m} 局别人贴的查清了，不算分。点「发布到网页」，贴的人就能看到原因。` : trouble ? '' : '没有新的对局，网页已经是最新的。'].filter(Boolean).join('\n'))
   }
 
   function render() {
@@ -343,7 +358,7 @@ export async function HEX() {
       if (e.origin !== origin || e.source !== w) return
       if (e.data?.hex) return say(e.data.hex)              // 排行榜网页说的真实结果：正在发布、已发布、没权限……
       if (e.data !== 'hex-ready') return
-      w.postMessage({ rows: mine(), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
+      w.postMessage({ rows: mine(), ...(solved.size && { solved: [...solved] }), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
       say('正在发布，还没好。看到「已发布」才算完成，先别关新开的那个标签页。')
     }
     addEventListener('message', hand)
@@ -365,6 +380,7 @@ export async function HEX() {
   try { board = await (await fetch(DATA, { cache: 'no-cache' })).json() } catch { return say('连不上积分榜网页。换个网络或者开代理，再点一次书签。') }
   // 从游戏客户端来的局少几项（null），不算「已有」，碰上了就用 WeGame 的补全
   known = new Set(board.rows.filter(r => r.five[0].length === WIDTH + 5 && !r.five[0].includes(null)).map(r => r.id))
+  for (const x of board.todo ?? []) if (!x.say) owed.add(x.id)
   const local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString()
   $('from').value = local(board.from).slice(0, 16); $('to').value = board.to ? local(board.to - DAY).slice(0, 10) : ''
   $('list').value = board.list.map(p => p.who === p.id ? p.id : p.id + '=' + p.who).join('\n')
@@ -372,11 +388,9 @@ export async function HEX() {
   // 自动开始，省得再点一下。半小时内自己查过、或者有任何人发布过，就不自动查：少查是不触发人机验证的唯一正路。
   // 不要去打乱查询顺序、装成真人（2026-12-24 有人提过）：那是躲检测，出了事是大家的账号担着
   const ago = Math.round((Date.now() - Math.max(load('ran', 0), board.updated ?? 0)) / 6e4)
-  // 从更新页「按对局 ID 更新」过来的：只查那几局。查过就从网址里去掉，不然再点书签又是这几局
-  const asked = new URLSearchParams(location.search).get('hex')
-  if (asked) {
-    history.replaceState(history.state, '', location.pathname + location.hash)
-    $('gid').value = asked; return $('one').onsubmit({ preventDefault() {} })
-  }
-  if (ago >= 30) await $('update').onclick(); else finish(`${ago < 1 ? '刚刚' : ago + ' 分钟前'}才更新过，不用再查。刚打完新的一局，就点「重新查」。`)
+  if (ago >= 30) return $('update').onclick()
+  // 刚更新过，但有人贴了对局 ID 等着：只查那几局
+  const want = pending()
+  if (want.length) { $('gid').value = want.join(' '); return $('one').onsubmit({ preventDefault() {} }) }
+  finish(`${ago < 1 ? '刚刚' : ago + ' 分钟前'}才更新过，不用再查。刚打完新的一局，就点「重新查」。`)
 }

@@ -27,7 +27,7 @@ const github = (q, body, r) => {
   assert.equal(path, '/repos/someone/board-data/contents/data.json')
   if (q.headers.authorization !== 'Bearer ' + KEY) return send(q.headers.authorization === 'Bearer github_pat_readonly' ? 403 : 401, {})
   if (q.method === 'GET') return send(200, /raw/.test(q.headers.accept) ? versions.get(new URLSearchParams(query).get('ref')) ?? repo.text : { sha: repo.sha })
-  const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) return send(409, {})
+  const b = JSON.parse(body); if (repo.conflict || b.sha !== repo.sha) { if (repo.conflict > 0 && repo.conflict !== true) repo.conflict--; return send(409, {}) }      // true：一直撞；数字：撞几次
   repo.text = Buffer.from(b.content, 'base64').toString(); repo.sha = 'sha' + repo.puts.push(repo.text)
   const ref = 'commit' + (repo.log.length + 1); versions.set(ref, repo.text); repo.log.unshift({ sha: ref, parents: [{ sha: repo.log[0]?.sha ?? 'commit0' }], commit: { message: b.message, committer: { date: new Date().toISOString() } } }); send(200, {})
 }
@@ -204,6 +204,9 @@ assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); as
 const roll = await page(`(async () => { const b = [...document.querySelectorAll('.board')].find(b => b.querySelector('.rows').scrollHeight > b.querySelector('.rows').clientHeight + 4), r = b.querySelector('.rows'), touch = () => { r.onpointerenter(); return b.querySelector('.nudge')?.textContent }, o = [r.clientHeight, b.querySelectorAll('.more').length, touch()]; r.scrollTop = 50; await new Promise(f => setTimeout(f, 200)); o.push(r.scrollTop > 0, !!b.querySelector('.nudge'), touch() ?? null); delete localStorage.hexRolled; return o })()`)
 assert.ok(roll[0] < 400, '高度封顶'); assert.match(roll[2], /^往下滑，看全部 \d+ 个$/); assert.deepEqual([roll[1], ...roll.slice(3)], [0, true, false, null])
 assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主页最上面能贴对局 ID')
+{ const was = repo.text, puts = repo.puts.length, log = [...repo.log], x = JSON.parse(was); repo.text = JSON.stringify({ ...x, todo: [{ id: '40000001', t: 1 }, { id: '40000002', t: 1 }] })
+  await page(`publish({ rows: [], solved: [['40000001', '重开局，不算']] })`); const y = JSON.parse(repo.text); assert.deepEqual([y.todo.map(t => t.say), y.solved], [['重开局，不算', undefined], undefined]); assert.match(repo.log[0].commit.message, /查清 1 局待补的/)
+  assert.match(await page(`document.querySelector('.hero .todo').textContent`), /^1 局等着查，1 局有结果/); repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
 // 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同
@@ -270,9 +273,14 @@ assert.deepEqual([n(14, 'SearchPlayer'), n(14, 'GetBattleDetail'), n(14, 'GetBat
 seed({ read: now }); run = 16; await wg(`window.setTimeout = st; document.getElementById('hex-board').remove(); localStorage.clear(); document.querySelector('a').click()`); await wait(() => wg(`!!window.hexBusy`), '自动开始查')
 assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再从头查')
 await wg('window.setTimeout = (f, ms) => st(f, ms / 100)')          // 上面这条要按真实速度跑，快进一百倍的话还没贴就查完了
-// 更新页带着编号过来（?hex=…）：点书签只查这几局，而且查完从网址里去掉
-seed({ read: now }); run = 18; await wg(`document.getElementById('hex-board').remove(); localStorage.clear(); history.replaceState(null, '', '?hex=20000001.20000002#/x'); document.querySelector('a').click()`)
-await wait(() => wg(`!window.hexBusy && /20000002/.test(document.getElementById('hex-board')?.shadowRoot.getElementById('say').textContent) && !${S('update')}.hidden`), '按网址里的编号查'); assert.equal(n(18, 'GetBattleList'), 0); assert.equal(n(18, 'GetBattleDetail'), 2); assert.equal(await wg(`location.search + location.hash`), '#/x')
+// 别人在网页上贴的（data.json 的 todo）：刚更新过也只查这几局；正常更新时顺手查掉。已有结论的、已经在榜上的不查
+const day2 = now - 2 * DAY, owe = [{ id: '20000001', t: now }, { id: '20000002', t: now }, { id: '20000005', t: now }, { id: '20000006', t: day2 }, { id: '20000004', t: now, say: '不是海克斯大乱斗，不算' }]
+seed({ updated: now, todo: owe }); const quick = await newbie(19); assert.match(quick, /20000001：.*算分。\n20000002：.*外#9。\n20000005：查不到.*有 1 局还没发布/s); assert.deepEqual([n(19, 'GetBattleList'), n(19, 'GetBattleDetail')], [0, 4])
+seed({ updated: now, todo: owe.slice(1, 2) }); assert.match(await newbie(20), /有 1 局别人贴的查清了，不算分。.*\|false$/s, '只有不算分的也能发布结论')
+seed({ read: now, todo: owe }); assert.match(await newbie(21), /20000001：.*算分。\n20000002/s); assert.ok(n(21, 'GetBattleList') > 1); assert.equal(n(21, 'GetBattleDetail', '20000004'), 0)
+// 发布时递过去的东西：结论里不能有名单外的人的名字；才贴的「查不到」不下结论，贴了一天以上的才下
+const handed = await wg(`(async () => { const real = window.open; let got; const w = { postMessage: d => { got = d } }; window.open = () => w; ${S('publish')}.onclick(); window.open = real; const e = new Event('message'); Object.defineProperties(e, { origin: { value: 'https://someone.github.io' }, source: { value: w }, data: { value: 'hex-ready' } }); dispatchEvent(e); return JSON.stringify(got) })()`)
+const gave = JSON.parse(handed); assert.deepEqual(gave.solved, [['20000002', '不算分，队里有 1 个人不在名单上'], ['20000006', '查不到，可能抄漏了数字，或者不是艾欧尼亚的']]); assert.ok(!handed.includes('外#9'))
 for (const k in G) if (k.length === 8) delete G[k]; repo.text = keep
 
 // ---- 备用方案：在更新页选游戏客户端取来的文件 → 发布。和 WeGame 的数据混着用 ----
@@ -283,13 +291,21 @@ const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.fi
 const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + (getComputedStyle(document.querySelector('#send')).display === 'none')`) }
 await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
 await wait(() => page(`!!document.querySelector('#gids').onsubmit`), '贴 ID 的框')
-// 按对局 ID 更新：已有的直接说有了；没有的带着编号去开 WeGame
-await page(`{ window.went = []; window.open = () => ({ close() { went.push('close') }, set location(u) { went.push(u) } }); 0 }`)
+// 贴对局 ID：不用登录，记进 data.json 的 todo。贴过的、有结论的、已经在榜上的直接告诉他
 const ask = async text => { await page(`document.querySelector('#gid').value = ${JSON.stringify(text)}; document.querySelector('#gids').onsubmit({ preventDefault() {} })`); return page(`document.querySelector('#gidsay').textContent`) }
-assert.match(await ask('没有数字'), /没看到对局 ID/); await page(`went = []`)
-const haveId = JSON.parse(repo.text).rows.map(r => r.id).find(i => i.length >= 8)
-assert.match(await ask('HN1_11601917114\n11601917115 11601917114'), /只查这 2 局/); assert.match(await page(`went.at(-1)`), /index\.html\?hex=11601917114\.11601917115$/)
-if (haveId) { assert.match(await ask(haveId), /已经有了/); assert.equal(await page(`went.at(-1)`), 'close') }
+const before3 = repo.text, puts3 = repo.puts.length, log3 = [...repo.log], todo = () => JSON.parse(repo.text).todo?.map(x => x.id + (x.say ?? '')), list = () => page(`document.querySelector('.todo').textContent`)
+{ const x = JSON.parse(repo.text); x.rows[0].id = '30000009'; repo.text = JSON.stringify(x) }
+assert.match(await ask('没有数字'), /没看到对局 ID/)
+assert.match(await ask('HN1_11601917114\n11601917115 11601917114 30000009'), /^这 2 局已被记录，下一次任意人使用 WeGame 更新数据时同步更新至网页。\n30000009：已经在榜上了。$/); assert.deepEqual(todo(), ['11601917114', '11601917115']); assert.match(repo.log[0].commit.message, /记下 2 局待补/)
+assert.match(await page(`document.querySelector('#gidsay a').href`), /\/board\/install\.html$/); assert.match(await list(), /^2 局等着查/)
+assert.match(await ask('11601917114'), /等下次有人更新/); assert.equal(repo.puts.length, puts3 + 1, '贴过的不再写')
+repo.conflict = 2; assert.match(await ask('11601917116'), /^本次对局已被记录/, '撞车会自己重试'); repo.conflict = true; assert.match(await ask('11601917118'), /别人也在更新/); repo.conflict = false
+{ const x = JSON.parse(repo.text); x.todo = [{ id: '11601917114', t: 1, say: '重开局，不算' }, { id: '11601917115', t: 1, say: '查不到，可能抄漏了数字' }]; repo.text = JSON.stringify(x) }
+assert.match(await ask('11601917114 11601917115'), /^本次对局已被记录.*\n11601917114：重开局，不算。/s); assert.deepEqual(todo(), ['11601917114重开局，不算', '11601917115'], '查不到的可以再贴一次')
+await page(`localStorage.keyKeep = localStorage.ghToken; delete localStorage.ghToken`); assert.match(await ask('11601917119'), /先去群里点一下群链接/); await page(`localStorage.ghToken = localStorage.keyKeep; delete localStorage.keyKeep; delete localStorage.hexAsked`)
+// 合并结论：改了名单，以前不算的要重查；上了榜的留着给贴的人看；有结果的只留 30 局，等着的一局不丢
+const merged = await page(`import('./store.js').then(m => { const q = [{ id: 'a', t: 1 }, { id: 'b', t: 1, say: '不算' }, { id: 'c', t: 1 }], say = x => x.map(y => y.id + (y.say ?? '')).join(), many = [...Array(50)].map((_, i) => ({ id: 'x' + i, t: 1, say: i % 2 ? '' : 'y' })).concat([...Array(40)].map((_, i) => ({ id: 'z' + i, t: 1, say: 'y' }))); return [say(m.settle(q, [['a', '重开']], new Set(['c']))), say(m.settle(q, [], new Set(), true)), m.settle(many, [], new Set()).length] })`)
+assert.deepEqual(merged, ['a重开,b不算,c', 'a,b,c', 55]); repo.text = before3; repo.puts.length = puts3; repo.log.splice(0, repo.log.length, ...log3)
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
 assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.match(await page(`document.querySelector('#right').textContent`), /有发布权限/); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)

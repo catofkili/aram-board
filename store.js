@@ -22,27 +22,61 @@ export function changes(a, b) {
   const altered = both.filter(([x, y]) => core(x) !== core(y)), filled = both.filter(([x, y]) => core(x) === core(y) && JSON.stringify(x) !== JSON.stringify(y)).length
   const missing = (x, y) => (x.list ?? []).filter(p => !(y.list ?? []).some(q => q.id === p.id)).map(short).join('、')
   const fresh = [...now.keys()].filter(k => !was.has(k)).length, gone = [...was.keys()].filter(k => !now.has(k)).length, joined = missing(b, a), left = missing(a, b)
+  const past = new Map((a.todo ?? []).map(x => [x.id, x])), asked = (b.todo ?? []).filter(x => !x.say && (!past.has(x.id) || past.get(x.id).say)).length, told = (b.todo ?? []).filter(x => x.say && past.get(x.id)?.say !== x.say).length
   return [fresh && `新增 ${fresh} 局`, gone && `删掉 ${gone} 局`, altered.length && `改了 ${altered.length} 局旧数据`, filled && `补全 ${filled} 局的趣味数据`,
     joined && `名单加了 ${joined}`, left && `名单去掉 ${left}`, (a.from !== b.from || a.to !== b.to) && '改了起止时间',
-    !joined && !left && JSON.stringify(a.list) !== JSON.stringify(b.list) && '改了称呼或名单顺序'].filter(Boolean).join('，')
+    !joined && !left && JSON.stringify(a.list) !== JSON.stringify(b.list) && '改了称呼或名单顺序',
+    asked && `记下 ${asked} 局待补`, told && `查清 ${told} 局待补的，不算分`].filter(Boolean).join('，')
 }
 
-// ---- 按对局 ID 更新：主页和更新页共用 ----
-// 编号放在 WeGame 的网址里带过去（?hex=…），书签看到就只查这几局，不从头查。两个网站不能互相读存储，只有网址递得过去
+// ---- 贴对局 ID：贴的人不用登录 WeGame，先记进 data.json 的 todo，下一个用书签更新的人顺手查掉 ----
+// todo 一项是 { id, t 贴的时间, say 查完的结论 }。没有 say、也不在榜上，就是还等着。say 会公开，所以不能写名单外的人的名字
+// 发布时合并 todo：said 是这次查出来的 [编号, 结论]。again：名单或时间改过，以前「不算」的要重查。有结果的只留最近 30 局
+export const settle = (todo = [], said, have, again) => {
+  const now = new Map(said), all = todo.map(({ id, t, say }) => ({ id, t, say: now.get(id) ?? (again ? undefined : say) })), open = x => !x.say && !have.has(x.id)
+  const keep = new Set(all.filter(x => !open(x)).slice(-30))
+  return all.filter(x => open(x) || keep.has(x))
+}
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+
+// 主页和更新页共用。返回一个函数：给它最新的 data.json，就把待补名单画出来
 export const byId = (form, input, out) => {
+  const box = el('details', { className: 'todo', hidden: true }); out.after(box)
   const tell = (text, look = '') => { out.hidden = false; out.className = 'tip ' + look; out.textContent = text }
+  const fate = (x, have) => have.has(x.id) ? '已经在榜上了' : x.say || '等下次有人更新'
+  const show = board => {
+    // 刚贴完就刷新，读到的还是一分钟前的旧数据，看着像没记上。自己十分钟内贴的先补进来
+    const have = new Set((board.rows ?? []).map(r => r.id)), mine = JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5)
+    const all = [...(board.todo ?? []), ...mine.filter(x => !board.todo?.some(y => y.id === x.id))], wait = all.filter(x => !x.say && !have.has(x.id)).length
+    box.hidden = !all.length
+    box.replaceChildren(el('summary', { textContent: [wait && `${wait} 局等着查`, all.length > wait && `${all.length - wait} 局有结果`].filter(Boolean).join('，') }),
+      el('ul', {}, ...all.reverse().map(x => el('li', {}, have.has(x.id) ? el('a', { href: './#g/' + x.id, textContent: x.id }) : x.id, '：' + fate(x, have)))))
+  }
   form.onsubmit = async e => {
     e.preventDefault()
     const all = [...new Set(input.value.match(/\d{8,}/g))].slice(0, 20)
     if (!all.length) return tell('没看到对局 ID。它是一串十来位的数字。', 'bad')
-    // 先开窗口再等别的：等完再开，浏览器会当成弹窗拦掉。手机上没有书签，不开
-    const phone = matchMedia('(pointer: coarse)').matches, w = phone ? null : window.open('about:blank')
-    const had = new Set(await fetch(`/${REPO.split('/')[1]}-data/data.json`, { cache: 'no-cache' }).then(r => r.json()).then(b => b.rows.map(r => r.id), () => []))
-    const want = all.filter(id => !had.has(id)), old = all.length - want.length
-    if (!want.length) { w?.close(); return tell(old > 1 ? `这 ${old} 局网页上都有了，不用补。` : '这局网页上已经有了，不用补。', 'good') }
-    if (phone) return tell(`有 ${want.length} 局网页上还没有。手机上查不了，用电脑打开这个网页再补。`, 'bad')
-    if (!w) return tell('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次。', 'bad')
-    w.location = `https://www.wegame.com.cn/helper/lol/v2/index.html?hex=${want.join('.')}`
-    tell(`${old ? `有 ${old} 局网页上已经有了，剩下 ${want.length} 局。` : ''}在新开的 WeGame 页面上点一下书签「海克斯记分」，它只查这 ${want.length} 局。算分的话再点「发布到网页」。`)
+    if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
+    tell('正在记下…')
+    for (let i = 1; ; i++) try {
+      const at = await sha(), old = await read(), have = new Set(old.rows.map(r => r.id)), was = new Map((old.todo ?? []).map(x => [x.id, x]))
+      // 「查不到」的可以再贴一次重查：可能是当时 WeGame 还没出数据
+      const add = all.filter(id => !have.has(id) && (!was.has(id) || was.get(id).say?.startsWith('查不到'))).map(id => ({ id, t: Date.now() }))
+      const next = { ...old, todo: [...(old.todo ?? []).filter(x => !add.some(y => y.id === x.id)), ...add] }
+      if (add.length) {
+        await write(next, `${localStorage.hexMe ?? '未署名'}：${changes(old, next)}`, at)
+        localStorage.hexAsked = JSON.stringify([...JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5), ...add])
+      }
+      const rest = all.filter(id => !add.some(x => x.id === id)).map(id => `${id}：${fate(was.get(id) ?? { id }, have)}。`)
+      tell('', 'good')
+      if (add.length) out.append(`${add.length > 1 ? `这 ${add.length} 局` : '本次对局'}已被记录，下一次任意人`, el('a', { href: 'install.html', target: '_blank', rel: 'noopener', textContent: '使用 WeGame 更新' }), '数据时同步更新至网页。', rest.length ? '\n' : '')
+      out.append(rest.join('\n'))
+      input.value = ''; return show(next)
+    } catch (code) {
+      if (code === 409 && i < 4) continue                 // 刚好有别人也在写，重读一遍再写
+      if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell('群链接失效了，找管理员要一条新的。', 'bad') }
+      return tell(code === 409 ? '没记上：刚好有别人也在更新。再点一次就好。' : '没记上，可能是连不上 GitHub。过一会儿再点一次。', 'bad')
+    }
   }
+  return show
 }
