@@ -90,8 +90,8 @@
   .rows::-webkit-scrollbar { width: 6px } .rows::-webkit-scrollbar-thumb { min-height: 36px; border-radius: 3px; background: var(--gold) }
   @media (hover: hover) { .rows:not(:hover, :focus-within) { overflow-y: hidden } } @supports not selector(::-webkit-scrollbar) { .rows { scrollbar-width: thin; scrollbar-color: var(--gold) transparent } }
   .rows .mine { position: sticky; top: 0; bottom: 0; z-index: 1; background: linear-gradient(90deg, #c8aa6e3d, #c8aa6e12), #0b1c2a !important }
-  .tip { position: absolute; left: 50%; bottom: 18px; z-index: 2; translate: -50%; padding: 6px 18px; border-radius: 99px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-weight: 700; font-size: 15px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 18px #000a }
-  @media (prefers-reduced-motion: no-preference) { .tip { animation: nod 1s ease-in-out infinite } @keyframes nod { 50% { transform: translateY(6px) } } } @media (max-width: 760px) { .rows { --roll: 330px } }
+  .nudge { position: absolute; left: 50%; bottom: 18px; z-index: 2; translate: -50%; padding: 6px 18px; border-radius: 99px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-weight: 700; font-size: 15px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 18px #000a }
+  @media (prefers-reduced-motion: no-preference) { .nudge { animation: nod 1s ease-in-out infinite } @keyframes nod { 50% { transform: translateY(6px) } } } @media (max-width: 760px) { .rows { --roll: 330px } }
   /* 第一个榜放大。三列时：余一个就占满一行，余两个就占两列，正好整除就占两列两行；两列时个数是单数才占满一行 */
   .star { isolation: isolate; align-self: stretch; justify-content: flex-end } .star > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; opacity: .32 } .star h3 { font-size: 28px } .star .one .face { --s: 72px } .star .one .num { font-size: 42px } .swipe { display: none }
   @media (min-width: 761px) { .grid { grid-template-columns: 1fr 1fr } .star:nth-last-child(odd) { grid-column: span 2 } .star:nth-last-child(odd) > img { left: auto; width: 66%; opacity: 1; mask: linear-gradient(90deg, transparent, #000 60%) } .star:nth-last-child(odd) > div { width: 54% } }
@@ -121,6 +121,8 @@
 
   footer { margin-top: 64px; padding-block: 26px 40px; border-top: 1px solid var(--bronze); color: var(--dim); font-size: 14px } footer p + p { margin-top: 6px } footer a { color: var(--gold) }
   .cup { margin: 2px 0 6px; font-size: 20px; letter-spacing: .12em; color: #cdbe91 }
+  #gids { max-width: 400px; margin-top: 20px } #gids label { font-size: 15px; color: #d5ccb6 } #gids span { display: flex; margin-top: 6px } #gid { flex: 1; min-width: 0; height: 46px; padding: 10px 12px; border: 1px solid var(--gold); border-right: 0; border-radius: 0; background: #010a13d9; color: inherit; font: inherit; resize: none } #gid::placeholder { color: #8d8877 }
+  #gids button { flex: none; padding: 0 18px; border: 1px solid var(--gold); background: linear-gradient(#1e3a50, #0c2030); font-weight: 700 } #gids button:hover { background: linear-gradient(#2c5470, #123045) } .tip { max-width: 400px; margin-top: 10px; padding: 8px 14px; border-left: 3px solid var(--gold); background: #0a1f2ee6; font-size: 15px } .tip.bad { border-color: #ff6b5e } .tip.good { border-color: #2fd08a }
   .update { display: inline-block; margin-top: 18px; padding: 13px 26px; background: linear-gradient(#e8cf94, #b48a3c); color: #1d1200; font-weight: 700; font-size: 17px; line-height: 1.4; text-decoration: none } .update:hover { box-shadow: 0 0 22px #c8aa6e8c }
   #pub { padding-block: 18px; background: #2c230c; border-bottom: 1px solid var(--gold) } #pub:empty { display: none } #pub a { color: #7fe9df } #pub form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } #pub form p { flex-basis: 100% } #pub select { padding: 9px 12px; border: 1px solid var(--gold); background: #0a151d; color: inherit; font: inherit } #pub .plain { margin: 0 }
   input { font: inherit; min-height: 44px; width: 240px; padding: 0 12px; color: var(--ink); background: #010a13; border: 1.5px solid var(--bronze) }
@@ -143,7 +145,8 @@
 <nav class="band"><div id="nav"></div></nav>
 <header class="hero band">
   <img id="splash" alt="" hidden>
-  <div class="stage"><div><h1 class="gilt">知顺妹<wbr>k博士杯</h1><p class="cup">海克斯大乱斗积分榜</p><p id="meta">正在读取…</p><p><a class="update" href="install.html" target="_blank" rel="noopener">用我的 WeGame 更新所有人的数据</a></p></div><div class="tops" id="tops"></div></div>
+  <div class="stage"><div><h1 class="gilt">知顺妹<wbr>k博士杯</h1><p class="cup">海克斯大乱斗积分榜</p><p id="meta">正在读取…</p><p><a class="update" href="install.html" target="_blank" rel="noopener">用我的 WeGame 更新所有人的数据</a></p>
+    <form id="gids"><label for="gid">只补一两局？贴对局 ID</label><span><textarea id="gid" rows="1" placeholder="例如 11601846097，可以贴几个"></textarea><button>查这局</button></span></form><p id="gidsay" class="tip" role="status" hidden></p></div><div class="tops" id="tops"></div></div>
 </header>
 <div class="band" id="pub" role="status"></div>
 <main id="body" hidden>
@@ -360,8 +363,8 @@ function panel(title, desc, list, limit = 3) {
   const rows = el('div', { className: 'rows' }, ...list.map(row)); rows.style.setProperty('--more', limit - 3)
   // 从没在卡片里滚过的人，碰到名单就提示一下；滚过一次以后再也不提示
   rows.onpointerenter = () => {
-    if (localStorage.hexRolled || box.querySelector('.tip') || rows.scrollHeight <= rows.clientHeight + 4) return
-    const tip = el('span', { className: 'tip', textContent: '往下滑，看全部 ' + list.length + ' 个' }); box.append(tip); setTimeout(() => tip.remove(), 3000)
+    if (localStorage.hexRolled || box.querySelector('.nudge') || rows.scrollHeight <= rows.clientHeight + 4) return
+    const tip = el('span', { className: 'nudge', textContent: '往下滑，看全部 ' + list.length + ' 个' }); box.append(tip); setTimeout(() => tip.remove(), 3000)
     rows.addEventListener('scroll', () => { localStorage.hexRolled = 1; tip.remove() }, { once: true })
   }
   inner.append(el('h3', { textContent: title }), el('p', { textContent: desc }), rows)
@@ -474,6 +477,7 @@ function daily() {
   fill(false)
   return section('daily', '每日战报', '点一局看完整战报。凌晨六点前打的算前一天。', box)
 }
+import('./store.js').then(m => m.byId($('gids'), $('gid'), $('gidsay')))        // 主页最上面的「贴对局 ID」，和更新页同一段代码
 $('all').onclick = () => { wide = !wide; ladder() }
 
 function draw() {

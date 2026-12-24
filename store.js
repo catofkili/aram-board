@@ -26,3 +26,23 @@ export function changes(a, b) {
     joined && `名单加了 ${joined}`, left && `名单去掉 ${left}`, (a.from !== b.from || a.to !== b.to) && '改了起止时间',
     !joined && !left && JSON.stringify(a.list) !== JSON.stringify(b.list) && '改了称呼或名单顺序'].filter(Boolean).join('，')
 }
+
+// ---- 按对局 ID 更新：主页和更新页共用 ----
+// 编号放在 WeGame 的网址里带过去（?hex=…），书签看到就只查这几局，不从头查。两个网站不能互相读存储，只有网址递得过去
+export const byId = (form, input, out) => {
+  const tell = (text, look = '') => { out.hidden = false; out.className = 'tip ' + look; out.textContent = text }
+  form.onsubmit = async e => {
+    e.preventDefault()
+    const all = [...new Set(input.value.match(/\d{8,}/g))].slice(0, 20)
+    if (!all.length) return tell('没看到对局 ID。它是一串十来位的数字。', 'bad')
+    // 先开窗口再等别的：等完再开，浏览器会当成弹窗拦掉。手机上没有书签，不开
+    const phone = matchMedia('(pointer: coarse)').matches, w = phone ? null : window.open('about:blank')
+    const had = new Set(await fetch(`/${REPO.split('/')[1]}-data/data.json`, { cache: 'no-cache' }).then(r => r.json()).then(b => b.rows.map(r => r.id), () => []))
+    const want = all.filter(id => !had.has(id)), old = all.length - want.length
+    if (!want.length) { w?.close(); return tell(old > 1 ? `这 ${old} 局网页上都有了，不用补。` : '这局网页上已经有了，不用补。', 'good') }
+    if (phone) return tell(`有 ${want.length} 局网页上还没有。手机上查不了，用电脑打开这个网页再补。`, 'bad')
+    if (!w) return tell('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次。', 'bad')
+    w.location = `https://www.wegame.com.cn/helper/lol/v2/index.html?hex=${want.join('.')}`
+    tell(`${old ? `有 ${old} 局网页上已经有了，剩下 ${want.length} 局。` : ''}在新开的 WeGame 页面上点一下书签「海克斯记分」，它只查这 ${want.length} 局。算分的话再点「发布到网页」。`)
+  }
+}

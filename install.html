@@ -154,21 +154,7 @@ fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => {
 }).catch(() => {})
 if (['#client', '#log', '#admin'].includes(location.hash)) { const d = $(location.hash.slice(1)); d.open = true; d.scrollIntoView() }
 
-// ---- 按对局 ID 更新 ----
-// 编号放在 WeGame 的网址里带过去（?hex=…），书签看到就只查这几局，不从头查。两个网站不能互相读存储，只有网址递得过去
-$('gids').onsubmit = async e => {
-  e.preventDefault()
-  const tell = (text, look = '') => { $('gidsay').hidden = false; $('gidsay').className = 'tip ' + look; $('gidsay').textContent = text }
-  const all = [...new Set($('gid').value.match(/\d{8,}/g))].slice(0, 20)
-  if (!all.length) return tell('没看到对局 ID。它是一串十来位的数字。', 'bad')
-  // 先开窗口再等别的：等完再开，浏览器会当成弹窗拦掉
-  const w = window.open('about:blank'), had = new Set(await fetch(DATA, { cache: 'no-cache' }).then(r => r.json()).then(b => b.rows.map(r => r.id), () => []))
-  const want = all.filter(id => !had.has(id)), old = all.length - want.length
-  if (!want.length) { w?.close(); return tell(old > 1 ? `这 ${old} 局网页上都有了，不用补。` : '这局网页上已经有了，不用补。', 'good') }
-  if (!w) return tell('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次。', 'bad')
-  w.location = `${WG}?hex=${want.join('.')}`
-  tell(`${old ? `有 ${old} 局网页上已经有了，剩下 ${want.length} 局。` : ''}在新开的 WeGame 页面上点一下书签「海克斯记分」，它只查这 ${want.length} 局。算分的话再点「发布到网页」。`)
-}
+store.byId($('gids'), $('gid'), $('gidsay'))
 
 // ---- 备用方案：选游戏客户端取来的文件 ----
 $('pick').onclick = () => $('raw').click()

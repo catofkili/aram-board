@@ -201,8 +201,9 @@ assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.dee
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
 // 名单在固定高度里滚，没有展开按钮。没滚过的人碰到会提示，滚过一次就再也不提示
-const roll = await page(`(async () => { const b = [...document.querySelectorAll('.board')].find(b => b.querySelector('.rows').scrollHeight > b.querySelector('.rows').clientHeight + 4), r = b.querySelector('.rows'), touch = () => { r.onpointerenter(); return b.querySelector('.tip')?.textContent }, o = [r.clientHeight, b.querySelectorAll('.more').length, touch()]; r.scrollTop = 50; await new Promise(f => setTimeout(f, 200)); o.push(r.scrollTop > 0, !!b.querySelector('.tip'), touch() ?? null); delete localStorage.hexRolled; return o })()`)
+const roll = await page(`(async () => { const b = [...document.querySelectorAll('.board')].find(b => b.querySelector('.rows').scrollHeight > b.querySelector('.rows').clientHeight + 4), r = b.querySelector('.rows'), touch = () => { r.onpointerenter(); return b.querySelector('.nudge')?.textContent }, o = [r.clientHeight, b.querySelectorAll('.more').length, touch()]; r.scrollTop = 50; await new Promise(f => setTimeout(f, 200)); o.push(r.scrollTop > 0, !!b.querySelector('.nudge'), touch() ?? null); delete localStorage.hexRolled; return o })()`)
 assert.ok(roll[0] < 400, '高度封顶'); assert.match(roll[2], /^往下滑，看全部 \d+ 个$/); assert.deepEqual([roll[1], ...roll.slice(3)], [0, true, false, null])
+assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主页最上面能贴对局 ID')
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
 // 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同
@@ -281,6 +282,7 @@ const lcu = (gid, t, vals) => { const g = structuredClone(base); Object.assign(g
 const same = now2.rows.find(r => r.id === '1'), vals = who.map(n => same.five.find(p => p[0] === (n === '乙' ? id('乙') : id(n)))).map(p => [p[1], p[2]])
 const pick = async text => { await page(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.json')); document.querySelector('#raw').files = d.files; document.querySelector('#raw').onchange() }`); return page(`document.querySelector('#got').textContent + '|' + (getComputedStyle(document.querySelector('#send')).display === 'none')`) }
 await page(`location.href = 'install.html'`); await wait(() => page(`!!document.querySelector('#raw')?.onchange`), '更新页')
+await wait(() => page(`!!document.querySelector('#gids').onsubmit`), '贴 ID 的框')
 // 按对局 ID 更新：已有的直接说有了；没有的带着编号去开 WeGame
 await page(`{ window.went = []; window.open = () => ({ close() { went.push('close') }, set location(u) { went.push(u) } }); 0 }`)
 const ask = async text => { await page(`document.querySelector('#gid').value = ${JSON.stringify(text)}; document.querySelector('#gids').onsubmit({ preventDefault() {} })`); return page(`document.querySelector('#gidsay').textContent`) }
