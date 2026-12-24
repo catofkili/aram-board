@@ -177,7 +177,8 @@ fetch('names.json').then(r => r.json()).then(d => {
   for (const [id, [n, r, path]] of Object.entries(d.augments)) { called.augs[id] = n; if (!gear.augs.has(n)) gear.augs.set(n, { src: 'https://raw.communitydragon.org/latest/game/' + path, cls: ' r' + r }) }
   if (state) draw()
 }).catch(() => {})
-const gearFace = (kind, n) => { const g = gear[kind].get(n); return el('span', { className: 'face box' + g.cls, title: n, textContent: n.slice(0, 1) }, el('img', { src: g.src, alt: '', loading: 'lazy', onerror() { this.remove() } })) }
+// 海克斯图标是半透明的，底下不能先垫字（会叠在一起），图坏了才换成首字
+const gearFace = (kind, n) => { const g = gear[kind].get(n); return el('span', { className: 'face box' + g.cls, title: n }, el('img', { src: g.src, alt: '', loading: 'lazy', onerror() { this.replaceWith(n.slice(0, 1)) } })) }
 const gearOf = (p, kind) => [...new Set((p[kind] ?? []).map(id => called[kind][id]).filter(Boolean))]
 const face = (hero, who = '') => {
   const f = el('span', { className: 'face', textContent: short(who).slice(0, 1) }), h = heroes.get(hero)
