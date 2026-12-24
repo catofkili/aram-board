@@ -220,6 +220,7 @@ assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主�
   assert.equal(await put(['HN1-50000001.rofl']), '50000001：算分。'); const y = JSON.parse(repo.text), r = y.rows.find(r => r.id === '50000001')
   assert.equal(y.rows.length, R0.length + 1); assert.deepEqual([r.sec, r.win, r.t, r.five[0].slice(0, 9), r.five[0][13], r.five[0].slice(-2)], [900, true, now - 36e5 - 9e5, [five[0], 50000, 1000, 3, 'D', 11, 7, 0, 0], null, [[3508], [2100]]]); assert.equal(r.five[4][4], 'T')
   assert.match(await put(['HN1-50000001.rofl']), /已经在榜上了/)
+  assert.deepEqual(await page(`(async () => { let o; const real = window.showOpenFilePicker; window.showOpenFilePicker = async x => { o = x; return [{ getFile: async () => new File(['乱写的'], 'HN1-50000009.rofl') }] }; await document.querySelector('#drop button').onclick(); window.showOpenFilePicker = real; await new Promise(r => setTimeout(r, 100)); return [o.id, o.startIn, /50000009.*读不了/.test(document.querySelector('#gidsay').textContent)] })()`), ['rofl', 'documents', true], '从「文档」打开')
   repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); document.querySelector('#gidsay').hidden = true; delete localStorage.hexSent; refresh()`) }
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
