@@ -73,7 +73,7 @@ export async function HEX() {
   let board, known, edited = false, read
   // 别人在网页上贴了对局 ID 等着补的（board.todo）。owed：该给个交代的编号。solved：查清了不算分的 → 公开的原因，发布时带过去
   const owed = new Set(), solved = new Map()
-  const pending = () => { const got = new Set(mine().map(r => r.id)); return (board.todo ?? []).filter(x => !x.say && !known.has(x.id) && !got.has(x.id) && !solved.has(x.id)).map(x => x.id).slice(0, 20) }
+  const pending = () => { const got = new Set(mine().map(r => r.id)); return (board.todo ?? []).filter(x => /^\d{8,12}$/.test(x.id) && !x.say && !known.has(x.id) && !got.has(x.id) && !solved.has(x.id)).map(x => x.id).slice(0, 20) }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms))
   let sent = 0                      // 这次发了多少请求。写进人机验证的提示里，别人截图过来就知道是一上来就拦，还是查多了才拦
@@ -290,7 +290,7 @@ export async function HEX() {
     <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
       <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div>
-      <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" placeholder="对局 ID，可以一次贴几个" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
+      <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" maxlength="100" inputmode="numeric" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
         <button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
@@ -336,10 +336,11 @@ export async function HEX() {
     window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
     await update(); window.hexBusy = null
   }
+  $('gid').oninput = () => { const v = $('gid').value.replace(/[^0-9]+/g, ' ').trimStart(); if (v !== $('gid').value) $('gid').value = v }      // 只收数字和空格，和 store.js 的 digits 一样
   $('one').onsubmit = async e => {
     e.preventDefault()
-    const want = [...new Set($('gid').value.match(/\d{8,}/g))].slice(0, 20)             // 前面带 HN1_ 之类的也认
-    if (!want.length) return say('没看到对局 ID。它是一串十来位的数字。')
+    const want = [...new Set($('gid').value.match(/\d+/g))].filter(id => /^\d{8,12}$/.test(id)).slice(0, 20)             // 前面带 HN1_ 之类的也认
+    if (!want.length) return say('没看到对局 ID。它是 11 位左右的数字，多个 ID 用单个空格隔开。')
     if (window.hexBusy) { cut = true; while (window.hexBusy) await sleep(100); cut = false }
     window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
     await only(want); $('gid').value = ''; window.hexBusy = null

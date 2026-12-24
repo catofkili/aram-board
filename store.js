@@ -37,6 +37,10 @@ export const settle = (todo = [], said, have, again) => {
   const keep = new Set(all.filter(x => !open(x)).slice(-30))
   return all.filter(x => open(x) || keep.has(x))
 }
+// 输入框只收数字和空格，最多 100 个字符。别的字符换成空格而不是删掉：删掉的话 HN1_116… 会变成 1116…，一行一个贴进来会粘成一串
+// 这只挡得住从输入框进来的。拿着群链接的人能直接改 data.json，所以读 todo 的地方（这里的 show、hex.js 的 pending）都要再过一遍 isId，显示一律用纯文本
+export const digits = text => text.replace(/[^0-9]+/g, ' ').trimStart().slice(0, 100)
+export const isId = id => /^\d{8,12}$/.test(id)
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 
 // 主页和更新页共用。返回一个函数：给它最新的 data.json，就把待补名单画出来
@@ -47,15 +51,17 @@ export const byId = (form, input, out) => {
   const show = board => {
     // 刚贴完就刷新，读到的还是一分钟前的旧数据，看着像没记上。自己十分钟内贴的先补进来
     const have = new Set((board.rows ?? []).map(r => r.id)), mine = JSON.parse(localStorage.hexAsked ?? '[]').filter(x => Date.now() - x.t < 6e5)
-    const all = [...(board.todo ?? []), ...mine.filter(x => !board.todo?.some(y => y.id === x.id))], wait = all.filter(x => !x.say && !have.has(x.id)).length
+    const all = [...(board.todo ?? []).filter(x => isId(x.id)), ...mine.filter(x => !board.todo?.some(y => y.id === x.id))], wait = all.filter(x => !x.say && !have.has(x.id)).length
     box.hidden = !all.length
     box.replaceChildren(el('summary', { textContent: [wait && `${wait} 局等着查`, all.length > wait && `${all.length - wait} 局有结果`].filter(Boolean).join('，') }),
       el('ul', {}, ...all.reverse().map(x => el('li', {}, have.has(x.id) ? el('a', { href: './#g/' + x.id, textContent: x.id }) : x.id, '：' + fate(x, have)))))
   }
+  input.maxLength = 100; input.inputMode = 'numeric'
+  input.oninput = () => { const v = digits(input.value); if (v !== input.value) input.value = v }
   form.onsubmit = async e => {
     e.preventDefault()
-    const all = [...new Set(input.value.match(/\d{8,}/g))].slice(0, 20)
-    if (!all.length) return tell('没看到对局 ID。它是一串十来位的数字。', 'bad')
+    const typed = digits(input.value).split(' ').filter(Boolean), all = [...new Set(typed.filter(isId))]
+    if (!all.length) return tell('没看到对局 ID。它是 11 位左右的数字，多个 ID 用单个空格隔开。', 'bad')
     if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
     tell('正在记下…')
     for (let i = 1; ; i++) try {

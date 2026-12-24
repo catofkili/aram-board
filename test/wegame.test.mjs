@@ -274,7 +274,7 @@ seed({ read: now }); run = 16; await wg(`window.setTimeout = st; document.getEle
 assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再从头查')
 await wg('window.setTimeout = (f, ms) => st(f, ms / 100)')          // 上面这条要按真实速度跑，快进一百倍的话还没贴就查完了
 // 别人在网页上贴的（data.json 的 todo）：刚更新过也只查这几局；正常更新时顺手查掉。已有结论的、已经在榜上的不查
-const day2 = now - 2 * DAY, owe = [{ id: '20000001', t: now }, { id: '20000002', t: now }, { id: '20000005', t: now }, { id: '20000006', t: day2 }, { id: '20000004', t: now, say: '不是海克斯大乱斗，不算' }]
+const day2 = now - 2 * DAY, owe = [{ id: '20000001', t: now }, { id: '20000002', t: now }, { id: '20000005', t: now }, { id: '20000006', t: day2 }, { id: '../x', t: now }, { id: '20000004', t: now, say: '不是海克斯大乱斗，不算' }]
 seed({ updated: now, todo: owe }); const quick = await newbie(19); assert.match(quick, /20000001：.*算分。\n20000002：.*外#9。\n20000005：查不到.*有 1 局还没发布/s); assert.deepEqual([n(19, 'GetBattleList'), n(19, 'GetBattleDetail')], [0, 4])
 seed({ updated: now, todo: owe.slice(1, 2) }); assert.match(await newbie(20), /有 1 局别人贴的查清了，不算分。.*\|false$/s, '只有不算分的也能发布结论')
 seed({ read: now, todo: owe }); assert.match(await newbie(21), /20000001：.*算分。\n20000002/s); assert.ok(n(21, 'GetBattleList') > 1); assert.equal(n(21, 'GetBattleDetail', '20000004'), 0)
@@ -296,6 +296,10 @@ const ask = async text => { await page(`document.querySelector('#gid').value = $
 const before3 = repo.text, puts3 = repo.puts.length, log3 = [...repo.log], todo = () => JSON.parse(repo.text).todo?.map(x => x.id + (x.say ?? '')), list = () => page(`document.querySelector('.todo').textContent`)
 { const x = JSON.parse(repo.text); x.rows[0].id = '30000009'; repo.text = JSON.stringify(x) }
 assert.match(await ask('没有数字'), /没看到对局 ID/)
+const type = text => page(`(() => { const i = document.querySelector('#gid'); i.value = ${JSON.stringify(text)}; i.oninput(); return i.value + '|' + i.maxLength })()`)
+assert.equal(await type('<img src=x onerror=alert(1)> HN1_11601917114\n１１ 11601917115;DROP'), '1 1 11601917114 11601917115 |100'); assert.equal(await type('9'.repeat(300)), '9'.repeat(100) + '|100')
+assert.match(await ask('1160191711411601917115'), /没看到对局 ID/, '两个粘在一起的不认'); assert.equal(repo.puts.length, puts3)
+{ const evil = '<img src=x onerror="window.hacked=1">'; const shown = await page(`import('./store.js').then(m => { const f = document.createElement('form'), i = document.createElement('textarea'), o = document.createElement('p'), d = document.createElement('div'); d.append(f, o); document.body.append(d); m.byId(f, i, o)({ rows: [], todo: [{ id: ${JSON.stringify(evil)}, t: 1 }, { id: '11601917114', t: 1, say: ${JSON.stringify(evil)} }] }); const r = [d.querySelectorAll('li').length, d.querySelectorAll('img').length]; d.remove(); return r })`); assert.deepEqual(shown, [1, 0], '有人直接改 data.json 塞网页代码，也只当文字') }
 assert.match(await ask('HN1_11601917114\n11601917115 11601917114 30000009'), /^这 2 局已被记录，下一次任意人使用 WeGame 更新数据时同步更新至网页。\n30000009：已经在榜上了。$/); assert.deepEqual(todo(), ['11601917114', '11601917115']); assert.match(repo.log[0].commit.message, /记下 2 局待补/)
 assert.match(await page(`document.querySelector('#gidsay a').href`), /\/board\/install\.html$/); assert.match(await list(), /^2 局等着查/)
 assert.match(await ask('11601917114'), /等下次有人更新/); assert.equal(repo.puts.length, puts3 + 1, '贴过的不再写')
