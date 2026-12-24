@@ -100,7 +100,8 @@ onload = async () => {
   // 备份 → 清空浏览器数据 → 重开 → 从文件恢复
   const rows = () => [...$('rank').rows].slice(1).map(r => r.textContent)
   const before = rows(); let blob; const make = URL.createObjectURL; URL.createObjectURL = b => make.call(URL, blob = b)
-  $('backup').onclick(); localStorage.clear(); await click(); $('list').value = names; $('list').onchange()
+  const tap = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = () => {}      // 别真的下载：每跑一次测试就往人家的下载文件夹里丢一个文件
+  $('backup').onclick(); HTMLAnchorElement.prototype.click = tap; localStorage.clear(); await click(); $('list').value = names; $('list').onchange()
   const empty = rows().length, dt = new DataTransfer(); dt.items.add(new File([blob], 'b.json')); $('file').files = dt.files
   await $('file').onchange(); const after = rows(), said = $('say').textContent
   const dt2 = new DataTransfer(); dt2.items.add(new File(['乱写的'], 'x.json')); $('file').files = dt2.files; await $('file').onchange()
