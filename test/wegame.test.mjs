@@ -104,9 +104,9 @@ onload = async () => {
   await $('file').onchange(); const after = rows(), said = $('say').textContent
   const dt2 = new DataTransfer(); dt2.items.add(new File(['乱写的'], 'x.json')); $('file').files = dt2.files; await $('file').onchange()
   out.push({ before, empty, after, said, junk: $('say').textContent, kept: rows() })
-  // 人机验证：第一下说清楚，第二下根本不发请求
-  await send('/run', 4); await click(true); $('list').value = names; $('list').onchange(); const v1 = $('say').textContent; await send('/run', 5); await $('update').onclick()
-  out.push({ v1, v2: $('say').textContent, publish: !$('publish').hidden })
+  // 人机验证：说清楚、露出「去验证」；本人验证完，点「重新查」马上能接着查，不用等
+  await send('/run', 4); await click(true); $('list').value = names; $('list').onchange(); const v1 = $('say').textContent, shown = !$('verify').hidden; let went; const real = window.open; window.open = u => { went = u }; $('verify').onclick(); window.open = real; await send('/run', 5); await $('update').onclick()
+  out.push({ v1, shown, went, still: !$('verify').hidden, v2: $('say').textContent, publish: !$('publish').hidden })
   $('from').value = new Date(Date.now() - 3 * 864e5).toLocaleDateString('sv') + 'T18:00'; $('from').onchange(); $('publish').onclick()
   await send('/done', out)
 }`
@@ -154,7 +154,7 @@ assert.equal(n(2, 'GetBattleDetail'), 2); assert.equal(n(2, 'GetBattleDetail', '
 assert.match(c.say, /没登录或登录过期/); assert.deepEqual([a.login, c.login], [true, false], '登录过期时才露出「去首页登录」'); assert.deepEqual(c.rank, b.rank)
 assert.equal(d.empty, 0); assert.deepEqual(d.after, d.before); assert.equal(d.before.length, 6); assert.match(d.said, /^已恢复。\n有 3 局还没发布/)
 assert.match(d.junk, /不是记分备份/); assert.deepEqual(d.kept, d.before)
-assert.match(e.v1, /要求人机验证/); assert.match(e.v2, /再等 30 分钟/); assert.equal(log.filter(l => l[0] === 5).length, 0); assert.ok(e.publish)
+assert.match(e.v1, /先过一次人机验证.*不用等/); assert.ok(e.shown); assert.match(e.went, /#\/life\/history$/); assert.equal(log.filter(l => l[0] === 4).length, 1, '要验证就停，不硬查'); assert.equal(e.still, false); assert.doesNotMatch(e.v2, /验证|等/); assert.ok(log.filter(l => l[0] === 5).length > 1); assert.ok(e.publish)
 
 // ---- 发布到网页：用调试协议操作弹出来的排行榜页 ----
 const wait = async (f, what) => { for (let i = 0; i < 50; i++) { const x = await f(); if (x) return x; await new Promise(r => setTimeout(r, 100)) } throw Error('等不到：' + what) }
@@ -200,7 +200,8 @@ assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢�
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
-assert.equal(await page(`document.querySelectorAll('#daily .game').length`), await page('state.rows.length'))
+// 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同
+assert.equal(await page(`{ let n = 0; for (let i = 0; i < document.querySelectorAll('#daily .tabs button').length; i++) { document.querySelectorAll('#daily .tabs button')[i].click(); n += document.querySelectorAll('#daily .game').length } document.querySelector('#daily .tabs button').click(); n }`), await page('state.rows.length'))
 await page(`{ const keep = [board.rows, localStorage.hexMe]; const [a, b] = [board.rows[0], board.rows[1]]; const flip = (r, t, pts) => ({ ...r, id: 't' + t, t: board.from + t * 864e5, five: a.five.map((p, i) => p.with(3, pts[i])) }); board.rows = [flip(a, 1, [0, 0, 0, 0, 5]), flip(a, 0, [3, 2, 1, 0, 0])]; localStorage.hexMe = board.list.find(p => p.who === (crunch().all[4].w)).id.split('#')[0]; draw(); window.seen = { move: state.all.map(s => s.move), mine: document.querySelectorAll('#rank .mine').length, me: document.querySelector('#me').innerText, days: document.querySelectorAll('#daily .tabs button').length }; board.rows = keep[0]; keep[1] ? localStorage.hexMe = keep[1] : delete localStorage.hexMe; draw() }`)
 const seen = await page('window.seen'); assert.deepEqual(seen.move, [3, -1, -1, -1, -1]); assert.equal(seen.mine, 1); assert.match(seen.me, /第 5 名/); assert.equal(seen.days, 2)
 // 得分为主、胜率为次：搭档按两人得分之和排（甲乙三局 5+7+5 分）；同分时胜率高的名次高
@@ -240,7 +241,7 @@ const wg = early, newbie = async n => {
   run = n; await wg(`document.getElementById('hex-board')?.remove(); localStorage.clear(); document.querySelector('a').click()`); const at = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
   await wait(() => wg(`!window.hexBusy && document.getElementById('hex-board')?.shadowRoot.getElementById('update').hidden === false`), '自动查完'); return wg(`${at('say')}.textContent + '|' + ${at('publish')}.hidden`)
 }
-hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), updated: 0, list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
+hiccup = false; const keep = repo.text, seed = o => { repo.text = JSON.stringify({ ...JSON.parse(keep), updated: 0, read: undefined, list: [...'甲乙丙丁戊己'].map(n => ({ id: id(n), who: id(n) })), ...o }) }
 seed({}); assert.match(await newbie(6), /^没有新的对局，网页已经是最新的。\|true$/); assert.equal(n(6, 'GetBattleDetail'), 0); assert.ok(n(6, 'GetBattleList', 'o甲') > 1)
 seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲'), 1, '别人刚查全过，只看第一页')
 add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 1)

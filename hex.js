@@ -86,7 +86,10 @@ export async function HEX() {
         if (code === 0) return r
       } catch {}
       if ([8000102, 8025004, 8025009, 8000120].includes(code)) { $('login').hidden = false; throw Error('WeGame 没登录或登录过期了。点「去首页登录」，登录好了回到这个标签页，再点「重新查」。') }
-      if (code === 8000022) { save('pause', Date.now() + 18e5); throw Error('WeGame 嫌查得太多，要求人机验证。半小时后再来。') }
+      // 8000022 的原话是「请进行人机校验后，刷新重试」：不是查太多，验证完马上能接着查，第一次用的人也会碰上。
+      // 踩过的坑（2026-12-24）：这里以前写「嫌查得太多，半小时后再来」并真的锁半小时，几个第一次用的人就此放弃。
+      // 验证必须本人在 WeGame 自己的页面上做，不要在这里代做或绕过
+      if (code === 8000022) { $('verify').hidden = false; throw Error('WeGame 要你先过一次人机验证，过了就能接着查，不用等。\n点「去验证」，在新开的页面里完成弹出来的验证，再回到这个标签页点「重新查」。\n没弹出来，就在那个页面右上角搜一下自己的名字。') }
       if ([8000009, 8000021].includes(code)) return { hidden: true }
       if (i === 3 || [8000004, 8000023].includes(code)) return { code }
       await sleep(1500 * i)
@@ -131,8 +134,6 @@ export async function HEX() {
   async function update() {
     const list = people(), floor = day('from', 0), began = Date.now(), found = new Map(), notes = [], done = []
     let failed = 0, whole = true
-    const wait = Math.ceil((load('pause', 0) - began) / 6e4)
-    if (wait > 0) return finish(`WeGame 刚要求过人机验证，再等 ${wait} 分钟。现在硬查只会等更久。`)
     try {
       for (const [i, p] of list.entries()) {
         say(`正在读战绩列表：${p.who.split('#')[0]}`, i / list.length / 2)
@@ -214,7 +215,7 @@ export async function HEX() {
   </style><main>
     <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
-      <div class="bar"><button id="login" hidden>去首页登录</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div></div>
+      <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="close">关闭</button></div></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
         <button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
@@ -257,7 +258,7 @@ export async function HEX() {
 
   $('from').onchange = $('to').onchange = $('list').onchange = () => { if (!$('from').value) return; edited = true; $('publish').hidden = false; render() }
   $('update').onclick = async () => {
-    window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = true
+    window.hexBusy = host; $('update').hidden = $('publish').hidden = $('login').hidden = $('verify').hidden = true
     await update(); window.hexBusy = null
   }
   $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
@@ -289,6 +290,7 @@ export async function HEX() {
     } catch { say('这个文件不是记分备份。') }
   }
   $('login').onclick = () => { open('https://www.wegame.com.cn/home/') }       // 没真退出的话，打开首页登录就自己恢复了
+  $('verify').onclick = () => { open('https://www.wegame.com.cn/helper/lol/v2/index.html#/life/history') }   // 「历史战绩」一打开就读战绩，WeGame 会自己弹验证框。默认的「资讯」页不读，不会弹
   $('close').onclick = () => host.remove()
   document.documentElement.append(host)
 
