@@ -131,7 +131,7 @@ const out = await new Promise((resolve, reject) => {
     if (['/board/replay.js', '/board/hex.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
     if (q.url === '/board-data/data.json') await new Promise(r => setTimeout(r, slow))
-    if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.text)
+    if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.cdn ?? repo.text)
     if (q.headers.host === 'someone.github.io' && q.url.startsWith('/board/install.html')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
     if (q.headers.host === 'someone.github.io') return q.url.split('?')[0] === '/board/' ? r.setHeader('Content-Type', 'text/html; charset=utf-8').end(readFileSync(new URL('../index.html', import.meta.url)))  : q.url === '/board/names.json' ? r.end(readFileSync(new URL('../names.json', import.meta.url))) : r.writeHead(404).end()
     if (q.url.startsWith('/helper/')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(`<!doctype html><body><script>${driver}</script>`)
@@ -193,8 +193,14 @@ await link(KEY); await wait(async () => /已发布：新增 3 局/.test(await pu
 // 结果要回报给 WeGame 页面；发布完才问名字，不选也算发布好了
 const early = await connect('https://www.wegame.com.cn'); await wait(async () => /^已发布：新增 3 局/.test(await early(`document.getElementById('hex-board').shadowRoot.getElementById('say').textContent`)), 'WeGame 页面显示结果')
 assert.match(await pub(), /你是谁/); assert.match(repo.log[0].commit.message, /^未署名：新增 3 局/); await page(`document.querySelector('#pub select').value = '甲'; document.querySelector('#pub form').requestSubmit()`); assert.equal(await page('localStorage.hexMe'), '甲')
-// 刚发布完就刷新，Pages 还没换上新数据：说明正在上线
-await page(`localStorage.hexSent = Date.now() + 1000; refresh()`); assert.match(await pub(), /正在上线/); await page(`localStorage.hexSent = 0; refresh()`); assert.equal(await pub(), '')
+// 刚发布完就刷新，线上还是旧数据：先看自己刚发的那份，不能退回旧榜；线上跟上了就扔掉那份
+{ const meta = `document.querySelector('#meta').textContent`, kept = `localStorage.hexNew?.length > 0`; assert.match(await page(meta), /共 3 局/)
+  repo.cdn = JSON.stringify({ ...JSON.parse(repo.text), rows: [], updated: 1 }); await page(`window.old = 1; location.reload()`); await wait(() => page(`!window.old && !!document.querySelector('#late')`), '刷新后仍是新榜')
+  assert.match(await page(meta), /共 3 局/); assert.match(await pub(), /已经是新榜/); assert.equal(await page(kept), true)
+  repo.cdn = null; await page(`refresh()`); assert.equal(await pub(), ''); assert.equal(await page(kept), false); assert.match(await page(meta), /共 3 局/)
+  // 早就开着的标签页，切回来自己变新
+  repo.cdn = JSON.stringify({ ...JSON.parse(repo.text), rows: JSON.parse(repo.text).rows.slice(1), updated: Date.now() }); await page(`Object.defineProperty(document, 'hidden', { value: false, configurable: true }); asked = 0; document.dispatchEvent(new Event('visibilitychange'))`)
+  await wait(async () => /共 2 局/.test(await page(meta)), '切回来自己变新'); repo.cdn = null; await page(`refresh()`); assert.match(await page(meta), /共 3 局/) }
 const saved = repo.text, j = JSON.parse(saved)
 assert.deepEqual(j.rows.map(r => r.id), ['1', '6', '7'])
 assert.ok(!/外|"o.|甲外|#9"|test-key/.test(saved), '名单外的人、openid、令牌都不能发出去')
@@ -224,12 +230,12 @@ assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主�
 { const was = repo.text, puts = repo.puts.length, log = [...repo.log], x = JSON.parse(was); repo.text = JSON.stringify({ ...x, todo: [{ id: '40000001', t: 1 }, { id: '40000002', t: 1 }] })
   await page(`publish({ rows: [], solved: [['40000001', '重开局，不算']] })`); const y = JSON.parse(repo.text); assert.deepEqual([y.todo.map(t => t.say), y.solved], [['重开局，不算', undefined], undefined]); assert.match(repo.log[0].commit.message, /查清 1 局待补的/)
   assert.equal(await page(`document.querySelector('.hero .todo').hidden`), true, '别人贴的不显示')
-  await page(`localStorage.hexAsked = JSON.stringify([{ id: '40000001', t: Date.now() }, { id: '40000002', t: Date.now() }]); draw()`); assert.match(await page(`document.querySelector('.hero .todo').textContent`), /^你贴的：1 局等着查，1 局有结果/); await page(`delete localStorage.hexAsked`); repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
+  await page(`localStorage.hexAsked = JSON.stringify([{ id: '40000001', t: Date.now() }, { id: '40000002', t: Date.now() }]); draw()`); assert.match(await page(`document.querySelector('.hero .todo').textContent`), /^你贴的：1 局等着查，1 局有结果/); await page(`delete localStorage.hexAsked`); repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexNew; refresh()`) }
 // 写进去了但回复丢了：不能一直停在「正在发布」，要自己核对，也不能发两遍
 { const was = repo.text, puts = repo.puts.length, log = [...repo.log], x = JSON.parse(was).rows[0]; repo.mute = true
   await page(`(async () => { const real = AbortSignal.timeout; AbortSignal.timeout = ms => real.call(AbortSignal, ms / 100); await publish({ rows: [{ ...board.rows[0], id: '50000010', t: board.rows[0].t + 1, five: board.rows[0].five.map((p, i) => [p[0], 777 - i, ...p.slice(2)]) }] }); AbortSignal.timeout = real })()`)
   assert.match(await pub(), /^已发布。刚才 GitHub 没回话/); assert.equal(repo.puts.length, puts + 1); assert.equal(JSON.parse(repo.text).rows.length, JSON.parse(was).rows.length + 1)
-  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexSent; refresh()`) }
+  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); delete localStorage.hexNew; refresh()`) }
 // 拖回放文件：文件末尾的 JSON 里读出十个人，算分的直接发布；不算的说原因，不联网
 { const was = repo.text, puts = repo.puts.length, log = [...repo.log], L = JSON.parse(was).list.map(p => p.id), R0 = JSON.parse(was).rows
   const man = (who, team, i, o) => ({ RIOT_ID_GAME_NAME: who.split('#')[0], RIOT_ID_TAG_LINE: who.split('#')[1], TEAM: String(team), WIN: team === 100 ? 'Win' : 'Fail', SKIN: 'MasterYi', TOTAL_DAMAGE_DEALT_TO_CHAMPIONS: String(50000 - i), TOTAL_DAMAGE_TAKEN: String(1000 + i), CHAMPIONS_KILLED: '7', ITEM0: '3508', PLAYER_AUGMENT_1: '2100', GAME_ENDED_IN_EARLY_SURRENDER: '0', ...o })
@@ -242,7 +248,7 @@ assert.ok(await page(`!!document.querySelector('.hero #gids').onsubmit`), '主�
   assert.equal(y.rows.length, R0.length + 1); assert.deepEqual([r.sec, r.win, r.t, r.five[0].slice(0, 9), r.five[0][13], r.five[0].slice(-2)], [900, true, now - 36e5 - 9e5, [five[0], 50000, 1000, 3, 'D', 11, 7, 0, 0], null, [[3508], [2100]]]); assert.equal(r.five[4][4], 'T')
   assert.match(await put(['HN1-50000001.rofl']), /已经在榜上了/)
   assert.deepEqual(await page(`(async () => { let o; const real = window.showOpenFilePicker; window.showOpenFilePicker = async x => { o = x; return [{ getFile: async () => new File(['乱写的'], 'HN1-50000009.rofl') }] }; await document.querySelector('#drop button').onclick(); window.showOpenFilePicker = real; await new Promise(r => setTimeout(r, 100)); return [o.id, o.startIn, /50000009.*读不了/.test(document.querySelector('#gidsay').textContent)] })()`), ['rofl', 'documents', true], '从「文档」打开')
-  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); document.querySelector('#gidsay').hidden = true; delete localStorage.hexSent; refresh()`) }
+  repo.text = was; repo.puts.length = puts; repo.log.splice(0, repo.log.length, ...log); await page(`document.querySelector('#pub').replaceChildren(); document.querySelector('#gidsay').hidden = true; delete localStorage.hexNew; refresh()`) }
 // 每日战报：早上六点换天；名次升降和这天开打之前比；选了「我是谁」就标出自己，不在前几名也补一行
 assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf(Date.parse('2026-12-24T06:00+08:00'))].map(dayName)`), ['12月23日', '12月24日'])
 // 一天一页，挨个点开加起来等于全部。别写死都在同一天：三局跨六点就分两天，白天跑和半夜跑结果不同

@@ -621,15 +621,21 @@ $('card').onclick = e => { if (e.target === $('card')) $('card').close() }      
 for (let i = 0; i < 16; i++) document.querySelector('.hero').append(el('i', { className: 'spark', style: { left: (i * 37 + 11) % 100 + '%', 'animation-delay': -i * 1.7 + 's', scale: .5 + i % 4 * .3 } }))
 // 数据在单独的仓库里（…-data），这样发到群里的令牌只能改数据，改不了网页代码
 const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
-// hexSent：自己上次发布的时刻。发布后 GitHub 要一分钟左右才换上新数据，这时刷新会看到旧榜，容易以为没发成
+// 踩过的坑：发布后 GitHub 要一分钟左右才换上新数据，这时刷新读回来的是旧榜，会把新榜盖掉，看着像没发成。
+// 所以自己刚写进去的那份（hexNew，store.js 的 keep 存的）比读到的新，就先用它，等线上跟上了再扔。留十分钟为限，免得线上被人改回旧版后一直不认
+let timer, asked = 0
 const refresh = async () => {
-  board = await (await fetch(DATA, { cache: 'no-cache' })).json(); draw()
-  if (state.rows.length && !$('card').open) route()
-  const late = board.updated < (localStorage.hexSent ?? 0) && Date.now() - localStorage.hexSent < 6e5, note = $('late')
+  clearTimeout(timer); asked = Date.now()
+  let next = await (await fetch(DATA, { cache: 'no-cache' })).json(), mine; try { mine = JSON.parse(localStorage.hexNew) } catch {}
+  const late = mine?.updated > next.updated && Date.now() - mine.updated < 6e5, note = $('late')
+  if (late) next = mine; else delete localStorage.hexNew
+  if (JSON.stringify(next) !== JSON.stringify(board)) { board = next; draw(); if (state.rows.length && !$('card').open) route() }          // 没变就不重画，免得他正看着的东西跳一下
   if (!late) return note?.remove()
-  if (!note) $('pub').replaceChildren(el('p', { id: 'late', textContent: '你刚发布的数据正在上线，一分钟左右，这里会自己变新，不用刷新。' }))
-  setTimeout(() => refresh().catch(() => {}), 1e4)
+  if (!$('pub').children.length) $('pub').replaceChildren(el('p', { id: 'late', textContent: '你看到的已经是新榜，群里要等一分钟左右。' }))
+  timer = setTimeout(() => refresh().catch(() => {}), 1e4)
 }
+// 早就开着的标签页，切回来时重读一次。没变的话服务器只回一句「没变」，很省
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (localStorage.hexNew || Date.now() - asked > 3e4)) refresh().catch(() => {}) })
 refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。' })
 
 // ---- 发布 ----
@@ -676,9 +682,11 @@ async function publish(data, tries = 0) {
     if (old.todo) next.todo = store.settle(old.todo, solved, new Set(next.rows.map(r => r.id)), !!data.list)
     const what = store.changes(old, next)
     history.replaceState(null, '', location.pathname)
-    if (!what) { board = old; draw(); return tell(tries ? '已发布。刚才 GitHub 没回话，核对过了，数据都在。' : '网页已经是最新的，不用再发布。') }          // 刚有人发过同样的，不留一条空记录
+    if (!what) { store.keep?.(old); board = old; draw(); return tell(tries ? '已发布。刚才 GitHub 没回话，核对过了，数据都在。' : '网页已经是最新的，不用再发布。') }          // 刚有人发过同样的，不留一条空记录
     await store.write(next, `${localStorage.hexMe ?? '未署名'}：${what}`, sha)
-    board = next; draw(); localStorage.hexSent = next.updated
+    board = next; draw()
+    // 网页本身会在浏览器里存十分钟，趁现在换成最新的，回到积分榜就不会是旧网页配新数据
+    for (const f of ['./', 'store.js', 'install.html']) fetch(f, { cache: 'reload' }).catch(() => {})
     tell(`已发布：${what}。你现在看到的就是新榜，群里要等一两分钟才会更新。`)
     if (!localStorage.hexMe) askName()
   } catch (code) {

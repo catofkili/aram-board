@@ -13,7 +13,9 @@ const base64 = text => new Promise(ok => { const f = new FileReader(); f.onload 
 // 默认格式超过 1 MB（约三千局）会读不到，object 和 raw 格式能到 100 MB，所以分两次取。先取 sha：之后有人抢先写了，PUT 会报 409，不会盖掉别人的
 export const sha = async () => (await call('contents/data.json', 'application/vnd.github.object+json')).sha
 export const read = (ref = '') => call('contents/data.json' + (ref && '?ref=' + ref), 'application/vnd.github.raw+json')
-export const write = async (data, message, sha) => call('contents/data.json', undefined, 'PUT', { message, sha, content: await base64(JSON.stringify(data)) })
+export const write = async (data, message, sha) => { await call('contents/data.json', undefined, 'PUT', { message, sha, content: await base64(JSON.stringify(data)) }); keep(data) }
+// 写成功的这一份在自己浏览器里留着：GitHub 要一分钟左右才换上新的 data.json，这期间自己刷新、切到别的标签页，都先看这一份（index.html 的 refresh）
+export const keep = data => { try { localStorage.hexNew = JSON.stringify(data) } catch { delete localStorage.hexNew } }
 export const history = async () => (await call('commits?path=data.json&per_page=50')).map(c => ({ ref: c.sha, before: c.parents[0]?.sha, t: Date.parse(c.commit.committer.date), text: c.commit.message.split('\n')[0] }))
 
 // 两版数据差在哪。发布时写进提交说明；看修改记录时再现算一遍，因为说明可以乱写，数据骗不了人
