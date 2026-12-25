@@ -315,8 +315,8 @@ function oddPanels() {
   ] : []
 }
 
-// 脆皮：定位里既没有坦克也没有战士，本来不该出肉的
-const softies = s => s.log.filter(p => { const r = heroes.get(p.hero)?.roles; return r && !r.includes('tank') && !r.includes('fighter') })
+// 脆皮：定位里既没有坦克也没有战士，本来不该出肉的。斯维因（50）例外，场均和单局都排除。
+const softies = s => s.log.filter(p => { const r = heroes.get(p.hero)?.roles; return p.hero !== 50 && r && !r.includes('tank') && !r.includes('fighter') })
 const FUN = [
   ['grind', '上分全靠肝', () => `平均和比例类的榜，打满 ${state.need} 局才能上。`, [
     ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分，胜率 ${pct(s.rate)}`], ['你又双收了？', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`],
@@ -331,7 +331,7 @@ const FUN = [
     ['主角光环', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['全能 King', '玩过的不同英雄最多，什么都能掏', s => s.heroes.length, n => n + ' 个', s => `一共 ${s.n} 局`] ]],
   ['toilet', '马桶区', () => '什么都往里装的人。承伤第一有 2 分，承伤第二只有味道。', [
     ['金牌马桶', '场均承受伤害最高', mean('taken'), num], ['马桶之王', '单局承伤第一的次数最多', count(isT), times, part(isT)], ['公共厕所', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'],
-    ['花样马桶奖', '玩不该出肉的英雄（法师、射手、刺客、辅助），场均承伤最高', s => { const v = softies(s); return v.length >= Math.min(4, state.need) ? v.reduce((n, p) => n + p.taken, 0) / v.length : null }, num, s => `脆皮 ${softies(s).length} 局，${softies(s).filter(isT).length} 局承伤第一`],
+    ['花样马桶奖', '玩不该出肉的英雄（法师、射手、刺客、辅助，不含斯维因），场均承伤最高', s => { const v = softies(s); return v.length >= Math.min(4, state.need) ? v.reduce((n, p) => n + p.taken, 0) / v.length : null }, num, s => `脆皮 ${softies(s).length} 局，${softies(s).filter(isT).length} 局承伤第一`],
     ['焊死在马桶上', '连续每局都是承伤第一', ...spell(isT, ' 局')], ['备用马桶', '承伤第二的次数最多，第一才有分', count(p => p.next), times], ['祖传备用马桶', '承伤第二的比例最高', share(p => p.next), pct, s => `${s.n} 局 ${count(p => p.next)(s)} 次`],
     ['就差一冲', '承伤第二，离第一不到 5%，少拿 2 分', count(p => p.nearT), times, s => `承伤第二共 ${count(p => p.next)(s)} 次`] ]],
   ['bad', '倒霉蛋', () => '离加分永远只差一步的人，和更惨的人。', [
