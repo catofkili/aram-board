@@ -375,7 +375,7 @@ export async function HEX() {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ list: $('list').value, ids, games })]))
     Object.assign(document.createElement('a'), { href: url, download: `海克斯记分备份-${new Date().toLocaleDateString('sv')}.json` }).click()
   }
-  // 写入权限（群链接里的令牌）不能放在 WeGame 的页面里，那里的脚本都读得到。所以把排行榜网页开出来，把数据递给它，由它自己写。
+  // 不在 WeGame 的页面里直接写：合并、去重、写修改记录都在排行榜网页里。所以把它开出来，把数据递给它，由它自己写。
   // 只发有效局：名单外的人的名字、所有人的 openid 都不会离开这个浏览器
   $('publish').onclick = () => {
     const origin = new URL(SITE).origin, w = window.open(SITE + '?' + Date.now() + '#publish')          // 带个时间，免得打开的是浏览器缓存里十分钟前的旧网页

@@ -1,5 +1,5 @@
 // 运行：node test/wegame.test.mjs。假的 WeGame、假的 GitHub（同域名、自签证书）+ 无头 Chrome：
-// 点书签 → 更新三次 → 备份恢复 → 触发人机验证 → 发布到网页（没权限、群链接失效、成功）→ 核对网页 → 新人第一次更新 → 备用方案 → 生成群链接
+// 点书签 → 更新三次 → 备份恢复 → 触发人机验证 → 发布到网页（没有钥匙、钥匙失效、成功）→ 核对网页 → 新人第一次更新 → 备用方案
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -19,10 +19,6 @@ const github = (q, body, r) => {
   const head = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
   const send = (code, x) => r.writeHead(code, head).end(typeof x === 'string' ? x : JSON.stringify(x))
   if (q.method === 'OPTIONS') return send(204, '')
-  if (q.url.endsWith('/git/blobs')) {         // 生成群链接时试写入权限
-    const all = q.headers.authorization === 'Bearer github_pat_all', one = q.headers.authorization === 'Bearer ' + KEY
-    return send(all || (one && q.url === '/repos/someone/board-data/git/blobs') ? 201 : 403, {})
-  }
   const [path, query] = q.url.split('?')
   if (path === '/repos/someone/board-data/commits') return send(200, repo.log)
   assert.equal(path, '/repos/someone/board-data/contents/data.json')
@@ -130,6 +126,7 @@ const out = await new Promise((resolve, reject) => {
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
     if (['/board/replay.js', '/board/hex.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
+    if (q.url === '/board-data/key.txt') return repo.key ? r.end(repo.key + '\n') : r.writeHead(404).end('<h1>404</h1>')
     if (q.url === '/board-data/data.json') await new Promise(r => setTimeout(r, slow))
     if (q.url.startsWith('/board/hex.js') || q.url === '/board-data/data.json') return r.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': q.url.includes('.js?') || q.url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/json' }).end(q.url.includes('hex.js') ? readFileSync(new URL('../hex.js', import.meta.url)) : repo.cdn ?? repo.text)
     if (q.headers.host === 'someone.github.io' && q.url.startsWith('/board/install.html')) return r.setHeader('Content-Type', 'text/html; charset=utf-8').end(html)
@@ -184,12 +181,11 @@ const connect = async url => {
 }
 const page = await connect(SITE)
 const pub = () => page(`document.querySelector('#pub').textContent`)
-// 没点过群链接 → 说清楚去哪点；在别的标签页点了群链接，这里自动接着发布
-const link = k => page(`localStorage.ghToken = '${k}'; dispatchEvent(new StorageEvent('storage', { key: 'ghToken', newValue: '${k}' }))`)
-await wait(async () => /还没有发布权限.*群链接/.test(await pub()), '没有权限的提示'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
-await link('github_pat_old'); await wait(async () => /群链接失效了/.test(await pub()), '群链接失效的提示')
-await link('github_pat_readonly'); await new Promise(r => setTimeout(r, 300)); await wait(async () => /群链接失效了/.test(await pub()), '权限不够提示'); assert.equal(repo.puts.length, 0)
-await link(KEY); await wait(async () => /已发布：新增 3 局/.test(await pub()), '发布成功')
+// 谁都能发布，不用群链接：这个浏览器什么都没存过，钥匙现拿。没有钥匙、钥匙失效、钥匙权限不够都要说清楚，换好了再点一次就行
+const retry = async k => { repo.key = k; await page(`document.querySelector('#pub button').click()`) }, dead = async why => { await wait(async () => /发布钥匙失效了/.test(await pub()), why); assert.equal(repo.puts.length, 0); assert.equal(await page(`localStorage.ghToken ?? ''`), '') }
+await dead('没有钥匙'); assert.match(await page(`document.querySelector('#meta').textContent`), /还没有数据/)
+await retry('github_pat_old'); await new Promise(r => setTimeout(r, 300)); await dead('钥匙失效'); await retry('github_pat_readonly'); await new Promise(r => setTimeout(r, 300)); await dead('权限不够')
+await retry(KEY); await wait(async () => /已发布：新增 3 局/.test(await pub()), '发布成功')
 // 结果要回报给 WeGame 页面；发布完才问名字，不选也算发布好了
 const early = await connect('https://www.wegame.com.cn'); await wait(async () => /^已发布：新增 3 局/.test(await early(`document.getElementById('hex-board').shadowRoot.getElementById('say').textContent`)), 'WeGame 页面显示结果')
 assert.match(await pub(), /你是谁/); assert.match(repo.log[0].commit.message, /^未署名：新增 3 局/); await page(`document.querySelector('#pub select').value = '甲'; document.querySelector('#pub form').requestSubmit()`); assert.equal(await page('localStorage.hexMe'), '甲')
@@ -268,9 +264,10 @@ assert.deepEqual(await page(`placed([{ v: 2, avg: 2, rate: .2, n: 9 }, { v: 2, a
 // 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
 await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
 const R = await panels(); assert.deepEqual(R.花样马桶奖, ['小乙2']); assert.deepEqual(R['JackeyLove 奖'], ['小乙3 次']); assert.deepEqual(R.脆皮也有大容量, ['小乙2', '小乙2', '小乙1'])
+// 每局隔 28e5 毫秒，30 局排不到未来去（踩过：原来隔一小时，晚上七点以后跑，最后几局在明天，每日场次对不上）
 // 离谱对局：29 局都是 20 分钟、我方 100 比 100；一局 40 分钟、死了 400 个。只有三局时不鉴定
 assert.ok(!P.鉴定为离谱 && !P.离谱体质); assert.equal(P.加班局.length, 3); const plainRows = await page(`JSON.stringify(board.rows)`)
-await page(`{ const r = board.rows[0], mk = (i, sec, k, d) => ({ ...r, id: 'x' + i, t: r.t + i * 36e5, sec, five: r.five.map(p => p.with(6, k).with(7, d)) }); board.rows = [...Array.from({ length: 29 }, (_, i) => mk(i, 1200, 20, 20)), mk(29, 2400, 30, 50)]; draw() }`)
+await page(`{ const r = board.rows[0], mk = (i, sec, k, d) => ({ ...r, id: 'x' + i, t: r.t + i * 28e5, sec, five: r.five.map(p => p.with(6, k).with(7, d)) }); board.rows = [...Array.from({ length: 29 }, (_, i) => mk(i, 1200, 20, 20)), mk(29, 2400, 30, 50)]; draw() }`)
 const O = await panels(); assert.equal(O.鉴定为离谱.length, 1); assert.match(O.鉴定为离谱[0], /5\.4$/); assert.match(O.加班局[0], /40 分 00 秒$/); assert.match(O.血流成河[0], /400 个头$/); assert.match(O.惨案现场[0], /-100$/); assert.ok(!O.单方面屠杀); assert.match(O.离谱体质[0], /3%$/)
 await page(`[...document.querySelectorAll('#odd .board')][0].querySelector('.line').click()`); assert.match(await page(`document.querySelector('#card').innerText`), /失败|胜利/); assert.match(await page(`document.querySelector('#card').innerText`), /打了 40 分 00 秒，人头 我方 150 : 250 对面[\s\S]*离谱：双方人头 400 个（平均 207 个）[\s\S]*看点[\s\S]*\S+、\S+、\S+、\S+、\S+ 创下单局最多击杀纪录：30\n[\s\S]*最多死亡纪录：50[\s\S]*五个人[\s\S]*30 \/ 50 \/ \d+[\s\S]*占全队 \d+%[\s\S]*双方人头\s*400\s*平均 207，第 1 \/ 30/); assert.ok(!/NaN|undefined|null|Infinity/.test(await page(`document.querySelector('#card').innerText`)))
 assert.equal(await page(`document.querySelectorAll('#card .row').length + '|' + document.querySelectorAll('#card .turn button').length`), '5|1', '最新一局没有下一局'); assert.ok(await page(`[...document.querySelectorAll('#card .row, #card .news')].every(x => x.offsetWidth > document.querySelector('#card').clientWidth * .8)`), '战报没有被别处的样式挤坏'); assert.match(await page('location.hash'), /^#g\/x29$/);  await page(`document.querySelector('#card .turn button').click()`); assert.match(await page(`document.querySelector('#card').innerText`), /打了 20 分 00 秒/); assert.equal(await page(`document.querySelectorAll('#card .turn button').length`), 2)
@@ -373,12 +370,12 @@ await page(`{ const f = document.querySelector('#gids'), i = document.querySelec
 repo.conflict = 2; assert.match(await ask('11601917116'), /^本次对局已被记录/, '撞车会自己重试'); repo.conflict = true; assert.match(await ask('11601917118'), /别人也在更新/); repo.conflict = false
 { const x = JSON.parse(repo.text); x.todo = [{ id: '11601917114', t: 1, say: '重开局，不算' }, { id: '11601917115', t: 1, say: '查不到，可能抄漏了数字' }]; repo.text = JSON.stringify(x) }
 assert.match(await ask('11601917114 11601917115'), /^本次对局已被记录.*\n11601917114：重开局，不算。/s); assert.deepEqual(todo(), ['11601917114重开局，不算', '11601917115'], '查不到的可以再贴一次')
-await page(`localStorage.keyKeep = localStorage.ghToken; delete localStorage.ghToken`); assert.match(await ask('11601917119'), /先去群里点一下群链接/); await page(`localStorage.ghToken = localStorage.keyKeep; delete localStorage.keyKeep; delete localStorage.hexAsked`)
+repo.key = ''; await page(`delete localStorage.ghToken`); assert.match(await ask('11601917119'), /发布钥匙失效了/); repo.key = KEY; assert.match(await ask('11601917119'), /^本次对局已被记录/, '没点过群链接也能贴'); await page(`delete localStorage.hexAsked`)
 // 合并结论：改了名单，以前不算的要重查；上了榜的留着给贴的人看；有结果的只留 30 局，等着的一局不丢
 const merged = await page(`import('./store.js').then(m => { const q = [{ id: 'a', t: 1 }, { id: 'b', t: 1, say: '不算' }, { id: 'c', t: 1 }], say = x => x.map(y => y.id + (y.say ?? '')).join(), many = [...Array(50)].map((_, i) => ({ id: 'x' + i, t: 1, say: i % 2 ? '' : 'y' })).concat([...Array(40)].map((_, i) => ({ id: 'z' + i, t: 1, say: 'y' }))); return [say(m.settle(q, [['a', '重开']], new Set(['c']))), say(m.settle(q, [], new Set(), true)), m.settle(many, [], new Set()).length] })`)
 assert.deepEqual(merged, ['a重开,b不算', 'a,b,c', 55]); repo.text = before3; repo.puts.length = puts3; repo.log.splice(0, repo.log.length, ...log3)
 assert.match(await page(`document.querySelector('#go').href + document.querySelector('#go').target`), /wegame\.com\.cn\/helper\/lol\/v2\/index\.html_blank$/)
-assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.equal(await page(`document.querySelector('#right').hidden`), true, '有权限就不啰嗦'); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
+assert.equal(await page(`document.querySelector('#mark').getAttribute('href')`), mark); assert.match(await page(`document.querySelector('#when').textContent`), /1 分钟前/)
 assert.match(await pick('乱写的'), /读不了这个文件.*\|true$/)
 assert.match(await pick(JSON.stringify({ names: puuid, games: [lcu(1, same.t, vals)] })), /有 1 局，五个人都在名单里的 1 局，其中网页上还没有的 0 局。\|true$/)
 // 500 是新局；777 是 1 号局换了个编号，伤害承伤都一样，不能算两遍，也不能把更全的 WeGame 数据冲掉
@@ -399,13 +396,9 @@ await page(`delete localStorage.hexOk; location.href = 'install.html'`); await w
 await page(`document.querySelector('#mark').click()`); assert.match(await at('#hint'), /不是点它/)
 assert.equal(await page(`dispatchEvent(new KeyboardEvent('keydown', { key: 'd', metaKey: true, cancelable: true }))`), false, '拦住收藏'); assert.match(await at('#hint'), /不是收藏这个网页/)
 await page(`{ const a = document.createElement('a'); a.href = document.querySelector('#mark').getAttribute('href'); document.body.append(a); a.click() }`); await wait(async () => /装好了/.test(await at('#hint')), '书签验证'); assert.equal(await at('.n'), '✓')
-// ---- 管理员生成群链接：只收专用令牌；能改代码仓库的不许发到群里。群友打开链接就有权限 ----
-await page(`delete localStorage.ghToken; location.href = 'install.html?a#admin'`); await wait(() => page(`document.querySelector('#admin')?.open && !!document.querySelector('#make').onsubmit`), '管理员区')
-const make = async k => { await page(`document.querySelector('#token').value = '${k}'; document.querySelector('#make').requestSubmit()`); await wait(async () => !/正在检查|^$/.test(await page(`document.querySelector('#made').textContent`)), '检查令牌'); return page(`document.querySelector('#made').textContent + '|' + document.querySelector('#link').value`) }
-assert.equal(await page(`document.querySelector('#right').hidden`), false, '没权限才提示去点群链接')
-assert.match(await make('ghp_x'), /github_pat_ 开头.*\|$/); assert.match(await make('github_pat_bad'), /写不了 board-data.*\|$/); assert.match(await make('github_pat_all'), /还能改网页代码.*\|$/)
-assert.equal(await make(KEY), '好了，复制下面的链接发到群里。|' + SITE + '#k=test1')
-await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=test1'`); await wait(() => page(`/可以更新积分榜了/.test(document.querySelector('#pub')?.textContent)`), '群链接'); assert.equal(await page(`localStorage.ghToken + location.hash`), KEY)
+// ---- 以前的群链接照样能打开，从地址栏抹掉；公开的钥匙换过了就用新的 ----
+await page(`delete localStorage.ghToken; location.href = '${SITE}?x#k=old'`); await wait(() => page(`localStorage.ghToken === 'github_pat_old' && !location.hash && !!document.querySelector('.update')`), '旧群链接')
+assert.equal(await page(`import('./store.js').then(m => m.grant()).then(() => localStorage.ghToken)`), KEY); await page(`delete localStorage.ghToken`)
 assert.equal(await page(`document.querySelector('.update').getAttribute('href') + document.querySelector('.update').target`), 'install.html_blank')
 // ---- 修改记录：有人乱改分数，核对能看出来，点恢复能退回去 ----
 assert.match(repo.log.at(-1).commit.message, /^未署名：新增 3 局，名单加了 .*，改了起止时间$/)

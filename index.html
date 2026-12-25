@@ -632,7 +632,7 @@ function profile(w) {
 $('card').onclick = e => { if (e.target === $('card')) $('card').close() }        // 点外面关掉
 
 for (let i = 0; i < 16; i++) document.querySelector('.hero').append(el('i', { className: 'spark', style: { left: (i * 37 + 11) % 100 + '%', 'animation-delay': -i * 1.7 + 's', scale: .5 + i % 4 * .3 } }))
-// 数据在单独的仓库里（…-data），这样发到群里的令牌只能改数据，改不了网页代码
+// 数据在单独的仓库里（…-data），这样公开的钥匙只能改数据，改不了网页代码
 const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 // 踩过的坑：发布后 GitHub 要一分钟左右才换上新数据，这时刷新读回来的是旧榜，会把新榜盖掉，看着像没发成。
 // 所以自己刚写进去的那份（hexNew，store.js 的 keep 存的）比读到的新，就先用它，等线上跟上了再扔。留十分钟为限，免得线上被人改回旧版后一直不认
@@ -653,21 +653,15 @@ refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。'
 
 // ---- 发布 ----
 // 有人在 WeGame 页面点「发布到网页」时会带着 #publish 打开这里，把数据递过来，由这里写进数据仓库。
-// 写入用的令牌来自群链接（#k=…），只存在自己浏览器里，只能写数据仓库。群链接由 install.html#admin 生成
+// 写入用的钥匙是公开的，谁都能发布，见 store.js 的 grant
 const WG = 'https://www.wegame.com.cn'
 // 同时告诉 WeGame 那个页面，免得那边看着像完成了、其实没有
 const report = text => { if (location.hash === '#publish' || fromWG) { fromWG = true; opener?.postMessage({ hex: text }, WG) } }
 let fromWG = false
 const tell = (text, again) => { report(text); $('pub').replaceChildren(el('p', { textContent: text }), ...(again ? [el('button', { className: 'plain', textContent: '再发布一次', onclick: () => publish(again) })] : [])); $('pub').scrollIntoView({ block: 'center' }) }
 
-// 没有权限：等他去点群链接。点完（另一个标签页存下令牌）这里自动接着发布
-let waiting
-function ask(data, why) { waiting = data; tell(why + '去群里点一下积分榜的群链接，用这个浏览器打开。打开后这里会自动接着发布，不用重新查。') }
-addEventListener('storage', e => { if (e.key === 'ghToken' && e.newValue && waiting) { const data = waiting; waiting = null; publish(data) } })
-if (location.hash.startsWith('#k=')) {
-  localStorage.ghToken = 'github_pat_' + location.hash.slice(3); history.replaceState(null, '', location.pathname)
-  tell('这个浏览器可以更新积分榜了。点上面的「用我的 WeGame 更新所有人的数据」，跟着做就行。')
-}
+// 以前发到群里的群链接（#k=…）照样能打开，里面的钥匙留着备用
+if (location.hash.startsWith('#k=')) { localStorage.ghToken = 'github_pat_' + location.hash.slice(3); history.replaceState(null, '', location.pathname) }
 
 // 发布成功后问一句是谁，写进以后的修改记录。不能放在发布前面问（2026-12-24 踩过）：有人没看见这个框就关了页面，以为已经发布了
 function askName() {
@@ -678,11 +672,11 @@ function askName() {
 }
 
 async function publish(data, tries = 0) {
-  if (!localStorage.ghToken) return ask(data, '数据已经查好了，但这个浏览器还没有发布权限。')
   tell(tries ? 'GitHub 半天没回，正在核对刚才发成了没有…' : '正在发布…')
   try {
     // 对局按编号合并，所以换一个数据少的浏览器来发布，也不会把以前的局冲掉。名单和日期只有在书签里改过才会带过来
-    const store = await import('./store.js'), sha = await store.sha(), old = await store.read()
+    const store = await import('./store.js'); if (!await store.grant()) throw 401
+    const sha = await store.sha(), old = await store.read()
     // 编号不同但五个人的伤害、承伤都一样，也当同一局：WeGame 和游戏客户端的编号没有在真机上核对过，防的是同一局算两遍
     const rows = new Map(), seen = new Map(), full = r => r.five[0].filter(v => v != null).length
     for (const r of [...(old.rows ?? []), ...data.rows]) {
@@ -703,7 +697,7 @@ async function publish(data, tries = 0) {
     tell(`已发布：${what}。你现在看到的就是新榜，群里要等一两分钟才会更新。`)
     if (!localStorage.hexMe) askName()
   } catch (code) {
-    if (code === 401 || code === 403 || code === 404) { delete localStorage.ghToken; return ask(data, '群链接失效了，找管理员要一条新的。') }
+    if (code === 401 || code === 403 || code === 404) { delete localStorage.ghToken; return tell('发布钥匙失效了，找管理员换一把。换好了点「再发布一次」，不用重新查。', data) }
     // 不是数字就是没等到回复。可能已经写进去了，重来一遍会先读最新的：写进去了就没有变化，不会重复发
     if (typeof code !== 'number' && tries < 2) return publish(data, tries + 1)
     tell(code === 409 ? '刚好有别人也在发布，再点一次就好。' : '发布失败，可能是连不上 GitHub。', data)

@@ -8,6 +8,13 @@ const call = async (path, accept = 'application/vnd.github+json', method = 'GET'
   if (!r.ok) throw r.status
   return r.json()
 }
+// 谁打开网页都能更新（群主 2026-12-25 定的）。写入用的钥匙是公开的，由数据仓库的 Actions 放在 key.txt 里，每次写之前现拿，换了钥匙不用通知任何人。
+// 拿不到时用这个浏览器以前存过的。钥匙不能提交进仓库：GitHub 会扫描公开仓库，扫到就自动作废
+export const grant = async () => {
+  try { const key = (await (await fetch(`/${REPO.split('/')[1]}-data/key.txt`, { cache: 'no-cache', signal: AbortSignal.timeout(3e4) })).text()).trim(); if (/^github_pat_\w+$/.test(key)) localStorage.ghToken = key } catch {}
+  return !!localStorage.ghToken
+}
+export const NOKEY = '发布钥匙失效了，找管理员换一把。'
 const base64 = text => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([text])) })
 
 // 默认格式超过 1 MB（约三千局）会读不到，object 和 raw 格式能到 100 MB，所以分两次取。先取 sha：之后有人抢先写了，PUT 会报 409，不会盖掉别人的
@@ -40,7 +47,7 @@ export const settle = (todo = [], said, have, again) => {
   return all.filter(x => !x.say || keep.has(x))
 }
 // 输入框只收数字和空格，最多 100 个字符。别的字符换成空格而不是删掉：删掉的话 HN1_116… 会变成 1116…，一行一个贴进来会粘成一串
-// 这只挡得住从输入框进来的。拿着群链接的人能直接改 data.json，所以读 todo 的地方（这里的 show、hex.js 的 pending）都要再过一遍 isId，显示一律用纯文本
+// 这只挡得住从输入框进来的。谁都能直接改 data.json，所以读 todo 的地方（这里的 show、hex.js 的 pending）都要再过一遍 isId，显示一律用纯文本
 export const digits = text => text.replace(/[^0-9]+/g, ' ').trimStart().slice(0, 100)
 export const isId = id => /^\d{8,12}$/.test(id)
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
@@ -81,9 +88,8 @@ export const byId = (form, input, out) => {
     if (!known.add.length && known.wait) { try { show(await (await fetch(`/${REPO.split('/')[1]}-data/data.json`, { cache: 'no-cache' })).json()) } catch {} known = split(latest) }
     if (!known.add.length) { remember(known.miss); show(latest); input.value = ''; return tell(known.rest.join('\n'), 'good') }
     if (busy) return
-    if (!localStorage.ghToken) return tell('这个浏览器还没有权限。先去群里点一下群链接，用这个浏览器打开，再回来点一次。', 'bad')
     tell('正在记下…'); busy = true                          // 连点两下只记一次
-    try { for (let i = 1; ; i++) try {
+    try { if (!await grant()) return tell(NOKEY, 'bad'); for (let i = 1; ; i++) try {
       const at = await sha(), old = await read(), now = split(old), rest = now.rest, add = now.add.map(id => ({ id, t: Date.now() }))
       // 有人乱贴一大堆的话，每个更新的人都要替他白查，容易撞上人机验证
       if (add.length && (old.todo ?? []).filter(x => !x.say).length + add.length > 60) return tell('等着查的太多了。先让人用 WeGame 更新一次，再来贴。', 'bad')
@@ -97,7 +103,7 @@ export const byId = (form, input, out) => {
       remember(now.miss); input.value = ''; return show(next)
     } catch (code) {
       if ((code === 409 || typeof code !== 'number') && i < 4) continue      // 刚好有别人也在写，或者没等到回复（可能已经写进去了）：重读一遍再说
-      if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell('群链接失效了，找管理员要一条新的。', 'bad') }
+      if ([401, 403, 404].includes(code)) { delete localStorage.ghToken; return tell(NOKEY, 'bad') }
       return tell(code === 409 ? '没记上：刚好有别人也在更新。再点一次就好。' : '没记上，可能是连不上 GitHub。过一会儿再点一次。', 'bad')
     } } finally { busy = false }
   }
