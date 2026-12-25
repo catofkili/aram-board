@@ -246,6 +246,8 @@ function crunch() {
 }
 const count = f => s => s.log.filter(f).length
 const total = k => s => s.log.reduce((n, p) => n + (p[k] ?? 0), 0)
+// WeGame 的四杀次数里包含了五杀（前 171 局里有五杀的 11 个人次，四杀都不少于五杀），所以显示四杀时要减掉
+const onlyFour = p => Math.max(0, (p.quadra ?? 0) - (p.penta ?? 0))
 const has = s => s.log.filter(p => p.k != null)
 const mean = k => s => { const v = s.log.filter(p => p[k] != null); return v.length >= state.need ? v.reduce((n, p) => n + p[k], 0) / v.length : null }
 const share = f => s => s.n >= state.need ? s.log.filter(f).length / s.n : null
@@ -319,7 +321,7 @@ const FUN = [
     ['今晚谁是爹', '单局伤害第一的次数最多', count(isD), times, part(isD)], ['核电站', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'],
     ['人头狗', '场均击杀最多', mean('k'), dec], ['工具人', '场均助攻最多', mean('a'), dec], ['资本家', '场均经济最高', mean('gold'), num],
     ['KDA 战士', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['典狱长', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
-    ['低保战神', '每 1000 经济打出的伤害最高，穷但能打', ratio(p => p.dmg * 1000, p => p.gold), num], ['赛博奶妈', '场均给队友加的血最多', mean('heal'), num], ['强拆办', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => `四杀 ${total('quadra')(s)} 次`],
+    ['低保战神', '每 1000 经济打出的伤害最高，穷但能打', ratio(p => p.dmg * 1000, p => p.gold), num], ['赛博奶妈', '场均给队友加的血最多', mean('heal'), num], ['强拆办', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => { const n = s.log.reduce((n, p) => n + onlyFour(p), 0); return `五杀 ${total('penta')(s)} 次` + (n ? `，另有四杀 ${n} 次` : '') }],
     ['主角光环', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['全能 King', '玩过的不同英雄最多，什么都能掏', s => s.heroes.length, n => n + ' 个', s => `一共 ${s.n} 局`] ]],
   ['toilet', '马桶区', () => '什么都往里装的人。承伤第一有 2 分，承伤第二只有味道。', [
     ['金牌马桶', '场均承受伤害最高', mean('taken'), num], ['马桶之王', '单局承伤第一的次数最多', count(isT), times, part(isT)], ['公共厕所', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'],
@@ -568,7 +570,7 @@ function match(g) {
     el('div', { className: 'kda' }, el('b', { className: 'num', textContent: `${p.k} / ${p.d} / ${p.a}` }), el('small', { textContent: `KDA ${two((p.k + p.a) / Math.max(1, p.d))}` }), el('small', { textContent: `参团 ${pct(p.join)}` })),
     meter(p, 'dmg', '伤害', 'var(--first)'), meter(p, 'taken', '承伤', 'var(--tank)'),
     el('div', { className: 'more-info' }, el('div', { className: 'gear' }, ...['augs', 'items'].flatMap(kind => gearOf(p, kind).map(n => gearFace(kind, n)))),
-      el('p', {}, ...[['经济', num(p.gold)], ['每分钟伤害', num(p.dmg / x.min)], ['每千经济伤害', num(p.dmg * 1000 / Math.max(1, p.gold))], p.dead != null && ['躺着', `${mins(p.dead / 60)}（${pct(p.dead / g.sec)}）`], p.cc && ['控制', p.cc + ' 秒'], p.tower && ['推塔', p.tower + ' 座'], p.heal && ['奶队友', num(p.heal)], p.penta && ['五杀', p.penta + ' 次'], p.quadra && ['四杀', p.quadra + ' 次']]
+      el('p', {}, ...[['经济', num(p.gold)], ['每分钟伤害', num(p.dmg / x.min)], ['每千经济伤害', num(p.dmg * 1000 / Math.max(1, p.gold))], p.dead != null && ['躺着', `${mins(p.dead / 60)}（${pct(p.dead / g.sec)}）`], p.cc && ['控制', p.cc + ' 秒'], p.tower && ['推塔', p.tower + ' 座'], p.heal && ['奶队友', num(p.heal)], p.penta && ['五杀', p.penta + ' 次'], onlyFour(p) && ['四杀', onlyFour(p) + ' 次']]
         .filter(Boolean).map(([k, v]) => el('span', {}, k + ' ', el('b', { textContent: v }))))))
   const go = (text, to) => to ? el('button', { type: 'button', className: 'plain', textContent: text, onclick: see(to) }) : el('span')
   const url = location.origin + location.pathname + '#g/' + g.id, share = el('button', { type: 'button', className: 'plain share', textContent: '复制这局的链接', onclick: () => navigator.clipboard.writeText(url).then(() => { share.textContent = '已复制，发到群里吧' }, () => { share.textContent = url }) })
