@@ -56,6 +56,9 @@
   /* ---- 总排名 ---- */
   #me { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; padding: 12px 16px; border: 1px solid var(--bronze); background: linear-gradient(90deg, #2c230c, #0a1a28 70%); font-size: 15px } #me b { display: block; font-size: 17px } #me label b { display: inline } #me p { flex: 1 1 260px; color: #d5ccb6 } #me .plain { margin: 0; padding-inline: 16px } #me .face { --s: 48px } select { min-height: 44px; padding: 0 12px; border: 1px solid var(--gold); background: #0a151d; color: inherit; font: inherit }
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px } .tabs button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); background: #0a1a28; color: #cdbe91; font-size: 15px }
+  #pro { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 16px; padding: 0 20px 0 14px; border: 1.5px solid var(--gold); background: linear-gradient(90deg, #2c230c, #0a1a28); color: var(--gold); font-size: 18px; font-weight: 700 }
+  #pro i { position: relative; width: 46px; height: 26px; border: 1px solid var(--bronze); border-radius: 13px; background: #0a151d } #pro i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--dim); transition: transform .2s }
+  #pro[aria-checked=true] { color: var(--ink); box-shadow: 0 0 18px #c8aa6e59 } #pro[aria-checked=true] i { background: var(--gold) } #pro[aria-checked=true] i::after { background: #010a13; transform: translateX(20px) }
   .tabs button:hover { border-color: var(--gold); color: var(--ink) } .tabs [aria-pressed=true] { border-color: var(--gold); color: var(--ink); background: linear-gradient(#24405a, #0a2436); box-shadow: inset 0 -3px var(--gold) }
   .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 14px; color: var(--dim) } .key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px }
   .D { background: var(--first); color: #fff } .S { background: var(--second); color: #1d1200 } .T { background: var(--tank); color: #001a1f } .V { background: linear-gradient(90deg, #0a5a6e, var(--blue)) }
@@ -156,6 +159,7 @@
   <section class="band" id="ladder"><div>
     <h2>总排名</h2>
     <div id="me"></div>
+    <button id="pro" type="button" role="switch" aria-checked="false"><i></i>高手榜</button>
     <div class="tabs" id="sort" role="group" aria-label="排名依据"></div>
     <p class="key" id="key"></p>
     <ol id="rank"></ol><button class="plain" id="all" type="button"></button>
@@ -266,7 +270,9 @@ const winRate = share(p => p.g.win), night = p => new Date(p.g.t + 288e5).getUTC
 const wins = s => `${s.n} 局赢了 ${count(p => p.g.win)(s)} 局`
 
 // 排名依据：名字、怎么算、怎么显示、是不是平均类
-const SORT = { pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts'), two, 1], n: ['场次', s => s.n, String], dmg: ['场均伤害', mean('dmg'), num, 1], taken: ['场均承伤', mean('taken'), num, 1],
+// 高手榜：去掉只靠承伤第一拿分的局（标记正好是 T），剩下的按场均分排。伤害前二又承伤第一的局照算
+const solid = s => s.log.filter(p => p.mark !== 'T'), proAvg = s => { const v = solid(s); return v.length >= state.need ? v.reduce((n, p) => n + p.pts, 0) / v.length : null }
+const SORT = { pro: ['高手榜', proAvg, two, 1], pts: ['总分', s => s.pts, String], avg: ['场均分', mean('pts'), two, 1], n: ['场次', s => s.n, String], dmg: ['场均伤害', mean('dmg'), num, 1], taken: ['场均承伤', mean('taken'), num, 1],
   k: ['场均击杀', mean('k'), dec, 1], a: ['场均助攻', mean('a'), dec, 1], d: ['场均死亡', mean('d'), dec, 1], kda: ['KDA', kda, two, 1], gold: ['场均经济', mean('gold'), num, 1], join: ['参团率', mean('join'), pct, 1], win: ['胜率', winRate, pct, 1] }
 // 趣味榜：称号、说明、怎么算、怎么显示、小字、从低到高排。称号尽管玩梗，说明要让没看过的人也懂在比什么
 const isD = p => p.mark.includes('D'), isT = p => p.mark.includes('T'), part = f => s => `${s.n} 局里占 ${pct(count(f)(s) / s.n)}`
@@ -320,8 +326,8 @@ const FUN = [
     ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
     ['今晚谁是爹', '单局伤害第一的次数最多', count(isD), times, part(isD)], ['核电站', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'],
     ['人头狗', '场均击杀最多', mean('k'), dec], ['工具人', '场均助攻最多', mean('a'), dec], ['资本家', '场均经济最高', mean('gold'), num],
-    ['KDA 战士', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct], ['典狱长', '场均控制敌人的秒数最多', mean('cc'), n => dec(n) + ' 秒'],
-    ['低保战神', '每 1000 经济打出的伤害最高，穷但能打', ratio(p => p.dmg * 1000, p => p.gold), num], ['赛博奶妈', '场均给队友加的血最多', mean('heal'), num], ['强拆办', '场均推塔最多', mean('tower'), dec], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => { const n = s.log.reduce((n, p) => n + onlyFour(p), 0); return `五杀 ${total('penta')(s)} 次` + (n ? `，另有四杀 ${n} 次` : '') }],
+    ['KDA 战士', 'KDA 最高，（击杀 + 助攻）÷ 死亡', kda, two], ['哪都有你', '参团率最高', mean('join'), pct],
+    ['低保战神', '每 1000 经济打出的伤害最高，穷但能打', ratio(p => p.dmg * 1000, p => p.gold), num], ['五杀收藏家', '五杀次数最多', total('penta'), times, s => { const n = s.log.reduce((n, p) => n + onlyFour(p), 0); return `五杀 ${total('penta')(s)} 次` + (n ? `，另有四杀 ${n} 次` : '') }],
     ['主角光环', '拿胜方 MVP 最多', count(p => p.honor === 1), times, s => `败方最佳 ${count(p => p.honor === 2)(s)} 次`], ['全能 King', '玩过的不同英雄最多，什么都能掏', s => s.heroes.length, n => n + ' 个', s => `一共 ${s.n} 局`] ]],
   ['toilet', '马桶区', () => '什么都往里装的人。承伤第一有 2 分，承伤第二只有味道。', [
     ['金牌马桶', '场均承受伤害最高', mean('taken'), num], ['马桶之王', '单局承伤第一的次数最多', count(isT), times, part(isT)], ['公共厕所', '所有有效局加起来承受的伤害', total('taken'), num, s => s.n + ' 局'],
@@ -434,10 +440,11 @@ function ladder() {
   const [label, f, show, needs] = SORT[by], few = s => needs && f(s) == null
   const list = by === 'pts' ? state.all.map(s => ({ s, v: s.pts, no: s.no })) : placed(state.all.filter(s => !few(s)).map(s => ({ s, v: f(s), n: s.n, avg: s.avg, rate: s.rate }))).concat(state.all.filter(few).map(s => ({ s, v: null, no: '' })))
   const top = Math.max(...list.map(x => x.v ?? 0)) || 1
-  $('sort').replaceChildren(...Object.entries(SORT).filter(([, [, g]]) => state.all.some(s => g(s) != null)).map(([k, [text]]) => {
+  $('pro').setAttribute('aria-checked', by === 'pro')
+  $('sort').replaceChildren(...Object.entries(SORT).filter(([k, [, g]]) => k !== 'pro' && state.all.some(s => g(s) != null)).map(([k, [text]]) => {
     const b = el('button', { type: 'button', textContent: text, onclick: () => { by = k; ladder() } }); b.setAttribute('aria-pressed', k === by); return b
   }))
-  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' }), state.all.some(s => s.move) ? el('span', { textContent: `箭头是 ${dayName(state.last)}这一天的名次升降` }) : null).filter(Boolean) : [el('span', { textContent: needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
+  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' }), state.all.some(s => s.move) ? el('span', { textContent: `箭头是 ${dayName(state.last)}这一天的名次升降` }) : null).filter(Boolean) : [el('span', { textContent: by === 'pro' ? `去掉只拿了承伤第一的局，比场均分。不足 ${state.need} 局的人排在最后。` : needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
   const at = list.findIndex(x => x.s.w === state.me), shown = wide ? list : [...list.slice(0, 10), ...(at >= 10 ? [list[at]] : [])]
   $('rank').replaceChildren(...shown.map(({ s, v, no }) => {
     const [D, S, T] = [...'DST'].map(m => count(p => p.mark.includes(m))(s))
@@ -446,7 +453,7 @@ function ladder() {
     const [n, tag] = s.w.split('#')
     const li = el('li', { className: (v == null ? 'few' : '') + (s.w === state.me ? ' mine' : ''), style: { '--c': s.tier[1] } }, el('b', { className: 'no num' }, String(no), by === 'pts' && s.move ? el('small', { className: s.move > 0 ? 'up' : '', textContent: (s.move > 0 ? '▲' : '▼') + Math.abs(s.move), title: `名次${s.move > 0 ? '升' : '降'}了 ${Math.abs(s.move)} 位` }) : null), face(s.hero, s.w),
       el('button', { type: 'button', className: 'who', onclick: open(s.w) }, n, tag ? el('span', { className: 'tag', textContent: ' #' + tag }) : null, el('span', { className: 'tier', textContent: s.tier[0] })), bar,
-      last5(s), el('span', { className: 'side', textContent: by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
+      last5(by === 'pro' ? { log: solid(s) } : s), el('span', { className: 'side', textContent: by === 'pro' ? `${solid(s).length} 局，去掉 ${s.n - solid(s).length} 局` : by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
     Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, D, S, T].join() })
     return li
   }))
@@ -487,6 +494,7 @@ function daily() {
 }
 let showTodo
 import('./store.js').then(m => { showTodo = m.byId($('gids'), $('gid'), $('gidsay')); if (state) showTodo(board) })        // 主页最上面的「贴对局 ID」，和更新页同一段代码
+$('pro').onclick = () => { by = by === 'pro' ? 'pts' : 'pro'; ladder() }
 $('all').onclick = () => { wide = !wide; ladder() }
 
 function draw() {

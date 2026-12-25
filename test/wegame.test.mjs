@@ -284,6 +284,10 @@ const Q = await panels(); assert.deepEqual(Q.千年老二, ['小乙1 次']); ass
 assert.ok(!P.千年老二 && !P.煮熟的鸭子飞了); assert.deepEqual(P.今晚谁是爹, ['甲3 次']); assert.deepEqual(P.核电站.slice(0, 2), ['甲27', '小乙24'])
 await page(`[...document.querySelectorAll('#sort button')].find(b => b.textContent === '场均分').click()`)
 assert.deepEqual(await page(`[...document.querySelectorAll('#rank li')].map(r => r.querySelector('.no').textContent + r.dataset.who.split('#')[0] + r.querySelector('.val').textContent)`), ['1甲3.67', '2小乙2.00', '2己2.00', '4べ戊1.00', '5丙0.67', '6丁0.00'])
+// 高手榜：只拿了承伤第一的局整局去掉。再点一下开关回到总分榜
+const top6 = () => page(`[...document.querySelectorAll('#rank li')].map(r => r.dataset.who.split('#')[0] + r.querySelector('.val').textContent + r.querySelector('.side').textContent)`)
+await page(`document.querySelector('#pro').click()`); assert.deepEqual(await top6(), ['甲3.673 局，去掉 0 局', '小乙2.003 局，去掉 0 局', '丙0.673 局，去掉 0 局', 'べ戊0.001 局，去掉 1 局', '丁0.003 局，去掉 0 局', '己局数不够0 局，去掉 1 局'])
+await page(`document.querySelector('#pro').click()`); assert.equal(await page(`document.querySelector('#pro').getAttribute('aria-checked') + document.querySelector('#sort [aria-pressed=true]').textContent`), 'false总分')
 await page(`[...document.querySelectorAll('.who')].find(b => b.textContent.startsWith('己')).click()`)
 assert.equal(await page(`document.querySelector('#title').textContent + document.querySelectorAll('dialog details').length`), '己1'); await page(`document.querySelector('#shut').click()`)
 
