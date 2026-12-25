@@ -69,6 +69,7 @@ export async function HEX() {
   }
   const games = load('games', {})   // 对局编号 → { t 开始时间, bad 重开, ps 十个人 }
   const ids = load('ids', {})       // 游戏名#编号 → { u 不变的 openid, last/floor 上次拉到哪 }。改名后旧名字仍然认得
+  const quiet = load('quiet', {})   // 游戏名#编号 → 上次发现他隐藏了战绩或者搜不到的时间
   // 名单、起止时间、已有的局都以网页为准，谁来更新都一样。edited：在这里改过名单或时间，发布时才带上
   let board, known, edited = false, read
   // 别人在网页上贴了对局 ID 等着补的（board.todo）。owed：该给个交代的编号。solved：查清了不算分的 → 公开的原因，发布时带过去
@@ -177,18 +178,23 @@ export async function HEX() {
   async function update() {
     const list = people(), floor = day('from', 0), out = [], began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
     let failed = 0, whole = true; sent = 0
-    // 平均每五次有一次悄悄从起始时间重看所有人的列表，补上平时漏掉的局（已有的局不重读详情）。界面上不提，也不给按钮：群主要傻瓜式的。
-    // 用随机就不用找地方存「大家一共查了几次」。第一次用的人不抽：他本来就要多花十几次请求认人，再加从头查更容易撞上人机验证
+    // 平均每五次有一次悄悄多往前看一天，补上平时漏掉的局（已有的局不重读详情）。界面上不提，也不给按钮：群主要傻瓜式的。
+    // 踩过的坑（2026-12-25）：以前是从开赛日看起，开赛三天就要一百多次请求、两分多钟，而且一天比一天慢，群主说「越来越慢」。
+    // 还试算过平时只问一部分人（一局五个人，问到一个就能发现）：隔三小时以上才更新时会漏掉新凑的队，所以没用
+    // 用随机就不用找地方存「大家一共查了几次」。第一次用的人不抽：他本来就要多花十几次请求认人，再多看一天更容易撞上人机验证
     const full = Object.keys(ids).length > 0 && Math.random() < 1 / 5
     try {
       for (const [i, p] of list.entries()) {
         say(`正在读战绩列表：${p.who.split('#')[0]}`, i / list.length / 2)
+        // 隐藏了战绩的、搜不到的，问了也是白问，一天只问一次。他们的局照样从队友的记录里认
+        if (!full && Date.now() - quiet[p.id] < DAY) { p.lost = !ids[p.id]; continue }
+        delete quiet[p.id]
         if (!ids[p.id]) await meet(need, shut)
         if (!ids[p.id]) {
           const r = await api('SearchPlayer', { nickname: p.id })
           const hit = r.players?.find(x => +x.area === AREA && +x.tag_num === +p.id.split('#')[1])
           const u = hit?.openid ?? openids().get(p.id)    // 搜索偶尔搜不到真实存在的人，从同局队友的记录里认
-          if (!u) { p.lost = true; continue }
+          if (!u) { p.lost = true; quiet[p.id] = Date.now(); continue }
           ids[p.id] = { u }; need.delete(p.id)
         }
         const me = ids[p.id]
@@ -196,10 +202,10 @@ export async function HEX() {
         // 112 局里最长 33 分钟，所以半小时不够；1 小时和半小时花的请求一样多，一页就有 10 局
         // 名单里带 t（加进来的时间）的是直接改 data.json 加的新人：上次查全时还没有他，要从头查一遍，不然他以前的局全漏
         const covered = floor >= board.from && board.list.some(x => x.id === p.id && !(x.t > board.read)) ? board.read ?? 0 : 0
-        const since = full ? floor : Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 36e5)
+        const since = Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 36e5 - (full ? DAY : 0))
         for (let offset = 0; ; offset += 10) {            // 一次最多 10 局，要 20 局会报错
           const r = await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
-          if (r.hidden) { notes.push(`${p.who} 隐藏了战绩，已从队友的记录里补`); break }
+          if (r.hidden) { quiet[p.id] = Date.now(); notes.push(`${p.who} 隐藏了战绩，已从队友的记录里补`); break }
           if (!r.battles) { whole = false; notes.push(`${p.who} 的战绩没读完（${r.code}），再更新一次`); break }
           for (const b of r.battles) {
             if (!QUEUES.has(+b.game_queue_id) || +b.game_start_time < since) continue
@@ -243,7 +249,7 @@ export async function HEX() {
       await look(pending(), out)
       finish(out.filter(Boolean).join('\n'))
     } catch (e) { finish([...out, e.message].filter(Boolean).join('\n')) }
-    finally { save('games', games); save('ids', ids); $('notes').textContent = notes.join('\n'); render() }
+    finally { save('games', games); save('ids', ids); save('quiet', quiet); $('notes').textContent = notes.join('\n'); render() }
   }
 
   // 输入框必须是 textarea：单行的 input 会吃掉换行，一行一个贴进来会粘成一串数字。

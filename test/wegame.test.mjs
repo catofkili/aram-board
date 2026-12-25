@@ -75,7 +75,7 @@ const reply = (fn, b) => {
 }
 // 页面里的操作：点书签链接 → 填白名单 → 点更新，三次；把看到的东西送回来
 const driver = `
-Math.random = () => .9        // 不抽中「从头查」，要测它的时候再改
+Math.random = () => .9        // 不抽中「多看一天」，要测它的时候再改
 const st = setTimeout; window.setTimeout = (f, ms) => st(f, ms / 100)
 const send = (p, x) => fetch(p, { method: 'POST', body: JSON.stringify(x) })
 onunhandledrejection = e => send('/error', String(e.reason?.stack ?? e.reason))
@@ -312,14 +312,15 @@ seed({ read: now }); await newbie(7); assert.equal(n(7, 'GetBattleList', 'o甲')
 add('9', .01, [...'甲乙丙丁戊']); assert.match(await newbie(8), /^有 1 局新的。点「发布到网页」/); assert.equal(n(8, 'GetBattleDetail'), 3, '认人两局 + 新的一局')
 await wg(`localStorage['hex.ran'] = Date.now(); document.querySelector('a').click()`); await new Promise(r => setTimeout(r, 600)); assert.equal(n(8, 'GetBattleDetail'), 3, '刚查过，不自动再查')
 seed({ updated: now - 5 * 6e4 }); assert.match(await newbie(9), /^\d 分钟前才更新过，不用再查。/); assert.equal(log.filter(l => l[0] === 9).length, 0, '别人半小时内更新过，一次都不查')
-// 平时只看上次更新前 1 小时之后的局；五分之一的机会悄悄从头查，补上更早漏掉的。第一次用的人不抽
+// 平时只看上次更新前 1 小时之后的局；五分之一的机会悄悄多看一天，补上更早漏掉的。第一次用的人不抽
 delete G[9]; const ago = m => m / 1440, S = x => `document.getElementById('hex-board').shadowRoot.getElementById('${x}')`
-add('10', ago(150), [...'甲乙丙丁戊']); add('11', ago(200), [...'甲乙丙丁戊']); seed({ read: now - 2 * 36e5 }); await wg('Math.random = () => .1')
-assert.match(await newbie(10), /^有 1 局新的/, '上次更新是 2 小时前：150 分钟前的算，200 分钟前的不看；第一次用不从头查')
+add('10', ago(150), [...'甲乙丙丁戊']); add('11', ago(200), [...'甲乙丙丁戊']); add('12', ago(2000), [...'甲乙丙丁戊']); seed({ read: now - 2 * 36e5 }); await wg('Math.random = () => .1')
+assert.match(await newbie(10), /^有 1 局新的/, '上次更新是 2 小时前：150 分钟前的算，200 分钟前的不看；第一次用不多看')
 const again = async r => { run = r; await wg(`${S('update')}.onclick()`); return wg(`${S('say')}.textContent`) }
 await wg('Math.random = () => .2'); assert.match(await again(11), /^有 1 局新的/, '没抽中'); assert.equal(n(11, 'GetBattleList', 'o甲'), 1)
-await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，从头查'); assert.ok(n(12, 'GetBattleList', 'o甲') > 1); assert.equal(n(12, 'GetBattleDetail'), 1, '从头查也不重读已有的局')
-delete G[10]; delete G[11]; repo.text = keep
+await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，多看一天：200 分钟前的补上，33 小时前的不看'); assert.equal(n(12, 'GetBattleDetail'), 1, '已有的局不重读')
+assert.deepEqual([10, 11, 12].map(r => n(r, 'GetBattleList', 'o丙')), [1, 0, 1], '隐藏了战绩的一天只问一次，抽中了才再问')
+delete G[10]; delete G[11]; delete G[12]; repo.text = keep
 // 贴对局 ID：一局一次请求；不算分的说清楚原因；正在从头查的时候贴，先停下查这几局
 add('20000001', ago(300), [...'甲乙丙丁戊']); add('20000002', ago(310), [...'甲乙丙丁外']); add('20000003', ago(320), [...'甲乙丙丁戊'], { early: 1 }); add('20000004', ago(330), [...'甲乙丙丁戊'], { queue: 450 }); seed({ updated: now })
 const paste = async (r, text) => { run = r; await wg(`${S('gid')}.value = ${JSON.stringify(text)}; ${S('one')}.onsubmit({ preventDefault() {} })`); return wg(`${S('say')}.textContent + '|' + ${S('publish')}.hidden`) }
@@ -327,7 +328,7 @@ await newbie(13); const got = await paste(14, 'HN1_20000001，20000002 20000003\
 assert.match(got, /20000001：.*算分。\n20000002：.*不算分，队里这些人不在名单上：外#9。\n20000003：重开局.*\n20000004：不是海克斯大乱斗.*\n20000005：查不到.*\n有 1 局还没发布.*\|false$/s)
 assert.deepEqual([n(14, 'SearchPlayer'), n(14, 'GetBattleDetail'), n(14, 'GetBattleList')], [1, 5, 0]); assert.match(await paste(15, '随便写的'), /没看到对局 ID/)
 seed({ read: now }); run = 16; await wg(`window.setTimeout = st; document.getElementById('hex-board').remove(); localStorage.clear(); document.querySelector('a').click()`); await wait(() => wg(`!!window.hexBusy`), '自动开始查')
-assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再从头查')
+assert.match(await paste(17, '20000001'), /^20000001：.*算分。\n有 1 局/); assert.equal(n(17, 'GetBattleList'), 0, '贴了 ID 就不再接着查')
 await wg('window.setTimeout = (f, ms) => st(f, ms / 100)')          // 上面这条要按真实速度跑，快进一百倍的话还没贴就查完了
 // 别人在网页上贴的（data.json 的 todo）：刚更新过也只查这几局；正常更新时顺手查掉。已有结论的、已经在榜上的不查
 const day2 = now - 2 * DAY, owe = [{ id: '20000001', t: now }, { id: '20000002', t: now }, { id: '20000005', t: now }, { id: '20000006', t: day2 }, { id: '../x', t: now }, { id: '20000004', t: now, say: '不是海克斯大乱斗，不算' }]
