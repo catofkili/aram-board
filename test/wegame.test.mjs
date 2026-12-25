@@ -220,6 +220,8 @@ assert.match(await page(`[...document.querySelectorAll('.board')].find(b => b.qu
 assert.equal(await page(`document.querySelector('#rank .last').textContent`), '353')
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.炮台成精.slice(0, 2), ['甲9', '小乙8'])
 assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.deepEqual(P.瘟神.slice(0, 1), ['己0%']); assert.deepEqual(P.气得睡不着, ['丙差 1', '丙差 1'])
+// 每人三局都用同一个英雄。场均 1.4 分以上才算绝活，不到 1 分算绝症，中间的两边都不上
+assert.deepEqual(P.绝活哥, ['甲的3.67 分', '小乙的2.00 分']); assert.deepEqual(P.绝症哥, ['丁的0.00 分', '丙的0.67 分'])
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])

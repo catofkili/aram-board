@@ -398,11 +398,14 @@ const chart = (list, kind, look, low) => placed(list.map(x => { const y = { ...x
 function meta() {
   const many = Math.max(4, state.need), hero = k => ({ hero: k, label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
   const picks = tally(p => p.hero ? [p.hero] : []), some = picks.filter(x => x.n > 3), mid = some.map(x => x.n).sort((a, b) => a - b)[Math.floor(some.length / 2)]
-  const skill = tally(p => p.hero ? [p.w + '\n' + p.hero] : []).filter(x => x.n > 3), pro = k => { const [w, h] = k.split('\n'); return { hero: +h, label: `${short(w)}的${heroName(+h)}`, faces: () => [face(+h)] } }
+  // 踩过的坑（2026-12-25）：绝活哥以前只要求超过 3 局、不看分数，结果全群只有乃cr的伊泽瑞尔打满 4 局，0 分也排第一。
+  // 大乱斗英雄随机，三天里同一个人同一个英雄最多 4 局，所以门槛放到 3 局；一局五个人分 7 分，人均 1.4，到了才算绝活，不到 1 分算绝症
+  const skill = tally(p => p.hero ? [p.w + '\n' + p.hero] : []).filter(x => x.n >= 3), pro = k => { const [w, h] = k.split('\n'); return { hero: +h, label: `${short(w)}的${heroName(+h)}`, faces: () => [face(+h)] } }
   const gears = kind => { const all = tally(p => gearOf(p, kind)); return [all, all.filter(x => x.n >= many)] }, [items, goodItems] = gears('items'), [augs, goodAugs] = gears('augs')
   return [
-    ['heroes', '英雄榜', '按平均每局拿的分排，同分看胜率。除了最抢手，都要被选超过 3 场。', [
-      panel('版本答案', '得分最高英雄', chart(some, SCORE, hero)), panel('闷声发大财', `冷门高分英雄，只被选过 4 到 ${mid} 场`, chart(some.filter(x => x.n <= mid), SCORE, hero)), panel('绝活哥', '同一个人用同一个英雄，平均得分最高', chart(skill, SCORE, pro)),
+    ['heroes', '英雄榜', '按平均每局拿的分排，同分看胜率。英雄的榜除了最抢手，都要被选超过 3 场。', [
+      panel('版本答案', '得分最高英雄', chart(some, SCORE, hero)), panel('闷声发大财', `冷门高分英雄，只被选过 4 到 ${mid} 场`, chart(some.filter(x => x.n <= mid), SCORE, hero)), panel('绝活哥', '同一个英雄玩了 3 局以上，场均得分最高', chart(skill.filter(x => x.pts / x.n >= 1.4), SCORE, pro)),
+      panel('绝症哥', '同一个英雄玩了 3 局以上，场均还不到 1 分', chart(skill.filter(x => x.pts / x.n < 1), SCORE, pro, true)),
       panel('全村都在抢', '最抢手英雄，被选的次数最多', chart(picks, USED, hero)), panel('谁选谁倒霉', '得分最低英雄', chart(some, SCORE, hero, true)), panel('选了就赢', '胜率最高英雄', chart(some, WON, hero)) ]],
     ['gear', '装备和海克斯', `按拿到它的人平均每局得几分排，同分看胜率。高分和低分榜要用过 ${many} 次以上。装备只算成装，看的是一局结束时身上的。`, [
       panel('高分海克斯', '拿到它的人平均得分最高', chart(goodAugs, SCORE, item('augs'))), panel('最抢手海克斯', '被拿的次数最多', chart(augs, USED, item('augs'))), panel('坑人海克斯', '拿到它的人平均得分最低', chart(goodAugs, SCORE, item('augs'), true)),
