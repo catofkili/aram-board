@@ -328,9 +328,17 @@ const duration = sec => {
 }
 // log 是倒序。连续性看上一局结束到下一局开局，跨午夜也不断。
 function longestSession(log) {
-  let run, best
-  for (const { g } of log.slice().reverse()) {
-    if (!run || g.t - run.end > 3600000) run = { start: g.t, n: 0 }
+  let run, best, seen
+  for (const { g, five } of log.slice().reverse()) {
+    if (!run || g.t - run.end > 3600000) {
+      run = { start: g.t, n: 0, changes: 0 }
+      seen = new Set()
+    }
+    // 首局全员作为基准，换回老队友不重复计数。
+    for (const { w } of five) if (!seen.has(w)) {
+      if (run.n) run.changes++
+      seen.add(w)
+    }
     run.end = g.t + g.sec * 1000
     run.n++
     const sec = (run.end - run.start) / 1000
@@ -356,7 +364,7 @@ const FUN = [
   ['grind', '上分全靠肝', () => `平均和比例类的榜，打满 ${state.need} 局才能上。`, [
     ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分，胜率 ${pct(s.rate)}`], ['你又双收了？', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`],
     ['肝帝', '有效局打得最多，建议体检', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return `${h ? `一共 ${dec(h)} 小时，` : ''}拿了 ${s.pts} 分` }], ['阎王预约名单', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}，深夜场均 ${two(s.log.filter(night).reduce((n, p) => n + p.pts, 0) / count(night)(s))} 分`],
-    ['耐久回', '连续游玩最长，局间休息不超过 1 小时，含休息时间', s => s.session.sec, duration, ({ session: r }) => `${fmt(r.start, DAY)} ${fmt(r.start, CLOCK)} 起 · ${r.n} 局`],
+    ['耐久回', '连续游玩最长，局间休息不超过 1 小时，含休息时间', s => s.session.sec, duration, ({ session: r }) => `${fmt(r.start, DAY)} ${fmt(r.start, CLOCK)} 起 · ${r.n} 局 · 换了 ${r.changes} 位队友`],
     ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games] ]],
   ['hall', '名人堂', () => '', [
     ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
