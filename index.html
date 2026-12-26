@@ -77,6 +77,20 @@
   .team { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px } .team > span { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px } .team .face { --s: 32px } .nm { flex: 1; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } .team .num { color: #e8cf94 }
 
   /* ---- 趣味榜 ---- */
+  #changes { margin: 14px 0; padding: 10px 14px; background: #0c282e; border-left: 3px solid #52d7c2; color: #8df1dc }
+  .changeTools { display: flex; align-items: flex-start; gap: 8px }
+  #onlyChanges { order: 1; color: #8df1dc; margin: 14px 0; padding: 0 10px; font-size: 14px; border-color: #347574 }
+  #changes { flex: 1; min-width: 0 }
+  #onlyChanges[hidden] { display: none }
+  #fun.filtered .board:not(.changed), #fun.filtered section:not(:has(.board.changed)), #fun.filtered .swipe, nav a[hidden] { display: none }
+  #changes summary { cursor: pointer; font-weight: 700 }
+  #changes button { margin: 9px 8px 0 0; padding: 5px 9px; border: 1px solid #347574; color: var(--ink); background: #0b1c2a; font-size: 14px }
+  #changes button:hover { border-color: #8df1dc }
+  .board.changed, #rank.changed { scroll-margin-top: 75px }
+  .board.changed { outline: 2px solid #52d7c2; outline-offset: -2px }
+  .changed h3::after, .shift::before { content: '前三变动'; display: inline-block; margin-left: 8px; padding: 2px 5px; font: 600 12px/1.4 system-ui; vertical-align: middle; background: #76ead4; color: #062027; white-space: nowrap }
+  .shift::before { content: attr(data-shift); margin: 0 5px 0 0 }
+  .line:has(.shift), #rank li:has(.shift) { box-shadow: inset 3px 0 #52d7c2; background-color: #10403e66 }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; margin-top: 22px }
   .board { position: relative; padding: 16px 16px 10px; background: linear-gradient(#0d2233, #071019); border: 1px solid; border-image: linear-gradient(var(--gold), var(--edge) 40%, #1c2a35) 1 }
   .board, .board > div { display: flex; flex-direction: column } .board > div { flex: 1 }
@@ -163,6 +177,8 @@
   <section class="band" id="ladder"><div>
     <h2>总排名</h2>
     <div id="me"></div>
+    <div class="changeTools"><button type="button" class="plain" id="onlyChanges" aria-pressed="false" hidden>只看变动</button>
+    <details id="changes" hidden></details></div>
     <button id="pro" type="button" role="switch" aria-checked="false"><i></i>高手榜</button>
     <div class="tabs" id="sort" role="group" aria-label="排名依据"></div>
     <p class="key" id="key"></p>
@@ -414,6 +430,80 @@ const worth = x => `场均 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`
 const leaders = ([, , f, show, sub, low, favorite]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, avg: s.avg, rate: s.rate, hero: favorite ? favorite(s) : s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: (sub ?? worth)(x.s) }))
 const open = w => () => visit('#p/' + encodeURIComponent(w))
 
+// 名次快照只留在本浏览器。英雄表、装备表异步到达会重画同一版，不能拿刚写入的名次和自己比较。
+let visitKey, previous, snapshot
+function rankKey() {
+  const id = board.list.find(p => short(p.id) === localStorage.hexMe)?.id
+  return id && 'hexTop3:' + board.from + ':' + id
+}
+function beginRanks() {
+  const key = rankKey()
+  if (visitKey !== key || snapshot?.updated !== board.updated) {
+    previous = {}
+    try {
+      const saved = key && JSON.parse(localStorage.getItem(key))
+      if (saved?.updated <= board.updated) previous = saved.ranks ?? {}
+    } catch {}
+    visitKey = key
+    $('changes').open = false
+    $('fun').classList.remove('filtered')
+  }
+  snapshot = { updated: board.updated, ranks: { ...previous } }
+  state.changes = new Map()
+}
+function markRanks(title, list, box, rows) {
+  if (!visitKey) return
+  const old = previous[title], now = {}
+  for (const [i, x] of list.entries()) {
+    if (!x.no || x.no > 3) break
+    // 英雄、出装和对局榜比较实际条目，不能用旁边的常用玩家代替。
+    const id = JSON.stringify(x.key ?? x.x?.g?.id ?? (x.p ? [x.p.g.id, x.who] : x.who))
+    now[id] = x.no
+    if (old && old[id] !== x.no && rows[i]) {
+      const name = rows[i].querySelector('.n, .who')
+      name.classList.add('shift')
+      name.dataset.shift = old[id] ? `第${old[id]}→${x.no}` : '新进'
+    }
+  }
+  snapshot.ranks[title] = now
+  if (!old || Object.keys(old).length === Object.keys(now).length && Object.keys(old).every(k => old[k] === now[k])) return
+  box.classList.add('changed')
+  state.changes.set(title, box)
+}
+function filterChanges(on) {
+  $('fun').classList.toggle('filtered', on)
+  $('onlyChanges').textContent = on ? '显示全部' : '只看变动'
+  $('onlyChanges').setAttribute('aria-pressed', on)
+  for (const link of $('nav').children) {
+    const section = $(link.hash.slice(1))
+    link.hidden = on && section !== $('ladder') && !section.querySelector('.board.changed')
+  }
+}
+$('onlyChanges').onclick = () => {
+  const on = !$('fun').classList.contains('filtered')
+  filterChanges(on)
+  $('changes').open = false
+  if (on) {
+    by = 'pts'; ladder()
+    state.changes.values().next().value.scrollIntoView({ block: 'start', inline: 'center' })
+  }
+}
+function showChanges() {
+  const bar = $('changes'), changes = state.changes
+  $('onlyChanges').hidden = bar.hidden = !changes.size
+  filterChanges(changes.size > 0 && $('fun').classList.contains('filtered'))
+  bar.replaceChildren(el('summary', { textContent: `${changes.size} 个榜的前三名有变动` }),
+    ...Array.from(changes, ([title, box]) => el('button', { type: 'button', textContent: title, onclick: () => {
+      if (box === $('rank')) { by = 'pts'; ladder() }
+      const rows = box.querySelector('.rows')
+      if (rows) rows.scrollTop = 0
+      box.scrollIntoView({ block: 'center', inline: 'center' })
+    } })))
+  if (!visitKey || document.hidden || visitKey !== rankKey()) return
+  try {
+    if (!(JSON.parse(localStorage.getItem(visitKey))?.updated > snapshot.updated)) localStorage.setItem(visitKey, JSON.stringify(snapshot))
+  } catch {}
+}
 function panel(title, desc, list, limit = 3) {
   if (!list.length) return null
   const inner = el('div'), box = el('div', { className: 'board' }, inner)
@@ -429,6 +519,7 @@ function panel(title, desc, list, limit = 3) {
     const tip = el('span', { className: 'nudge', textContent: '往下滑，看全部 ' + list.length + ' 个' }); box.append(tip); setTimeout(() => tip.remove(), 3000)
     rows.addEventListener('scroll', () => { localStorage.hexRolled = 1; tip.remove() }, { once: true })
   }
+  markRanks(title, list, box, rows.children)
   inner.append(el('h3', { textContent: title }), el('p', { textContent: desc }), rows)
   return box
 }
@@ -450,7 +541,7 @@ function tally(keys) {
 const USED = [x => x.n, times, x => worth(x)], SCORE = [x => x.avg, x => two(x) + ' 分', x => `用了 ${x.n} 次，胜率 ${pct(x.rate)}`], WON = [x => x.rate, pct, x => `用了 ${x.n} 次，场均 ${two(x.avg)} 分`]
 const chart = (list, kind, look, low) => placed(list.map(x => { const y = { ...x, avg: x.pts / x.n, rate: x.win / x.n }; return { ...y, v: kind[0](y) } }), low, kind === SCORE).map(x => {
   const [fan, n] = [...x.by].sort((a, b) => b[1] - a[1])[0]
-  return { ...look(x.k), who: [fan], no: x.no, text: kind[1](x.v), sub: kind[2](x) + (x.by.size > 1 && n > 1 ? `，${short(fan)}用得最多（${n} 次）` : '') }
+  return { ...look(x.k), key: x.k, who: [fan], no: x.no, text: kind[1](x.v), sub: kind[2](x) + (x.by.size > 1 && n > 1 ? `，${short(fan)}用得最多（${n} 次）` : '') }
 })
 function meta() {
   const many = Math.max(4, state.need), hero = k => ({ hero: k, label: heroName(k) || '英雄 ' + k, faces: () => [face(k)] }), item = kind => k => ({ label: k, faces: () => [gearFace(kind, k)] })
@@ -508,6 +599,8 @@ function ladder() {
     Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, D, S, T].join() })
     return li
   }))
+  $('rank').classList.remove('changed')
+  if (by === 'pts') markRanks('总排名', list.map(x => ({ no: x.no, key: x.s.w })), $('rank'), $('rank').children)
   $('all').hidden = list.length <= 10; $('all').textContent = wide ? '只看前 10 名' : `看全部 ${list.length} 人`
 }
 // 选一次「我是谁」，全站标出自己。和发布时署的名字是同一个
@@ -563,6 +656,8 @@ function draw() {
   $('tops').replaceChildren(...order.map(s => el('button', { type: 'button', className: 'card', style: { '--c': s.tier[1] }, onclick: open(s.w) }, picture(s.hero, s === all[0] && innerWidth <= 760 ? 'centerImg' : 'loadingImg', 'eager'),
     el('span', { className: 'info' }, el('span', { className: 'rank', textContent: s.tier[0] }), el('b', { textContent: short(s.w) }), el('span', { className: 'num gilt', textContent: s.pts }), el('small', { textContent: `${s.n} 局` }), heroName(s.hero) ? el('small', { textContent: '最常用 ' + heroName(s.hero) }) : null))))
 
+  beginRanks()
+  if (by !== 'pts') markRanks('总排名', all.map(s => ({ no: s.no, key: s.w })), $('rank'), [])
   ladder()
   const boards = FUN.map(([id, title, lead, items]) => [id, title, lead?.(), items.map(x => ({ title: x[0], desc: x[1], low: x[5], list: leaders(x) }))])
   state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
@@ -590,7 +685,7 @@ function draw() {
     panel('最正确的五个人', '固定五人胜率最高，同胜率时多打的排前面', crewRank(t => t.wins / t.n, pct), 6),
     panel('最肝车队', '固定五人累计对局时间最长，不含局间休息', crewRank(t => t.sec, duration), 6)].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
-  mine(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
+  mine(); showChanges(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
 }
 // 导航标出现在看到哪一区
 const spy = new IntersectionObserver(list => { for (const { target } of list.filter(e => e.isIntersecting)) for (const a of $('nav').children) { const on = a.hash === '#' + target.id; if (!on) a.removeAttribute('aria-current'); else a.ariaCurrent = 'true'; if (on) $('nav').scrollTo({ left: a.offsetLeft - $('nav').clientWidth / 2 + a.offsetWidth / 2 }) } }, { rootMargin: '-30% 0px -69% 0px' })
@@ -702,7 +797,7 @@ const refresh = async () => {
   timer = setTimeout(() => refresh().catch(() => {}), 1e4)
 }
 // 早就开着的标签页，切回来时重读一次。没变的话服务器只回一句「没变」，很省
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (localStorage.hexNew || Date.now() - asked > 3e4)) refresh().catch(() => {}) })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && snapshot) showChanges(); if (!document.hidden && (localStorage.hexNew || Date.now() - asked > 3e4)) refresh().catch(() => {}) })
 refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。' })
 
 // ---- 发布 ----
