@@ -366,6 +366,13 @@ const FUN = [
     ['肝帝', '有效局打得最多，建议体检', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return `${h ? `一共 ${dec(h)} 小时，` : ''}拿了 ${s.pts} 分` }], ['阎王预约名单', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}，深夜场均 ${two(s.log.filter(night).reduce((n, p) => n + p.pts, 0) / count(night)(s))} 分`],
     ['耐久回', '连续游玩最长，局间休息不超过 1 小时，含休息时间', s => s.session.sec, duration, ({ session: r }) => `${fmt(r.start, DAY)} ${fmt(r.start, CLOCK)} 起 · ${r.n} 局 · 换了 ${r.changes} 位队友`],
     ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games] ]],
+  ['roles', '定位偏好', () => `按个人有效局数占比排名，打满 ${state.need} 局上榜。多定位英雄在对应榜单各计一次。`,
+    Object.entries({ marksman: '射手', tank: '坦克', fighter: '战士', assassin: '刺客', support: '辅助', mage: '法师' }).map(([role, name]) => {
+      const matches = p => heroes.get(p.hero)?.roles?.includes(role)
+      const favorite = s => s.heroes.find(matches)?.hero
+      return ['最爱玩' + name, name + '场次占个人总场次的比例', share(matches), pct,
+        s => `${count(matches)(s)} / ${s.n} 局 · 常用${heroName(favorite(s))}`, false, favorite]
+    })],
   ['hall', '名人堂', () => '', [
     ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
     ['今晚谁是爹', '单局伤害第一的次数最多', count(isD), times, part(isD)], ['核电站', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'],
@@ -404,7 +411,7 @@ const placed = (list, low, strict) => {
   return list
 }
 const worth = x => `场均 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`
-const leaders = ([, , f, show, sub, low]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, avg: s.avg, rate: s.rate, hero: s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: (sub ?? worth)(x.s) }))
+const leaders = ([, , f, show, sub, low, favorite]) => placed(state.all.map(s => ({ who: [s.w], v: f(s), n: s.n, avg: s.avg, rate: s.rate, hero: favorite ? favorite(s) : s.hero, s })).filter(x => x.v != null && (low || x.v > 0)), low).map(x => ({ ...x, text: show(x.v), sub: (sub ?? worth)(x.s) }))
 const open = w => () => visit('#p/' + encodeURIComponent(w))
 
 function panel(title, desc, list, limit = 3) {
