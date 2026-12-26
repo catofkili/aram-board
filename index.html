@@ -304,6 +304,9 @@ function crunch() {
     const h = new Map(); for (const p of s.log) if (p.hero) { const x = h.get(p.hero) ?? { hero: p.hero, n: 0, win: 0 }; x.n++; x.win += p.g.win; h.set(p.hero, x) }
     s.heroes = [...h.values()].sort((a, b) => b.n - a.n || b.win - a.win); s.hero = s.heroes[0]?.hero
   }
+  // 名次升降：和最近这天开打之前的排名比。那之前没打过的人没有旧名次
+  const prior = all.map(s => ({ s, v: s.log.filter(p => dayOf(p.g.t) < last) })).filter(x => x.v.length).map(x => ({ s: x.s, v: x.v.reduce((n, p) => n + p.pts, 0) }))
+  for (const x of prior) x.s.move = prior.filter(y => y.v > x.v).length + 1 - x.s.no
   // 平均和比例类要打够局数才排，不然打一局拿五分的人永远第一
   return { rows, all, plays, fives, last, me: board.list?.find(p => p.id.split('#')[0] === localStorage.hexMe)?.who, odd: oddities(plays), pairs: [...pairs.values()], of: new Map(all.map(s => [s.w, s])), need: Math.max(1, Math.min(10, Math.ceil(Math.max(0, ...all.map(s => s.n)) / 4))) }
 }
@@ -789,7 +792,7 @@ function ladder() {
   $('sort').replaceChildren(...Object.entries(SORT).filter(([k, [, g]]) => k !== 'pro' && state.all.some(s => g(s) != null)).map(([k, [text]]) => {
     const b = el('button', { type: 'button', textContent: text, onclick: () => { by = k; ladder() } }); b.setAttribute('aria-pressed', k === by); return b
   }))
-  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' })) : [el('span', { textContent: by === 'pro' ? `去掉只拿了承伤第一的局，比场均分。箭头表示相对总分榜的名次差。不足 ${state.need} 局的人排在最后。` : needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
+  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' }), el('span', { textContent: dayName(state.last) + '名次升降，与当天开打前比' })) : [el('span', { textContent: by === 'pro' ? `去掉只拿了承伤第一的局，比场均分。箭头表示相对总分榜的名次差。不足 ${state.need} 局的人排在最后。` : needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
   const at = list.findIndex(x => x.s.w === state.me), shown = wide ? list : [...list.slice(0, 10), ...(at >= 10 ? [list[at]] : [])]
   if ($('rank').readRow) { seen.unobserve($('rank').readRow); stopReading($('rank').readRow) }
   $('rank').replaceChildren(...shown.map(({ s, v, no }) => {
@@ -798,8 +801,8 @@ function ladder() {
     if (by === 'pts') { bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `伤害第一 ${D} 次，伤害第二 ${S} 次，承伤第一 ${T} 次`) }
     const [n, tag] = s.w.split('#')
     // 同一时刻两种排名的差值，与上次查看后的变动提醒无关。
-    const diff = by === 'pro' && v != null ? s.no - no : 0
-    const arrow = diff ? el('small', { className: diff > 0 ? 'up' : '', textContent: (diff > 0 ? '▲' : '▼') + Math.abs(diff), title: '总分榜第' + s.no + '名' }) : null
+    const diff = by === 'pts' ? s.move : by === 'pro' && v != null ? s.no - no : 0
+    const arrow = diff ? el('small', { className: diff > 0 ? 'up' : '', textContent: (diff > 0 ? '▲' : '▼') + Math.abs(diff), title: by === 'pts' ? dayName(state.last) + '开打前第' + (s.no + diff) + '名' : '总分榜第' + s.no + '名' }) : null
     const li = el('li', { className: (v == null ? 'few' : '') + (s.w === state.me ? ' mine' : ''), style: { '--c': s.tier[1] } }, el('b', { className: 'no num' }, String(no), arrow), face(s.hero, s.w),
       el('button', { type: 'button', className: 'who', onclick: open(s.w) }, n, tag ? el('span', { className: 'tag', textContent: ' #' + tag }) : null, el('span', { className: 'tier', textContent: s.tier[0] })), bar,
       last5(by === 'pro' ? { log: solid(s) } : s), el('span', { className: 'side', textContent: by === 'pro' ? `${solid(s).length} 局，去掉 ${s.n - solid(s).length} 局` : by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
