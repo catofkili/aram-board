@@ -65,7 +65,7 @@
   #rank { margin-top: 14px; border-top: 1px solid var(--edge) }
   #rank li { position: relative; display: grid; grid-template-columns: 36px 44px minmax(0, 220px) minmax(0, 1fr) 128px 140px 92px; gap: 14px; align-items: center; min-height: 60px; padding: 6px 12px 6px 4px; border-bottom: 1px solid #1c2a35; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 38%) }
   #rank li:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 32%, transparent), #0a2030 60%) }
-  .no { text-align: center; font-size: 20px; line-height: 1.15; color: var(--c) } .who { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: #8d897c } .tier { display: block; font-size: 13px; font-weight: 400; color: var(--c) }
+  .no { text-align: center; font-size: 20px; line-height: 1.15; color: var(--c) } .no small { display:block; font:600 12px/1.2 system-ui; color:#f0808c; white-space:nowrap } .no .up { color:#5fd39a } .who { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .who::after { content: ""; position: absolute; inset: 0 } .tag { font-size: 13px; font-weight: 400; color: #8d897c } .tier { display: block; font-size: 13px; font-weight: 400; color: var(--c) }
   .last { display: flex; gap: 3px; justify-content: flex-end } .last i { width: 22px; height: 22px; font: 700 14px/22px var(--num); text-align: center; background: #6d2430; color: #ffd9dd } .last .w { background: #17577c; color: #d9f1ff }
   .bar { display: flex; gap: 2px; height: 20px } .bar i { font: 700 14px/20px var(--num); text-align: center; overflow: hidden } .side { font-size: 14px; color: var(--dim); text-align: right; white-space: nowrap } .val { font-size: 25px; line-height: 1.1; text-align: right; white-space: nowrap } #rank .few { opacity: .5 }
   .plain { min-height: 44px; margin-top: 16px; padding: 0 22px; text-align: center; white-space: nowrap; border: 1.5px solid var(--gold); background: linear-gradient(#1e2328, #12202c); color: #cdbe91; font-weight: 600 } .plain:hover { background: linear-gradient(#3c3a30, #1e2a33); color: var(--ink); box-shadow: 0 0 14px #c8aa6e59 }
@@ -789,7 +789,7 @@ function ladder() {
   $('sort').replaceChildren(...Object.entries(SORT).filter(([k, [, g]]) => k !== 'pro' && state.all.some(s => g(s) != null)).map(([k, [text]]) => {
     const b = el('button', { type: 'button', textContent: text, onclick: () => { by = k; ladder() } }); b.setAttribute('aria-pressed', k === by); return b
   }))
-  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' })) : [el('span', { textContent: by === 'pro' ? `去掉只拿了承伤第一的局，比场均分。不足 ${state.need} 局的人排在最后。` : needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
+  $('key').replaceChildren(...(by === 'pts' ? [['D', '伤害第一'], ['S', '伤害第二'], ['T', '承伤第一']].map(([c, t]) => el('span', {}, el('i', { className: c }), t)).concat(el('span', { textContent: '格子里是次数' }), el('span', { textContent: '小方块是近五场得分，蓝赢红输' })) : [el('span', { textContent: by === 'pro' ? `去掉只拿了承伤第一的局，比场均分。箭头表示相对总分榜的名次差。不足 ${state.need} 局的人排在最后。` : needs ? `按${label}从高到低。不足 ${state.need} 局的人排在最后。` : `按${label}从高到低。` })]))
   const at = list.findIndex(x => x.s.w === state.me), shown = wide ? list : [...list.slice(0, 10), ...(at >= 10 ? [list[at]] : [])]
   if ($('rank').readRow) { seen.unobserve($('rank').readRow); stopReading($('rank').readRow) }
   $('rank').replaceChildren(...shown.map(({ s, v, no }) => {
@@ -797,7 +797,10 @@ function ladder() {
     const bar = el('div', { className: 'bar' }, ...(by === 'pts' ? [['D', D, 3], ['S', S, 2], ['T', T, 2]].filter(x => x[1]).map(([c, n, w]) => { const wd = n * w / top * 100; return el('i', { className: c, style: { width: wd + '%' }, textContent: wd > (innerWidth > 760 ? 3 : 9) ? n : '' }) }) : [el('i', { className: 'V', style: { width: (v ?? 0) / top * 100 + '%' } })]))
     if (by === 'pts') { bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `伤害第一 ${D} 次，伤害第二 ${S} 次，承伤第一 ${T} 次`) }
     const [n, tag] = s.w.split('#')
-    const li = el('li', { className: (v == null ? 'few' : '') + (s.w === state.me ? ' mine' : ''), style: { '--c': s.tier[1] } }, el('b', { className: 'no num' }, String(no)), face(s.hero, s.w),
+    // 同一时刻两种排名的差值，与上次查看后的变动提醒无关。
+    const diff = by === 'pro' && v != null ? s.no - no : 0
+    const arrow = diff ? el('small', { className: diff > 0 ? 'up' : '', textContent: (diff > 0 ? '▲' : '▼') + Math.abs(diff), title: '总分榜第' + s.no + '名' }) : null
+    const li = el('li', { className: (v == null ? 'few' : '') + (s.w === state.me ? ' mine' : ''), style: { '--c': s.tier[1] } }, el('b', { className: 'no num' }, String(no), arrow), face(s.hero, s.w),
       el('button', { type: 'button', className: 'who', onclick: open(s.w) }, n, tag ? el('span', { className: 'tag', textContent: ' #' + tag }) : null, el('span', { className: 'tier', textContent: s.tier[0] })), bar,
       last5(by === 'pro' ? { log: solid(s) } : s), el('span', { className: 'side', textContent: by === 'pro' ? `${solid(s).length} 局，去掉 ${s.n - solid(s).length} 局` : by === 'pts' ? `${s.n} 局，场均 ${two(s.pts / s.n)}` : by === 'n' ? `${s.pts} 分` : `${s.n} 局，${s.pts} 分` }), el('b', { className: 'val num gilt', textContent: v == null ? '局数不够' : show(v) }))
     Object.assign(li.dataset, { who: s.w, row: [s.pts, s.n, D, S, T].join() })
