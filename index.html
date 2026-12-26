@@ -87,6 +87,10 @@
   .line.one { margin-top: 10px; min-height: 76px; border: 0; grid-template-columns: auto minmax(0, 1fr) auto } .line.one .p { display: none } .line.one .face { --s: 60px; border: 2px solid var(--gold); box-shadow: 0 0 16px #c8aa6e66 } .line.one .n { font-weight: 700; font-size: 17px } .line.one .num { font-size: 31px } .line.one .long { font-size: 24px }
   /* 名单在固定高度里滚，没有「展开」：展开会撑高卡片，同一排跟着变形，原画放大到压住字。高度故意露出半行，看得出下面还有。
      碰到才显示滚动条；滚到头接着滚整页（不要加 overscroll-behavior: contain，几十张卡片，会到处卡住）。自己那行贴边不滚走 */
+  .line:has(.faces:empty) { grid-template-columns: 22px minmax(0, 1fr) auto; padding-block: 10px }
+  .line .faces:empty { display: none }
+  .line.one:has(.faces:empty) { grid-template-columns: minmax(0, 1fr) auto }
+  .line:has(.faces:empty) small { margin-top: 5px; color: #d8bd86 }
   .rows { max-height: calc(var(--roll, 236px) + var(--more, 0) * 47px); overflow-y: auto; scrollbar-gutter: stable; margin-right: -10px }
   /* Mac 的滚动条平时藏着，只在滚的时候闪一下；自己画一条才能做到鼠标一碰就出来。写了 scrollbar-width / scrollbar-color，Chrome 就不认自己画的，所以那两个只给 Firefox。
      踩过的坑：用 :hover 改滚动条颜色，Chrome 算对了却不重画，还是看不见。所以平时 hidden（位置留着，不会跳），碰到才变 auto。触屏没有悬停，一直是 auto */
@@ -236,6 +240,7 @@ function crunch() {
   }
   const all = [...people.values()].sort((a, b) => b.pts - a.pts || a.log.length - b.log.length)
   for (const s of all) {
+    s.session = longestSession(s.log)
     s.n = s.log.length; s.avg = s.pts / s.n; s.rate = s.log.filter(p => p.g.win).length / s.n; s.no = all.findIndex(x => x.pts === s.pts) + 1
     // 前三名各占一档，中间按名次平分，垫底的（同分的一起）一定是斗公
     s.tier = TIERS[s.no <= 3 ? s.no - 1 : s.pts === all.at(-1).pts ? 10 : 3 + Math.floor((s.no - 4) / (all.length - 3) * 8)]
@@ -317,11 +322,42 @@ function oddPanels() {
 
 // 脆皮：定位里既没有坦克也没有战士，本来不该出肉的。斯维因（50）例外，场均和单局都排除。
 const softies = s => s.log.filter(p => { const r = heroes.get(p.hero)?.roles; return p.hero !== 50 && r && !r.includes('tank') && !r.includes('fighter') })
+const duration = sec => {
+  const m = Math.round(sec / 60)
+  return m < 60 ? m + '分' : Math.floor(m / 60) + '时' + String(m % 60).padStart(2, '0') + '分'
+}
+// log 是倒序。连续性看上一局结束到下一局开局，跨午夜也不断。
+function longestSession(log) {
+  let run, best
+  for (const { g } of log.slice().reverse()) {
+    if (!run || g.t - run.end > 3600000) run = { start: g.t, n: 0 }
+    run.end = g.t + g.sec * 1000
+    run.n++
+    const sec = (run.end - run.start) / 1000
+    if (!best || sec > best.sec) best = { ...run, sec }
+  }
+  return best
+}
+function crews(fives) {
+  const teams = new Map()
+  for (const [g, five] of fives) {
+    const who = five.map(p => p.w).sort(), key = JSON.stringify(who)
+    const team = teams.get(key) ?? { who, n: 0, wins: 0, sec: 0, points: new Map(), go: () => visit('#g/' + g.id) }
+    team.n++; team.wins += g.win; team.sec += g.sec
+    for (const p of five) team.points.set(p.w, (team.points.get(p.w) ?? 0) + p.pts)
+    teams.set(key, team)
+  }
+  return [...teams.values()].map(t => {
+    const min = Math.min(...t.points.values()), names = t.who.filter(w => t.points.get(w) === min).map(short)
+    return { ...t, sep: ' · ', faces: () => [], sub: `${t.wins}胜${t.n - t.wins}负 · 最低分：${names.join('、')}（${min}分）` }
+  })
+}
 const FUN = [
   ['grind', '上分全靠肝', () => `平均和比例类的榜，打满 ${state.need} 局才能上。`, [
     ['KPI 之王', '场均分数最高', mean('pts'), two, s => `${s.n} 局 ${s.pts} 分，胜率 ${pct(s.rate)}`], ['你又双收了？', '伤害第一还承伤第一，一局拿满 5 分的次数', count(p => p.pts === 5), times], ['雁过拔毛', '有分拿的局占比最高', share(p => p.pts), pct, s => `${s.n} 局 ${count(p => p.pts)(s)} 局有分`],
     ['肝帝', '有效局打得最多，建议体检', s => s.n, games, s => { const h = s.log.reduce((n, p) => n + (p.g.sec ?? 0), 0) / 3600; return `${h ? `一共 ${dec(h)} 小时，` : ''}拿了 ${s.pts} 分` }], ['阎王预约名单', '凌晨 0 点到 6 点开的局最多', count(night), games, s => `占 ${pct(count(night)(s) / s.n)}，深夜场均 ${two(s.log.filter(night).reduce((n, p) => n + p.pts, 0) / count(night)(s))} 分`],
-    ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games], ['吉祥物', '胜率最高，分不分的另说', winRate, pct, s => `${wins(s)}，场均 ${two(s.avg)} 分`] ]],
+    ['耐久回', '连续游玩最长，局间休息不超过 1 小时，含休息时间', s => s.session.sec, duration, ({ session: r }) => `${fmt(r.start, DAY)} ${fmt(r.start, CLOCK)} 起 · ${r.n} 局`],
+    ['躺赢狗', '一分没拿也赢了的局最多', count(p => !p.pts && p.g.win), games] ]],
   ['hall', '名人堂', () => '', [
     ['炮台成精', '场均对英雄伤害最高', mean('dmg'), num], ['一个爹带四个挂件', '平均每局打出全队伤害的比例最高', mean('part'), pct],
     ['今晚谁是爹', '单局伤害第一的次数最多', count(isD), times, part(isD)], ['核电站', '所有有效局加起来打出的伤害', total('dmg'), num, s => s.n + ' 局'],
@@ -525,7 +561,8 @@ function draw() {
       .slice(0, 20).map(x => ({ ...x, sep: ' 遇上 ', text: '-' + two(x.v), sub: `平时 ${two(x.usual)} 分，一起 ${two(x.now)}，${x.n} 局` })) }
   const both = [x => x.avg, x => two(x) + ' 分', x => `一起 ${x.n} 局，胜率 ${pct(x.rate)}`]
   const records = RECORDS.map(([label, k, show, plain]) => { const p = plays.filter(p => p[k] != null).sort((a, b) => b[k] - a[k])[0]; return p && el('button', { type: 'button', className: 'card', onclick: see(p.g) ?? open(p.w) }, picture(p.hero, 'loadingImg'), el('span', { className: 'info' }, el('span', { className: 'rank', textContent: label }), el('small', { textContent: plain }), el('span', { className: 'num gilt', textContent: show(p[k]) }), el('b', { textContent: short(p.w) }), el('small', { textContent: [heroName(p.hero), fmt(p.g.t, DAY)].filter(Boolean).join('，') }))) }).filter(Boolean)
-  const mates = Math.max(2, need)
+  const mates = Math.max(2, need), teams = crews(state.fives)
+  const crewRank = (value, format) => placed(teams.map(t => ({ ...t, v: value(t), text: format(value(t)) })))
   $('fun').replaceChildren(daily(), ...[lineup()].filter(Boolean), ...boards.flatMap(([id, title, lead, items]) => {
     const kids = items.map(x => panel(x.title, x.desc, x.list))
     if (id === 'odd') kids.unshift(...oddPanels())
@@ -534,7 +571,9 @@ function draw() {
       placed(all.flatMap(softies).map(p => ({ who: [p.w], v: p.taken, n: 0, hero: p.hero, p }))).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: num(x.v), sub: `${heroName(x.hero)}，${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))))
     return kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []
   }), ...meta().flatMap(([id, title, lead, kids]) => kids.some(Boolean) ? [section(id, title, lead, ...grid(kids.filter(Boolean)))] : []), section('records', '单局纪录', '', el('div', { className: 'records' }, ...records)),
-  section('duo', '搭档', `一起打满 ${mates} 局才能上。`, ...grid([panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('天降克星', '本来是高手，跟这个人一起打，场均分就掉这么多', jinx(mates)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1))].filter(Boolean))))
+  section('duo', '搭档', `双人场均榜需一起打满 ${mates} 局。五人车队按固定阵容统计，最低分只算同队时的总分。`, ...grid([panel('天作之合', '两人加起来场均得分最高', duo(...both, false, mates, true)), panel('卧龙凤雏', '两人加起来场均得分最低', duo(...both, true, mates, true)), panel('天降克星', '本来是高手，跟这个人一起打，场均分就掉这么多', jinx(mates)), panel('锁死了', '一起打的局最多', duo(x => x.n, games, x => `两人场均共 ${two(x.avg)} 分，胜率 ${pct(x.rate)}`, false, 1)),
+    panel('最正确的五个人', '固定五人胜率最高，同胜率时多打的排前面', crewRank(t => t.wins / t.n, pct), 6),
+    panel('最肝车队', '固定五人累计对局时间最长，不含局间休息', crewRank(t => t.sec, duration), 6)].filter(Boolean))))
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
   mine(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
 }
