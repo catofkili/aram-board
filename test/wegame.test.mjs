@@ -214,6 +214,13 @@ const P = await panels()
 assert.deepEqual(P.把把吃分, ['甲3 局', '小乙3 局']); assert.deepEqual(P.饿死了, ['丁3 局']); assert.deepEqual(P.连续当爹, ['甲3 局']); assert.ok(!P.焊死在马桶上?.includes('甲3 局')); assert.deepEqual(P.还在吃, ['甲3 局', '小乙3 局'])
 assert.match(await page(`[...document.querySelectorAll('.board')].find(b => b.querySelector('h3').textContent === '把把吃分').querySelector('small').textContent`), /^\d+月\d+日 \d\d:\d\d 到 .*，共 11 分$/)
 assert.equal(await page(`document.querySelector('#rank .last').textContent`), '353')
+// 甲的 3、5、3 分拆成两段。再用五种得分和一局零分核对交集、顺序和宽度。
+assert.deepEqual(await page(`[...document.querySelectorAll('#rank li:first-child .scores i')].map(i => [i.className, i.textContent, +i.style.flexGrow])`), [['D','2',6], ['DT','1',5]])
+assert.deepEqual(await page(`(() => {
+  const log = [['ST',4],['S',2],['D',3],['',0],['T',2],['DT',5]].map(([mark, pts]) => ({ mark, pts }))
+  const bar = scoreBar({ log, pts: 16 }, 32)
+  return [bar.firstChild.style.width, [...bar.querySelectorAll('i')].map(i => [i.className, +i.style.flexGrow])]
+})()`), ['50%', [['D',3], ['DT',5], ['T',2], ['ST',4], ['S',2]]])
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.炮台成精.slice(0, 2), ['甲9', '小乙8'])
 assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.deepEqual(P.瘟神.slice(0, 1), ['己0%']); assert.deepEqual(P.气得睡不着, ['丙差 1', '丙差 1'])
 // 每人三局都用同一个英雄。场均 1.4 分以上才算绝活，不到 1 分算绝症，中间的两边都不上
