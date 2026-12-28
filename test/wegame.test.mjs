@@ -279,7 +279,7 @@ const moves = await page(`(() => {
   localStorage.setItem(key, stored); draw()
   return result
 })()`)
-assert.deepEqual(moves, [['2 → 1','','新进第3名','','',''], ['','2 → 1','新进第3名','',''], ['2 → 1','','新进第3名'], true, ['甲装 2 → 1','丙装 新进第3名']])
+assert.deepEqual(moves, [['新','','新','','',''], ['','新','新','',''], ['新','','新'], true, ['甲装 2 → 1','丙装 新进第3名']])
 // 得分为主、胜率为次：搭档按两人得分之和排（甲乙三局 5+7+5 分）；同分时胜率高的名次高
 assert.deepEqual(P.天作之合.slice(0, 2), ['小乙 + 甲5.67 分', 'べ戊 + 甲5.00 分']); assert.deepEqual(P.卧龙凤雏.slice(0, 1), ['丁 + 丙0.67 分']); assert.deepEqual(P.斗公预备役.slice(0, 1), ['丁0.00'])
 // 天降克星：造 20 局，甲平时 5 分，跟己一起只有 0 分；丁本来就没分，跟谁都不上榜

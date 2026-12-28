@@ -101,8 +101,7 @@
     .changeTools:has(#changes[open]) #onlyChanges { margin-top: 0 }
     #changes button { width: 100%; margin-right: 0 }
   }
-  .podiumMove { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: #123f42; color: #89f1dc; font: 700 12px/1.4 system-ui; white-space: nowrap; vertical-align: middle }
-  .podiumMove.entered { color: #052524; background: #76ead4 }
+  .podiumMove { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: #76ead4; color: #052524; font: 700 12px/1.4 system-ui; white-space: nowrap; vertical-align: middle }
   #tops .podiumMove { position: absolute; top: 6px; right: 6px; z-index: 1 }
   #changes button:hover { border-color: #8df1dc }
   .board.changed, #rank.changed { scroll-margin-top: 75px }
@@ -711,7 +710,7 @@ function markRanks(title, list, box, rows) {
     const name = total ? short(x.key) : rankName(x)
     const note = previous == null ? '新进第' + x.no + '名' : previous + ' → ' + x.no
     const detail = previous == null ? '新进前三，现第' + x.no + '名' : '从第' + previous + '名升至第' + x.no + '名'
-    const badge = () => el('span', { className: 'podiumMove' + (previous == null ? ' entered' : ''), textContent: note, title: detail, ariaLabel: detail })
+    const badge = () => el('span', { className: 'podiumMove', textContent: '新', title: detail, ariaLabel: detail })
     const game = x.p ? ' · ' + fmt(x.p.g.t, DAY) + ' ' + fmt(x.p.g.t, CLOCK) : ''
     box.promotions.push({ name: name + game, note })
     if (total) {
