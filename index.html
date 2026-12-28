@@ -93,6 +93,17 @@
   #fun.filtered .board:not(.changed,.reviewed), #fun.filtered section:not(:has(.board.changed,.board.reviewed)), #fun.filtered .swipe, nav a[hidden] { display: none }
   #changes summary { cursor: pointer; font-weight: 700 }
   #changes button { margin: 9px 8px 0 0; padding: 5px 9px; border: 1px solid #347574; color: var(--ink); background: #0b1c2a; font-size: 14px }
+  #changes button { text-align: left; max-width: 100%; vertical-align: top; overflow-wrap: anywhere }
+  #changes button span { display: block; color: #8df1dc; margin-top: 2px }
+  #changes button strong { white-space: nowrap }
+  @media (max-width: 600px) {
+    .changeTools:has(#changes[open]) { flex-direction: column; align-items: stretch }
+    .changeTools:has(#changes[open]) #onlyChanges { margin-top: 0 }
+    #changes button { width: 100%; margin-right: 0 }
+  }
+  .podiumMove { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: #123f42; color: #89f1dc; font: 700 12px/1.4 system-ui; white-space: nowrap; vertical-align: middle }
+  .podiumMove.entered { color: #052524; background: #76ead4 }
+  #tops .podiumMove { position: absolute; top: 6px; right: 6px; z-index: 1 }
   #changes button:hover { border-color: #8df1dc }
   .board.changed, #rank.changed { scroll-margin-top: 75px }
   .board.changed { outline: 2px solid #52d7c2; outline-offset: -2px }
@@ -657,17 +668,19 @@ function saveRanks(items) {
     localStorage.setItem(visitKey, JSON.stringify(data))
   } catch {}
 }
+const rankId = x => JSON.stringify(x.key ?? x.x?.g?.id ?? (x.p ? [x.p.g.id, x.who] : x.who))
+const rankName = x => x.label ?? x.who.map(short).join(x.sep ?? ' + ')
 function podium(list) {
   const ranks = {}
   for (const x of list) {
     if (!x.no || x.no > 3) break
-    const id = JSON.stringify(x.key ?? x.x?.g?.id ?? (x.p ? [x.p.g.id, x.who] : x.who))
-    ranks[id] = x.no
+    ranks[rankId(x)] = x.no
   }
   return ranks
 }
 // 只看当前前三中上升或首次入榜的条目。被挤下去或退出前三的旧条目不产生提醒。
-const advanced = (old, now) => Object.entries(now).some(([id, rank]) => rank < (old[id] ?? Infinity))
+const improved = (previous, rank) => rank < (previous ?? Infinity)
+const advanced = (old, now) => Object.entries(now).some(([id, rank]) => improved(old[id], rank))
 const totals = all => all.map(s => ({ no:s.no, key:s.w }))
 function beginRanks() {
   seen.disconnect()
@@ -689,7 +702,30 @@ function markRanks(title, list, box, rows) {
     return
   }
   state.changes.set(title,box)
-  const row=rows[1] || rows[0]
+  box.promotions = []
+  for (const [i, x] of list.entries()) {
+    if (!x.no || x.no > 3) break
+    const previous = last.ranks[rankId(x)]
+    if (!improved(previous, x.no)) continue
+    const total = box === $('rank')
+    const name = total ? short(x.key) : rankName(x)
+    const note = previous == null ? '新进第' + x.no + '名' : previous + ' → ' + x.no
+    const detail = previous == null ? '新进前三，现第' + x.no + '名' : '从第' + previous + '名升至第' + x.no + '名'
+    const badge = () => el('span', { className: 'podiumMove' + (previous == null ? ' entered' : ''), textContent: note, title: detail, ariaLabel: detail })
+    const game = x.p ? ' · ' + fmt(x.p.g.t, DAY) + ' ' + fmt(x.p.g.t, CLOCK) : ''
+    box.promotions.push({ name: name + game, note })
+    if (total) {
+      // 头图的冠亚军互换过位置，总分榜折叠时还可能补上自己的行，按选手匹配。
+      const card = [...$('tops').children].find(c => c.dataset.who === x.key)
+      if (card && !card.querySelector('.podiumMove')) card.append(badge())
+      const line = [...rows].find(r => r.dataset.who === x.key)
+      line?.querySelector('.tier').before(badge())
+    } else {
+      rows[i].querySelector('.n').firstChild.after(badge())
+    }
+  }
+  // 改看发生变动的行。并列可能把新进条目挤到卡片可视范围外，不能在它出现前就清掉提醒。
+  const row = [...rows].find(r => r.querySelector('.podiumMove'))
   if (!row) return
   box.classList.add('changed')
   box.readRow=row
@@ -715,9 +751,20 @@ $('onlyChanges').onclick = () => {
   filterChanges(on)
   $('changes').open = false
   if (on) {
-    by = 'pts'; ladder()
-    state.changes.values().next().value.scrollIntoView({ block: 'start', inline: 'center' })
+    if (by !== 'pts') { by = 'pts'; ladder() }
+    jumpToChange(state.changes.values().next().value)
   }
+}
+function jumpToChange(box) {
+  if (box === $('rank') && by !== 'pts') { by = 'pts'; ladder() }
+  const rows = box.querySelector('.rows')
+  if (rows) {
+    rows.scrollTop = 0
+    const first = box.readRow
+    if (first && first.getBoundingClientRect().bottom > rows.getBoundingClientRect().bottom)
+      rows.scrollTop = first.getBoundingClientRect().top - rows.getBoundingClientRect().top
+  }
+  box.scrollIntoView({ block: box === $('rank') ? 'start' : 'center', inline: 'center' })
 }
 function showChanges() {
   const bar = $('changes'), changes = state.changes
@@ -727,12 +774,8 @@ function showChanges() {
   filterChanges(filtered)
   bar.replaceChildren(el('summary', { textContent: `上次查看后 · ${changes.size} 个榜单前三有更新` }),
     el('p', { textContent: '点榜名跳转，查看后自动清除提醒。' }),
-    ...Array.from(changes, ([title, box]) => el('button', { type: 'button', textContent: title, onclick: () => {
-      if (box === $('rank')) { by = 'pts'; ladder() }
-      const rows = box.querySelector('.rows')
-      if (rows) rows.scrollTop = 0
-      box.scrollIntoView({ block: box === $('rank') ? 'start' : 'center', inline: 'center' })
-    } })))
+    ...Array.from(changes, ([title, box]) => el('button', { type: 'button', onclick: () => jumpToChange(box) }, title,
+      ...box.promotions.map(({ name, note }) => el('span', {}, name + ' ', el('strong', { textContent: note }))))))
 }
 function panel(title, desc, list, limit = 3) {
   if (!list.length) return null
@@ -741,7 +784,7 @@ function panel(title, desc, list, limit = 3) {
   // 选过「我是谁」的：榜上标出自己，没进前几名就贴在名单底边（样式里的 sticky）
   const mine = x => !x.label && x.who.includes(state.me)
   const row = (x, i) => el('button', { type: 'button', className: 'line' + (i ? '' : ' one') + (mine(x) ? ' mine' : ''), onclick: x.go ?? open(x.who[0]) }, el('span', { className: 'num p', textContent: x.no }), el('span', { className: 'faces' }, ...(x.faces?.() ?? x.who.map(w => face(x.hero ?? state.of.get(w).hero, w)))),
-    el('span', { className: 'n' }, x.label ?? x.who.map(short).join(x.sep ?? ' + '), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
+    el('span', { className: 'n' }, rankName(x), mine(x) ? el('i', { className: 'you', textContent: '你' }) : null, x.sub ? el('small', { textContent: x.sub }) : null), el('span', { className: 'num' + (i ? '' : ' gilt') + (x.text.length > 6 ? ' long' : ''), textContent: x.text }))
   const rows = el('div', { className: 'rows' }, ...list.map(row)); rows.style.setProperty('--more', limit - 3)
   // 从没在卡片里滚过的人，碰到名单就提示一下；滚过一次以后再也不提示
   rows.onpointerenter = () => {
@@ -908,6 +951,7 @@ function draw() {
   $('tops').replaceChildren(...order.map(s => el('button', { type: 'button', className: 'card', style: { '--c': s.tier[1] }, onclick: open(s.w) }, picture(s.hero, s === all[0] && innerWidth <= 760 ? 'centerImg' : 'loadingImg', 'eager'),
     el('span', { className: 'info' }, el('span', { className: 'rank', textContent: s.tier[0] }), el('b', { textContent: short(s.w) }), el('span', { className: 'num gilt', textContent: s.pts }), el('small', { textContent: `${s.n} 局` }), heroName(s.hero) ? el('small', { textContent: '最常用 ' + heroName(s.hero) }) : null))))
 
+  order.forEach((s, i) => { $('tops').children[i].dataset.who = s.w })
   timeline()
   beginRanks()
   if (by !== 'pts') markRanks('总排名', totals(all), $('rank'), [])

@@ -260,6 +260,26 @@ assert.deepEqual(await page(`[dayOf(Date.parse('2026-12-24T05:59+08:00')), dayOf
 assert.equal(await page(`{ let n = 0; for (let i = 0; i < document.querySelectorAll('#daily .tabs button').length; i++) { document.querySelectorAll('#daily .tabs button')[i].click(); n += document.querySelectorAll('#daily .game').length } document.querySelector('#daily .tabs button').click(); n }`), await page('state.rows.length'))
 await page(`{ const keep = [board.rows, localStorage.hexMe]; const [a, b] = [board.rows[0], board.rows[1]]; const flip = (r, t, pts) => ({ ...r, id: 't' + t, t: board.from + t * 864e5, five: a.five.map((p, i) => p.with(3, pts[i])) }); board.rows = [flip(a, 1, [0, 0, 0, 0, 5]), flip(a, 0, [3, 2, 1, 0, 0])]; localStorage.hexMe = board.list.find(p => p.who === (crunch().all[4].w)).id.split('#')[0]; draw(); window.seen = { dailyMoves: [...document.querySelectorAll('#rank .no small')].map(x=>x.textContent), labels: document.querySelectorAll('.shift, .readRank').length, changes: [{a:1,b:3},{a:1,b:2},{b:1,a:2,c:3},{a:1,b:2,d:3}].map(now => advanced({a:1,b:2,c:3},now)), mine: document.querySelectorAll('#rank .mine').length, me: document.querySelector('#me').innerText, days: document.querySelectorAll('#daily .tabs button').length }; board.rows = keep[0]; keep[1] ? localStorage.hexMe = keep[1] : delete localStorage.hexMe; draw() }`)
 const seen = await page('window.seen'); assert.deepEqual(seen.dailyMoves, ['▲3','▼1','▼1','▼1','▼1']); assert.equal(seen.labels, 0); assert.deepEqual(seen.changes, [false,false,true,true]); assert.equal(seen.mine, 1); assert.match(seen.me, /第 5 名/); assert.equal(seen.days, 2)
+// 对照上次查看，甲从第二升到第一，小乙被挤到第二。第三名多人并列，仅新进者有标。
+const moves = await page(`(() => {
+  const key = rankKey(), stored = localStorage.getItem(key), old = loadRanks(key)
+  const current = totals(state.all), [a,b,c] = current
+  const ranks = podium(current)
+  ranks[rankId(a)] = 2; ranks[rankId(b)] = 1; delete ranks[rankId(c)]
+  old['总排名'] = { t: board.updated, ranks }
+  localStorage.setItem(key, JSON.stringify(old)); draw()
+  const read = selector => [...document.querySelectorAll(selector)].map(r=>r.querySelector('.podiumMove')?.textContent ?? '')
+  const total = read('#rank li'), tops = read('#tops .card'), summary = $('changes').textContent
+  const demo = [{no:1,key:12,label:'甲装'},{no:2,key:11,label:'乙装'},{no:3,key:14,label:'丙装'}]
+    .map(x=>({...x,who:[a.key],text:'10',faces:()=>[]}))
+  saved['测试榜'] = {t:board.updated,ranks:{'11':1,'12':2,'13':3}}
+  const box = panel('测试榜','',demo)
+  const gear = [...box.querySelectorAll('.line')].map(r=>r.querySelector('.podiumMove')?.textContent ?? '')
+  const result = [total,tops,gear,summary.includes(short(c.key)+' 新进第3名'),box.promotions.map(x => x.name + ' ' + x.note)]
+  localStorage.setItem(key, stored); draw()
+  return result
+})()`)
+assert.deepEqual(moves, [['2 → 1','','新进第3名','','',''], ['','2 → 1','新进第3名','',''], ['2 → 1','','新进第3名'], true, ['甲装 2 → 1','丙装 新进第3名']])
 // 得分为主、胜率为次：搭档按两人得分之和排（甲乙三局 5+7+5 分）；同分时胜率高的名次高
 assert.deepEqual(P.天作之合.slice(0, 2), ['小乙 + 甲5.67 分', 'べ戊 + 甲5.00 分']); assert.deepEqual(P.卧龙凤雏.slice(0, 1), ['丁 + 丙0.67 分']); assert.deepEqual(P.斗公预备役.slice(0, 1), ['丁0.00'])
 // 天降克星：造 20 局，甲平时 5 分，跟己一起只有 0 分；丁本来就没分，跟谁都不上榜
