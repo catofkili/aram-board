@@ -96,7 +96,7 @@
     ['击杀','Knight','k',87,19],
     ['助攻','ON','a',209,19],
     ['承伤','Xun','taken',535427,19],
-    ['时长','BLG S赛','sec',40972,19]
+    ['时长','BLG','sec',40972,19]
   ]
   const sumStat = (s,k) => {
     const v = s.log.map(p => k==='sec' ? p.g.sec : p[k])
@@ -106,36 +106,78 @@
   const clockTime = sec => sec < 3600 ? mins(sec/60) : Math.floor(sec/3600)+'时'+Math.floor(sec%3600/60)+'分'+(sec%60 ? sec%60+'秒' : '')
   let mode = 'auto'
   function comparison(s) {
-    const panel = el('div',{className:'proCompare'})
-    const grid = el('div',{className:'proGrid'})
-    const tabs = el('div',{className:'proTabs'})
+    const panel = el('div',{className:'worlds'})
+    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.png',alt:who,loading:'lazy'})
     const measures = benchmarks.map(([label,who,key,base,n]) => {
       const totals = state.all.map(x => sumStat(x,key)).filter(v => v != null)
       const average = totals.filter(v => v < base/2).length > totals.length/2
       return {label,who,key,base,n,average,value:sumStat(s,key)}
     })
-    const row = (label,who,value,ref,show) => {
-      const ratio = value / ref
-      const multi = ratio>0 && ratio<.005 ? '<0.01' : two(ratio)
-      return el('div',{className:'proRow'},el('div',{},el('b',{textContent:label}),el('span',{textContent:who})),
-        el('strong',{textContent:value==null?'—':multi+' 倍'}),
-        el('small',{textContent:value==null?'数据不足':`你 ${show(value)}　${who} ${show(ref)}`}))
-    }
     const k = sumStat(s,'k'), a = sumStat(s,'a'), d = sumStat(s,'d'), gold = sumStat(s,'gold'), dmg = sumStat(s,'dmg')
     const team = s.log.flatMap(p => p.five)
     const teamKills = team.every(p => p.k!=null) ? team.reduce((n,p)=>n+p.k,0) : null
-    function update() {
-      for (const button of tabs.children) button.ariaPressed = String(button.value===mode)
-      grid.replaceChildren(...measures.map(({label,who,key,base,n,average,value}) => {
-        const avg = mode==='avg' || (mode==='auto' && average)
-        const format = key==='sec' ? clockTime : avg && (key==='k'||key==='a') ? two : num
-        return row((avg?'场均':'累计')+label,who,value==null?null:value/(avg?s.n:1),base/(avg?n:1),format)
-      }),row('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,(87+151)/26,two),
-        row('参团率','Knight',teamKills&&a!=null?(k+a)/teamKills:null,(87+151)/306,percent),
-        row('伤害转化率','Viper',gold&&dmg!=null?dmg/gold:null,532522/328945,percent))
+    const multiple = (value,ref) => {
+      const ratio = value/ref
+      return el('strong',{textContent:ratio>0 && ratio<.005 ? '不到 0.01 倍' : two(ratio)+' 倍'})
     }
-    for (const [value,title] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
-      tabs.append(el('button',{type:'button',value,textContent:title,onclick:()=>{mode=value;update()}}))
+    const detail = (label,who,value,ref,show) => el('div',{className:'proRow extraStat'},
+      el('b',{textContent:label}),value==null?(label==='KDA' && d===0?'你本届零阵亡，不计算倍数。':'数据不足'):el('span',{},'你 '+show(value)+'　'+who+' '+show(ref)+'　',multiple(value,ref)))
+    const secondary = [
+      [detail('伤害转化率','Viper',gold&&dmg!=null?dmg/gold:null,532522/328945,percent)],
+      [detail('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,(87+151)/26,two),
+       detail('参团率','Knight',teamKills&&a!=null?(k+a)/teamKills:null,(87+151)/306,percent)]
+    ]
+    const actions = [['下路','打出','点伤害'],['中路','拿下','次击杀'],['辅助','送出','次助攻'],['打野','扛下','点伤害']]
+    const lines = measures.map(() => el('div',{className:'proRow mainStat'}))
+    const players = actions.map(([role],i) => {
+      const {who,key} = measures[i]
+      const extras = secondary[i] || []
+      if (i>=2) {
+        const [p] = winners(s.log,x=>x[key])
+        if (p && p[key]>0) extras.push(el('div',{className:'peakNote'},
+          fmt(p.g.t,DAY),'，你用',heroName(p.hero)||'当局英雄','单局',actions[i][1],'了 ',num(p[key]),' ',actions[i][2],'。'))
+      }
+      return el('div',{className:'proPlayer'},
+        el('div',{className:'portrait'},photo(who),el('div',{className:'proName'},el('b',{textContent:who}),role)),
+        lines[i],el('div',{className:'proExtras'},...extras))
+    })
+    function update() {
+      for (const button of panel.querySelectorAll('.proTabs button')) button.ariaPressed = String(button.value===mode)
+      measures.forEach(({who,key,value,base,n,average,label},i) => {
+        const avg = mode==='avg' || (mode==='auto' && average)
+        const line = lines[i], mine = value/(avg?s.n:1), ref = base/(avg?n:1)
+        line.setAttribute('aria-label',(avg?'场均':'累计')+label)
+        if (value==null) { line.textContent='本届'+label+'记录不全，暂时无法比较。'; return }
+        if (key==='sec') {
+          line.replaceChildren(el('p',{},'BLG 在世界赛',avg?'平均每局打了 ':'打了 19 局，共用 ',el('b',{textContent:clockTime(ref)}),'。'),
+            el('p',{},'你在海斗',avg?'平均每局打了 ':'打了 '+s.n+' 局，共用 ',el('b',{textContent:clockTime(mine)}),'。'),
+            el('div',{className:'proRatio'},avg?'你的场均时长是 BLG 的 ':'相当于 BLG 世界赛总时长的 ',multiple(mine,ref)))
+          return
+        }
+        const [,verb,unit] = actions[i]
+        const format = avg && (key==='k'||key==='a') ? two : num
+        line.replaceChildren(el('p',{},who,' 在世界赛',avg?'场均':'累计',verb,' ',format(ref),' ',unit,'。'),
+          el('p',{},'你在海斗',avg?'场均':'累计',verb,' ',el('b',{textContent:format(mine)}),' ',unit,'，'),
+          el('div',{className:'proRatio'},'相当于 '+who+' 的 ',multiple(mine,ref)))
+      })
+    }
+    const pages = ['你和 S16 的 BLG','把机会留给队友','一起走到最后'].map((title,i) => {
+      const tabs = el('div',{className:'proTabs'})
+      for (const [value,textContent] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
+        tabs.append(el('button',{type:'button',value,textContent,onclick:()=>{mode=value;update()}}))
+      }
+      const page = el('div',{className:'proCompare'},
+        el('div',{className:'edition',textContent:'0'+(i+1)+' / 03　·　你的 '+s.n+' 局海斗　·　BLG 的 19 局世界赛'}),
+        el('div',{className:'proTitle'},el('b',{textContent:title}),tabs))
+      if (i<2) page.append(el('div',{className:'proPair'},...players.slice(i*2,i*2+2)))
+      else page.append(el('div',{className:'lineup'},...['Bin','Xun','Knight','Viper','ON'].map(photo)),
+        lines[4],el('div',{className:'newWish'},'希望新的一年，',el('br'),'你也能和 ',el('b',{textContent:'S16 的 BLG'}),' 一样圆满。'))
+      panel.append(el('div',{className:'chapter proScene'},page))
+      return page
+    })
+    for (const [i,textContent] of ['ON 与 Xun','和 BLG 一起走到最后'].entries()) {
+      pages[i].parentElement.append(el('button',{className:'nextPage',type:'button',textContent,
+        onclick:()=>pages[i+1].parentElement.scrollIntoView({behavior:reduced.matches?'instant':'smooth'})}))
     }
     update()
     const link = (textContent,href) => el('a',{textContent,href,target:'_blank',rel:'noopener noreferrer'})
@@ -147,8 +189,8 @@
         '。仅统计 BLG 在 S16 全球总决赛的 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。'),
       el('p',{},'每项取 BLG 队内最高值。Viper 打出 532,522 点伤害，伤害转化率 161.9%。Knight 拿下 87 次击杀，KDA 为 9.15，参团率 77.8%。ON 送出 209 次助攻。Xun 累计承伤 535,427，按每局的每分钟承伤和时长还原。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
-    panel.append(el('div',{className:'edition',textContent:'全球总决赛　·　19 局　·　11 小时 22 分 52 秒'}),
-      el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 的 BLG'}),tabs),grid,sources)
+    sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
+    pages[2].append(sources)
     return panel
   }
   // 选手的对局按开局时间倒序排列。封面只讲本届的第一局。
@@ -158,7 +200,7 @@
     const story = el('div',{className:'story'},
       el('div',{className:'edition',textContent:'知顺妹k博士杯　·　海斗年报'}),
       el('div',{className:'myName',role:'heading',ariaLevel:'2',style:{'--letters':Math.max(6,width)}},
-        el('b',{textContent:name}),'的 ',el('span',{textContent:'2026'})))
+        el('b',{textContent:name}),'在 ',el('span',{textContent:'2026'}),' 的最后'))
     const panel = el('div',{className:'chapter yearCover'},story)
     if (!s) {
       story.append(el('p',{textContent:'个人成就 0 项 · 本届还没有有效对局。'}))
@@ -167,7 +209,7 @@
     const first = s.log.at(-1), hero = heroName(first.hero)
     const stat = (n,unit) => el('span',{},el('b',{textContent:String(n)}),' '+unit)
     story.append(el('p',{},fmt(first.g.t,DAY),' ',fmt(first.g.t,CLOCK),'，',hero ? '你用'+hero+'打了本届第一局。' : '你打了本届第一局。'),
-      s.no <= 10 ? el('div',{className:'myRank',textContent:'总榜第 '+s.no+' 名'}) : null,
+      s.no <= 10 ? el('div',{className:'myRank',textContent:'总榜第 '+s.no+' 名'}) : '',
       el('div',{className:'myStats'},stat(s.pts,'分'),stat(s.n,'局'),stat(pct(s.rate),'胜率')))
     return panel
   }
@@ -227,7 +269,8 @@
     chapters.replaceChildren(...pages.map((page,i) => {
       const go = target => target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
       const next = pages[i+1]
-      page.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
+      const footer = page.querySelector('.proScene:last-child') || page
+      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
         onclick:() => next ? go(next) : jump('results')}))
       return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
     }))
@@ -248,7 +291,7 @@
     report.replaceChildren(cover(me,s))
     if (!s) { contents(); return }
     const box = el('div',{className:'gallery'})
-    report.append(standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),el('div',{className:'chapter worlds'},versus))
+    report.append(standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
