@@ -125,6 +125,7 @@ const out = await new Promise((resolve, reject) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
     if (q.url.startsWith('/board/finale.')) q.url = q.url.split('?')[0]
+    if (/^\/board\/year\/[a-z]+\.webp$/.test(q.url)) return r.setHeader('Content-Type','image/webp').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/finale.css' || q.url === '/board/trophy.svg') return r.setHeader('Content-Type', q.url.endsWith('css') ? 'text/css' : 'image/svg+xml').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (['/board/replay.js', '/board/hex.js', '/board/finale.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
@@ -475,6 +476,17 @@ const reportRows = mode => page(`(() => {
 })()`)
 assert.match(await page(`document.querySelector('.standout').textContent`), /最特别的一局.*12月.*双第一/)
 assert.match(await page(`document.querySelector('.myPeaks').textContent`), /单日最高分.*10 分.*拿分最多的英雄.*15 分/)
+assert.deepEqual(await page(`[...$('chapters').children].map(x=>x.textContent)`),['序章','高光','队友','够蹲','成就','BLG'])
+assert.match(await page(`document.querySelector('.partners').textContent`), /同队最多.*各 3 局.*拿分也最多.*各 15 分/)
+// 跨过早六点的对局按开局归属前一晚，比当天零点和晚上结束的都晚。
+assert.deepEqual(await page(`(() => {
+  const keep=board
+  try {
+    const rows=board.rows.map(g=>g.id==='2'?{...g,t:cupStart+712*60000,sec:1752}:g)
+    board={...board,rows};draw()
+    return ['.lateTime','.lateMatch'].map(x=>document.querySelector(x).textContent.split('　')[0])
+  } finally { board=keep;draw() }
+})()`), ['06:21:12','第 2 局'])
 const autoReport = await reportRows('auto')
 assert.equal(autoReport.length,8)
 assert.match(autoReport[1], /场均击杀Knight2.18 倍.*10.00.*4.58/)

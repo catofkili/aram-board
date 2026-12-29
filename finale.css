@@ -79,18 +79,81 @@ html:has(#finale[open]) { overflow: hidden }
 .claimPick i { height:7px; width:7px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); margin:-4px 3px 0 9px }
 .claimPick select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px }
 .claimPick:focus-within { outline:2px solid #78fff5; outline-offset:3px }
-#personal { width:min(1060px,92%); margin:auto; padding:40px 0 22px; outline:none }
-.personalTop { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:18px; color:var(--champ); font:700 24px/1.4 var(--title); letter-spacing:.15em }
-.personalTop::before,#switchPlayer::before { content:''; height:1px; background:linear-gradient(90deg,transparent,#987039) }
-#switchPlayer { display:flex; align-items:center; gap:14px; justify-content:flex-end }
-#switchPlayer::before { flex:1; transform:scaleX(-1) }
-#switchPlayer label { padding:0 3px; color:#c2d3e0; font:14px system-ui; letter-spacing:0 }
-.myName { display:flex; justify-content:center; gap:12px; align-items:center; margin:18px 0 8px; font:800 clamp(23px,3vw,36px)/1.35 var(--title); overflow-wrap:anywhere }
-#mySeason .face { --s:46px; border:1px solid #d5ac60 }
-#mySeason p { color:#c8dfed; font-size:15px; letter-spacing:.04em }
-.featTitle { font:700 21px/1.5 var(--title); color:#ffdda1; margin:26px auto 16px; letter-spacing:.06em; scroll-margin-top:20px }
+#finale tr.claimed td { background:#113943; color:#c6fff8 }
+#finale tr.claimed td:nth-child(2)::after { content:'你'; margin-left:6px; padding:1px 4px; font-size:11px; color:#01212b; background:#7ae3dd }
+@media (max-width:700px) {
+ .finalActions { gap:8px; margin-top:14px }
+ #claim button, .claimPick { padding:0 12px; font-size:14px; height:40px }
+ #listLink { font-size:13px; letter-spacing:0; padding-inline:6px }
+}
+
+/* 年报沿用千场总结的比尔吉沃特、嚎哭深渊和峡谷画面。 */
+#personal { --foil:#ebc37a; --rim:14px; color:var(--ink); background:var(--bg); outline:none }
+.personalTop { position:sticky; top:0; z-index:3; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 5vw; height:66px; margin-bottom:-66px; background:linear-gradient(#010a13 5%,#010a13f2 68%,transparent); font-size:14px; color:#c9d4dc }
+#showAwards { justify-self:start; padding-block:12px }
+#switchPlayer { justify-self:end }
+#switchPlayer label { padding:0; font-size:inherit }
+#chapters { display:flex; gap:clamp(10px,3vw,48px) }
+#chapters button { position:relative; padding:12px 4px; letter-spacing:.12em }
+#chapters [aria-current],.personalTop button:hover,#switchPlayer:hover { color:var(--foil) }
+#chapters [aria-current]::after { content:''; position:absolute; bottom:2px; left:calc(50% - 3px); width:6px; height:6px; transform:rotate(45deg); background:var(--foil); box-shadow:0 0 12px #ffce65 }
+.chapter { position:relative; isolation:isolate; display:flex; align-items:center; min-height:100vh; min-height:100svh; padding:92px 7vw 100px; text-align:left; background-position:center; background-size:cover }
+.chapter::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(var(--bg),transparent 23% 68%,var(--bg)),linear-gradient(90deg,#010a13f2,#010a13a6 44%,#010a1310 85%) }
+.chapter::after { content:''; position:absolute; inset:var(--rim); border:1px solid #b6904a60; pointer-events:none }
+.nextPage { position:absolute; bottom:calc(var(--rim) + 8px); left:50%; transform:translateX(-50%); font-size:14px; letter-spacing:.15em; color:#cbd5d9; padding:12px; white-space:nowrap }
+.nextPage::after { content:''; position:absolute; bottom:-13px; left:calc(50% - 6px); width:10px; height:10px; background:var(--bg); border:1px solid var(--foil); transform:rotate(45deg) }
+.nextPage:hover { color:var(--foil) }
+.yearCover { background-image:url(year/bilgewater.webp); background-position:65% 40% }
+.story { text-shadow:0 2px 16px #010a13 }
+.edition,.momentDate { color:var(--foil); font-size:14px; letter-spacing:.12em }
+.edition::before,.momentDate::before { content:''; display:inline-block; width:42px; height:1px; margin:0 12px .35em 0; background:currentColor }
+.myName { margin:24px 0; font:900 clamp(26px,min(6vw,50vw / var(--letters)),100px)/1.13 var(--title); overflow-wrap:anywhere }
+.myName b { display:block; font-weight:inherit }
+.myName span { font:700 1.1em/1 var(--num); color:var(--foil) }
+.story p,.moment p { font-size:clamp(16px,1.4vw,20px); line-height:1.85; text-wrap:pretty }
+.myRank { margin-top:24px; color:var(--foil); letter-spacing:.14em }
+.myStats { display:flex; gap:clamp(20px,3.2vw,60px); border-top:1px solid #c8aa6e66; width:max-content; max-width:100%; margin-top:18px; padding-top:16px; color:#cbd5d9; font-size:15px }
+.myStats b { font:700 clamp(28px,3.4vw,56px)/1.25 var(--num); color:var(--foil) }
+.standout { justify-content:flex-end; background:var(--bg) url(year/hall.webp) center/cover }
+.standout > img { position:absolute; inset:0 auto 0 0; z-index:-2; width:72%; height:100%; object-fit:cover; object-position:54% 26% }
+.standout::before { background:linear-gradient(var(--bg), transparent 20% 66%,var(--bg)),linear-gradient(90deg,transparent 16%,#010a1344 35%,var(--bg) 70%) }
+.moment { width:min(48vw,690px); text-shadow:0 1px 8px #000 }
+.moment > b { display:block; margin:16px 0 8px; font:900 clamp(36px,5vw,78px)/1.24 var(--title) }
+.scoreline { color:#8be6df; font-variant-numeric:tabular-nums }
+.moment > p { margin:22px 0 28px }
+.myPeaks { display:grid; grid-template-columns:1fr 1fr; gap:22px; border-top:1px solid #c8aa6e66; padding-top:20px }
+.myPeaks span { display:block; color:#bacbd2; font-size:13px }
+.myPeaks b { display:block; margin:6px 0; font:700 clamp(21px,2.2vw,32px)/1.4 var(--title); color:var(--foil) }
+.myPeaks p { font-size:15px; color:#dae3e7 }
+.partners { background-image:url(year/bloom.webp) }
+.partners .story { max-width:min(620px,50vw) }
+.partner { margin:26px 0; font-size:16px; color:#ddd9cd }
+.partner strong { color:var(--foil); font:700 1.55em var(--num) }
+.partner b,.late b { display:block; color:var(--ink); font:900 clamp(32px,3.7vw,58px)/1.3 var(--title); overflow-wrap:anywhere; text-wrap:balance }
+.partner b span { display:inline-block; max-width:100% }
+.partner b:has(> :nth-child(2)) { font-size:clamp(22px,2.6vw,40px) }
+.partners p { margin-top:22px; border-top:1px solid #c8aa6e88; padding-top:18px }
+.late { justify-content:flex-end; background-image:url(year/woods.webp) }
+.late::before { background:linear-gradient(var(--bg),transparent 30% 60%,var(--bg)),linear-gradient(90deg,transparent 20%,#010a13d9 70%) }
+.lateTime { font:700 clamp(56px,8.5vw,150px)/1.25 var(--num); color:var(--foil); margin:10px 0; font-variant-numeric:lining-nums }
+.late b { margin-bottom:12px }
+.story .lateMatch { color:#92e5df; margin-top:26px; font-size:16px }
+.medals { background-image:url(year/hall.webp); text-align:center }
+.worlds { background-image:url(year/rift.webp) }
+.medals::before,.worlds::before { background:linear-gradient(var(--bg),#010a1333 30%,#010a1388 68%,var(--bg)),#010a1355 }
+.gallery,.proCompare { overflow-anchor:none; width:min(1160px,100%); margin:auto; scroll-margin-top:86px }
+.featTitle,.proTitle > b { font:900 clamp(30px,3.5vw,52px)/1.35 var(--title); text-shadow:0 1px 10px #010a13 }
+.featTitle { letter-spacing:.06em; margin-bottom:28px; scroll-margin-top:86px }
+.featTitle strong { color:var(--foil); font:700 1.36em/1 var(--num) }
+.proTitle { margin:14px 0 24px }
+#mySeason .proNotes p { color:#c2d3df }
+@supports (animation-timeline:view()) {
+ @media (prefers-reduced-motion:no-preference) {
+  .story,.moment,.gallery,.proCompare { animation:unveil linear both; animation-timeline:view(); animation-range:entry 0% entry 38% }
+  @keyframes unveil { from { opacity:0; translate:0 24px } }
+ }
+}
 .bestTitle { margin:14px 0 12px; color:#a7cddc; font-size:14px; letter-spacing:.1em }
-.featTitle strong { font:700 28px/1 var(--num) }
 .feats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:0 0 16px }
 .feats:has(> :only-child) { grid-template-columns:1fr }
 .feats:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,1fr) }
@@ -105,46 +168,14 @@ html:has(#finale[open]) { overflow: hidden }
 .feat b { display:block; font:700 22px/1.4 var(--title); margin:12px 0 3px; color:#fff2d3 }
 .feat strong { display:block; margin-bottom:10px; color:var(--champ); font:700 32px/1.4 var(--num) }
 #mySeason small { display:block; margin-top:6px; color:var(--faint); font-size:13px }
-#finale tr.claimed td { background:#113943; color:#c6fff8 }
-#finale tr.claimed td:nth-child(2)::after { content:'你'; margin-left:6px; padding:1px 4px; font-size:11px; color:#01212b; background:#7ae3dd }
-@media (max-width:700px) {
- .finalActions { gap:8px; margin-top:14px }
- #claim button, .claimPick { padding:0 12px; font-size:14px; height:40px }
- #listLink { font-size:13px; letter-spacing:0; padding-inline:6px }
- #personal { padding:22px 0 6px }
- .personalTop { font-size:20px; gap:12px }
- #mySeason .face { --s:36px }
- #mySeason p { font-size:13px; letter-spacing:0 }
- #mySeason .feats { grid-template-columns:1fr; gap:12px; margin-bottom:12px }
- #feats:not(.expanded) > :nth-child(n+3) { display:none }
- .featTitle { margin:16px auto 12px; font-size:18px }
- .featTitle strong { font-size:24px }
- .featToggle { font-size:14px }
- .feat { padding:14px; text-align:left; display:grid; grid-template-columns:1fr auto; gap:3px 12px; background:linear-gradient(115deg,#11324a,#091b2e); font-size:13px }
- .feat::before { left:16px }
- .feat b { font-size:19px; margin:0 }
- .feat strong { font-size:24px; margin:0; grid-area:1/2/3/3; align-self:center; max-width:42vw; text-align:right }
- .feat > div:not(.featRank),.feat small { grid-column:1/-1 }
- #mySeason small { margin-top:1px; font-size:12px }
-}
-
-.standout { position:relative; isolation:isolate; margin-top:24px; padding:26px 32px; text-align:left; background:radial-gradient(ellipse at 85% 0%,#24516a,transparent 68%),#0b1b2c; border-block:1px solid #796445; overflow:hidden }
-.standout > img { position:absolute; inset:0 0 0 auto; z-index:-1; width:64%; height:100%; object-fit:cover; object-position:55% 32%; mask-image:linear-gradient(to right,transparent,#000 72%); opacity:.92 }
-.moment { width:min(62%,570px); text-shadow:0 1px 6px #000 }
-.momentDate { color:var(--champ); font-size:14px; letter-spacing:.07em }
-.moment b { display:block; margin:7px 0 2px; font:800 32px/1.3 var(--title) }
-.scoreline { font-size:14px; color:#80e4de; font-variant-numeric:tabular-nums }
-#mySeason .moment p { margin-top:12px; line-height:1.8; color:#f4f1e7; letter-spacing:0; text-wrap:pretty }
-.proCompare { margin:32px auto 0; text-align:left }
 .proTitle,.proRow > div { display:flex; align-items:center; justify-content:space-between; gap:8px }
-.proTitle > b { font:700 24px/1.4 var(--title); color:var(--champ) }
 .proTabs { display:flex; padding:3px; border:1px solid #33536a; background:#091725 }
 .proTabs button { font-size:14px; padding:6px 16px; color:#c5dae5 }
 .proTabs button[aria-pressed=true] { background:#e9c384; color:#061c30; font-weight:700 }
-.proGrid { display:grid; grid-template-columns:repeat(4,1fr); margin:16px auto 10px; gap:1px; background:#253a4b; border-block:1px solid #365365 }
-.proRow { padding:18px 16px; background:linear-gradient(120deg,#0b2035,#0a1728); font-size:15px; font-variant-numeric:tabular-nums }
+.proGrid { display:grid; grid-template-columns:repeat(4,1fr); margin:16px auto 10px; gap:1px; background:#53677199; border-block:1px solid #365365 }
+.proRow { padding:18px 16px; background:#04121eed; font-size:15px; font-variant-numeric:tabular-nums }
 .proRow span { color:#79dbdc; font:600 15px/1.4 system-ui }
-.proRow strong { display:block; margin-top:6px; color:#ffde9d; font:700 27px/1.4 var(--num) }
+.proRow strong { display:block; margin-top:6px; color:#ffde9d; font:700 32px/1.4 var(--num) }
 #mySeason .proRow small { color:#c0d5e2; text-wrap:balance }
 #finale .proNotes { background:none; border:0; margin:0 }
 #finale .proNotes summary { color:#cbb58a; display:list-item; list-style:revert; text-align:center; font-size:14px; padding:10px 0 }
@@ -154,34 +185,52 @@ html:has(#finale[open]) { overflow: hidden }
  .proGrid { grid-template-columns:repeat(2,1fr) }
 }
 @media(max-width:700px) {
- .standout { margin-top:18px; padding:16px 14px; background:linear-gradient(135deg,#14334e,#091625 80%) }
- .standout > img { width:72%; height:148px; mask-image:linear-gradient(to right,transparent,#000 87%),linear-gradient(#000 46%,transparent); mask-composite:intersect; opacity:.8 }
+ #personal { --rim:8px }
+ .personalTop { font-size:12px; padding:0 5vw; height:56px; margin-bottom:-56px }
+ #chapters { gap:1.7vw }
+ #chapters button { padding-inline:1px; letter-spacing:.03em }
+ .chapter { padding:80px 6.5vw }
+ .yearCover,.partners,.late { align-items:flex-end; padding-bottom:max(100px,14svh); background-position:48% 30% }
+ .partners .story,.late .story { max-width:100%; width:100% }
+ .partner { margin:18px 0; font-size:14px }
+ .partner b { font-size:clamp(22px,7vw,34px) }
+ .partner b:has(> :nth-child(2)) { font-size:clamp(18px,5.1vw,24px) }
+ .lateTime { font-size:17vw }
+ .yearCover::before,.partners::before,.late::before { background:linear-gradient(var(--bg),#010a1311 19%,#010a1322 31%,#010a13db 61%,var(--bg) 94%) }
+ .edition,.momentDate { font-size:12px; letter-spacing:.04em }
+ .edition::before,.momentDate::before { width:24px; margin-right:8px }
+ .myName { font-size:clamp(23px,82vw / var(--letters),68px); margin:16px 0 }
+ .story p,.moment p { font-size:15px }
+ .myStats { gap:5vw; font-size:13px; margin-top:12px; padding-top:12px }
+ .myStats b { font-size:clamp(22px,7vw,38px) }
+ .myRank { font-size:14px; margin-top:18px }
+ .standout { align-items:flex-end; padding-top:clamp(220px,39svh,440px); background-position:65% top }
+ .standout > img { width:100%; height:clamp(360px,57svh,612px); object-position:54% 26%; mask-image:linear-gradient(#000 55%,transparent) }
+ .standout::before { background:linear-gradient(var(--bg),transparent 128px,transparent 26svh,#010a13cc 42svh,var(--bg) 60svh) }
  .moment { width:100% }
- .momentDate { font-size:12px; letter-spacing:0 }
- .moment b { font-size:25px }
- .scoreline { font-size:12px }
- #mySeason .moment p { font-size:14px; margin-top:15px; line-height:1.65 }
- .proCompare { margin-top:20px }
- .proTitle { flex-wrap:wrap }
- .proTitle > b { font-size:clamp(15px,4.3vw,20px) }
+ .moment > b { margin:8px 0 4px }
+ .scoreline { font-size:clamp(12px,3.4vw,16px) }
+ .moment > p { margin:16px 0; line-height:1.7 }
+ .myPeaks { gap:16px; padding-top:16px }
+ .myPeaks span { font-size:clamp(10px,3vw,13px) }
+ .myPeaks p { font-size:13px }
+ .featTitle { margin-bottom:22px }
+ .proTitle { flex-wrap:wrap; gap:14px; margin:8px 0 14px }
+ .proTitle > b { font-size:clamp(24px,7vw,36px) }
+ #mySeason .feats { grid-template-columns:1fr; gap:12px; margin-bottom:12px }
+ #feats:not(.expanded) > :nth-child(n+3) { display:none }
+ .featToggle { font-size:14px }
+ .feat { padding:14px; text-align:left; display:grid; grid-template-columns:1fr auto; gap:3px 12px; background:linear-gradient(115deg,#11324a,#091b2e); font-size:13px }
+ .feat::before { left:16px }
+ .feat b { font-size:19px; margin:0 }
+ .feat strong { font-size:24px; margin:0; grid-area:1/2/3/3; align-self:center; max-width:42vw; text-align:right }
+ .feat > div:not(.featRank),.feat small { grid-column:1/-1 }
+ #mySeason small { margin-top:1px; font-size:12px }
  .proTabs button { padding:6px clamp(6px,2vw,12px); font-size:13px }
  .proGrid { margin-top:12px }
  .proRow { padding:13px 10px; font-size:13px }
  .proRow > div { flex-wrap:wrap; gap:2px 4px }
  .proRow span { font-size:13px }
- .proRow strong { font-size:23px }
+ .proRow strong { font-size:22px }
  #mySeason .proRow small { font-size:12px; line-height:1.65 }
-}
-.myPeaks { display:grid; grid-template-columns:1fr 1fr; padding:18px 0; background:#0a192a; border-bottom:1px solid #324963; text-align:left }
-.myPeaks > div { padding:0 32px }
-.myPeaks > div + div { border-left:1px solid #334454 }
-.myPeaks span { display:block; color:#92d9d8; font-size:13px }
-.myPeaks b { display:block; margin:3px auto; font:700 22px/1.45 var(--title); color:#ffe6b7 }
-#mySeason .myPeaks p { letter-spacing:0; font-size:14px; text-wrap:pretty }
-@media(max-width:700px) {
- .myPeaks { padding:12px 0 }
- .myPeaks > div { padding:0 12px }
- .myPeaks span { font-size:clamp(10px,3vw,12px); white-space:nowrap }
- .myPeaks b { font-size:18px }
- #mySeason .myPeaks p { font-size:12px }
 }

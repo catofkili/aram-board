@@ -69,10 +69,10 @@
     const {g} = p
     const hero = heroName(p.hero) || (p.hero ? '英雄 #'+p.hero : '英雄未记录')
     const data = [g.win?'胜利':'失败',g.sec?mins(g.sec/60):'',p.k!=null&&p.d!=null&&p.a!=null?`${p.k} / ${p.d} / ${p.a}`:'',p.pts+' 分']
-    return el('div',{className:'standout'}, picture(p.hero,'centerImg'),
+    return el('div',{className:'chapter standout'}, picture(p.hero,'centerImg'),
       el('div',{className:'moment'},el('div',{className:'momentDate'},'最特别的一局　',fmt(g.t,DAY),' ',fmt(g.t,CLOCK)),
         el('b',{textContent:hero}),el('div',{className:'scoreline',textContent:data.filter(Boolean).join('  ·  ')}),
-        el('p',{textContent:why.join('')})))
+        el('p',{textContent:why.join('')}),seasonPeaks(s)))
   }
 
   function seasonPeaks(s) {
@@ -147,8 +147,90 @@
         '。仅统计 BLG 在 S16 全球总决赛的 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。'),
       el('p',{},'每项取 BLG 队内最高值。Viper 打出 532,522 点伤害，伤害转化率 161.9%。Knight 拿下 87 次击杀，KDA 为 9.15，参团率 77.8%。ON 送出 209 次助攻。Xun 累计承伤 535,427，按每局的每分钟承伤和时长还原。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
-    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 的 BLG'}),tabs),grid,sources)
+    panel.append(el('div',{className:'edition',textContent:'全球总决赛　·　19 局　·　11 小时 22 分 52 秒'}),
+      el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 的 BLG'}),tabs),grid,sources)
     return panel
+  }
+  // 选手的对局按开局时间倒序排列。封面只讲本届的第一局。
+  function cover(me,s) {
+    const name = short(me)
+    const width = Array.from(name).reduce((n,c) => n + (c.charCodeAt(0)<128 ? .68 : 1),0)
+    const story = el('div',{className:'story'},
+      el('div',{className:'edition',textContent:'知顺妹k博士杯　·　海斗年报'}),
+      el('div',{className:'myName',role:'heading',ariaLevel:'2',style:{'--letters':Math.max(6,width)}},
+        el('b',{textContent:name}),'的 ',el('span',{textContent:'2026'})))
+    const panel = el('div',{className:'chapter yearCover'},story)
+    if (!s) {
+      story.append(el('p',{textContent:'个人成就 0 项 · 本届还没有有效对局。'}))
+      return panel
+    }
+    const first = s.log.at(-1), hero = heroName(first.hero)
+    const stat = (n,unit) => el('span',{},el('b',{textContent:String(n)}),' '+unit)
+    story.append(el('p',{},fmt(first.g.t,DAY),' ',fmt(first.g.t,CLOCK),'，',hero ? '你用'+hero+'打了本届第一局。' : '你打了本届第一局。'),
+      s.no <= 10 ? el('div',{className:'myRank',textContent:'总榜第 '+s.no+' 名'}) : null,
+      el('div',{className:'myStats'},stat(s.pts,'分'),stat(s.n,'局'),stat(pct(s.rate),'胜率')))
+    return panel
+  }
+  function partners(s) {
+    const pairs = state.pairs.filter(x => x.who.includes(s.w))
+    const own = x => x.own[x.who.indexOf(s.w)]
+    const games = winners(pairs,x => x.n), points = winners(pairs,own)
+    const same = games.length === points.length && games.every(x => points.includes(x))
+    const group = (label,top,value) => {
+      const names = top.map(x => short(x.who.find(w => w!==s.w)))
+      return el('div',{className:'partner'},el('div',{},label,' · ',top.length>1?'各 ':'',
+        el('strong',{textContent:value})),el('b',{},...names.map((name,i) =>
+          el('span',{textContent:name+(i<names.length-1?'、':'')}))))
+    }
+    const score = own(points[0])+' 分'
+    return el('div',{className:'chapter partners'},el('div',{className:'story'},
+      el('div',{className:'edition',textContent:'一起海斗的人'}),
+      group('和你同队最多',games,games[0].n+' 局'),
+      !s.pts ? el('div',{textContent:'这届你还没拿分。'}) : same
+        ? el('div',{className:'partner'},'同队时你拿分也最多 · ',points.length>1?'各 ':'',el('strong',{textContent:score}))
+        : group('同队时你拿分最多',points,score),
+      el('p',{textContent:(s.pts ? points : games).length>1?'新的一年，挑一个人双排一次吧。':'新的一年和他双排一次吧。'})))
+  }
+  function latest(s) {
+    // 按开局所属的比赛日比较，05:52 开、06:21 结束的局依然算前一晚。
+    const end = g => g.t + g.sec*1000
+    const timed = s.log.filter(p => p.g.sec > 0)
+    const [last] = winners(timed,p => end(p.g)-dayOf(p.g.t)*86400000)
+    const story = el('div',{className:'story'},el('div',{className:'edition',textContent:'最晚结束的一局'}))
+    if (last) {
+      const {g,hero} = last, clock = {...CLOCK,second:'2-digit'}
+      story.append(el('div',{className:'lateTime',textContent:fmt(end(g),clock)}),
+        el('b',{textContent:'够蹲'}),
+        el('p',{},fmt(end(g),DAY),'，你打到这个点才结束。'),
+        el('p',{className:'lateMatch'},'第 ',s.n-s.log.indexOf(last),' 局　',heroName(hero),' · ',g.win?'胜利':'失败',' · ',last.pts,' 分'),
+        el('small',{},fmt(g.t,DAY),' ',fmt(g.t,clock),' 开局 · ',mins(g.sec/60)),
+        el('small',{},'北京时间，早上 6 点换日',timed.length<s.n?' · 只计有时长的 '+timed.length+' 局':''))
+    } else story.append(el('p',{textContent:'暂无对局时长，无法计算结束时间。'}))
+    return el('div',{className:'chapter late'},story)
+  }
+  const chapters = $('chapters')
+  $('showAwards').onclick = () => $('backTop').click()
+  function markChapter() {
+    if (!dialog.open || $('personal').hidden) return
+    const pages = [...$('mySeason').children]
+    const current = pages.findIndex(p => p.getBoundingClientRect().bottom > dialog.clientHeight*.45)
+    const active = chapters.querySelector('[aria-current]')
+    if (active === chapters.children[current]) return
+    active?.removeAttribute('aria-current')
+    chapters.children[current]?.setAttribute('aria-current','step')
+  }
+  dialog.addEventListener('scroll',markChapter)
+  function contents() {
+    const pages = [...$('mySeason').children]
+    const titles = ['序章','高光','队友','够蹲','成就','BLG']
+    chapters.replaceChildren(...pages.map((page,i) => {
+      const go = target => target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
+      const next = pages[i+1]
+      page.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
+        onclick:() => next ? go(next) : jump('results')}))
+      return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
+    }))
+    markChapter()
   }
   function mySeason() {
     const me = state.me, s = state.of.get(me)
@@ -156,19 +238,16 @@
       ? el('button', {type:'button', onclick:() => jump('personal')}, '我的赛季 ↓')
       : picker('认领自己'))
     $('personal').hidden = !me
-    if (!me) { $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
+    if (!me) { chapters.replaceChildren(); $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
     $('switchPlayer').replaceChildren(picker('换人'))
     const expanded = $('mySeason').dataset.id === me && $('feats')?.classList.contains('expanded')
     $('mySeason').dataset.id = me
-    const info = el('div', {className:'myName'}, face(s?.hero,me), el('b', {textContent:short(me)}))
-    const box = $('mySeason')
+    const report = $('mySeason')
     const versus = s && comparison(s)
-    box.replaceChildren(info)
-    if (!s) { box.append(el('p', {textContent:'个人成就 0 项 · 本届还没有有效对局。'})); return }
-    const rank = s.no <= 10 ? `总榜第 ${s.no} 名 · ` : ''
-    box.append(el('p', {textContent:`${rank}${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
-
-    box.append(standout(s),seasonPeaks(s))
+    report.replaceChildren(cover(me,s))
+    if (!s) { contents(); return }
+    const box = el('div',{className:'gallery'})
+    report.append(standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),el('div',{className:'chapter worlds'},versus))
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
@@ -230,7 +309,7 @@
         toggle.onclick = () => {
           const close = grid.classList.contains('expanded')
           showAll(!close)
-          if (close) $('featTitle').scrollIntoView({block:'start'})
+          $('featTitle').scrollIntoView({block:'start',behavior:'instant'})
         }
         box.append(toggle)
       }
@@ -240,7 +319,7 @@
       if (extra.length) box.append(el('div',{className:'bestTitle',textContent:'个人纪录 · '+extra.length+' 项'}),
         el('div',{className:'feats'}, ...extra.map(r => r.item)))
     }
-    box.append(versus)
+    contents()
   }
   function render(preview) {
     const { all, rows, need, plays } = state
