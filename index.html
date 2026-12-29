@@ -5,6 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
+<link rel="stylesheet" href="finale.css">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -236,7 +237,7 @@
 <nav class="band"><div id="nav"></div></nav>
 <header class="hero band">
   <img id="splash" alt="" hidden>
-  <div class="stage"><div><h1 class="gilt">知顺妹<wbr>k博士杯</h1><p class="cup">海克斯大乱斗积分榜</p><p id="meta">正在读取…</p><p><a class="update" href="install.html" target="_blank" rel="noopener">更新数据</a></p>
+  <div class="stage"><div><h1 class="gilt">知顺妹<wbr>k博士杯</h1><p class="cup">海克斯大乱斗积分榜</p><p id="meta">正在读取…</p><p><a class="update" href="install.html" target="_blank" rel="noopener">更新数据</a> <a hidden class="update" id="finalLink" href="#2027">元旦结算</a></p>
     <form id="gids"><label for="gid">漏了哪局？贴对局 ID，不用登录（有延迟）</label><span><textarea id="gid" rows="1" placeholder="多个 ID 用单个空格隔开"></textarea><button>补上</button></span></form><p id="gidsay" class="tip" role="status" hidden></p>
     <p id="drop">有这局的回放文件？<button type="button">选文件</button>或拖到网页上（无延迟）<br><small>在「文档」里的 League of Legends → Replays</small><input type="file" accept=".rofl" multiple hidden></p></div><div class="tops" id="tops"></div></div>
 </header>
@@ -262,6 +263,37 @@
   <div id="fun"></div>
   <footer class="band"><p>己方五个人都在名单里的局才算，重开不算，输赢都算。伤害第一 3 分，伤害第二 2 分，承伤第一 2 分，可以叠加。等级按总分名次划分，斗帝最高，斗公垫底。数据来自 WeGame，艾欧尼亚。</p><p>群友自制，称号纯属玩梗，别当真。<a href="install.html#log">修改记录</a>　<a href="install.html#admin">管理员</a></p></footer>
 </main>
+<dialog id="finale" aria-labelledby="greeting">
+  <div class="ceremony">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="finalNav">
+      <button id="leaveFinal" type="button">‹　积分榜</button>
+      <span>知顺妹k博士杯<small id="finalStatus"></small></span>
+      <button id="salute" type="button">放烟花 ✧</button>
+    </div>
+    <div class="celebrate">
+      <p class="year">2027</p>
+      <div id="greeting" role="heading" aria-level="1">元旦快乐</div>
+      <p class="wish">新的一年不能这么沉迷海斗了</p>
+      <img class="trophy" src="trophy.svg" alt="">
+      <div id="champion"></div>
+      <div id="honours"></div>
+      <button id="listLink" type="button">全员成绩一览 <span>↓</span></button>
+    </div>
+  </div>
+  <div id="results" tabindex="-1">
+    <div class="finalHeading">全员成绩一览</div>
+    <p id="seasonStats"></p>
+    <p id="period"></p>
+    <p class="tableHint">左右滑动查看全部数据 ↔</p>
+    <div class="tableScroll">
+      <table><thead><tr><th>排名</th><th>选手</th><th>积分</th><th>场次</th><th>场均分</th><th>高手分</th><th>凌晨局</th><th>总击杀</th><th>双第一</th><th>胜率</th></tr></thead>
+      <tbody id="finalRows"></tbody></table>
+    </div>
+    <p id="finalRules"></p>
+    <button type="button" id="backTop">回到颁奖页 ↑</button>
+  </div>
+</dialog>
 <dialog id="card" aria-labelledby="title"></dialog>
 <script>
 const $ = id => document.getElementById(id)
@@ -304,10 +336,12 @@ const TIERS = [['斗帝', '#f4c874'], ['斗圣', '#ff6b5e'], ['斗尊', '#c77dff
 
 // 一天从早上六点算起，凌晨打的算前一天（北京时间）
 const dayOf = t => Math.floor((t + 72e5) / 864e5), dayName = n => fmt(n * 864e5 - 72e5, DAY)
+const cupStart = Date.parse('2026-12-22T18:00:00+08:00'), midnight = Date.parse('2027-01-01T00:00:00+08:00')
 function crunch() {
   // 名单可能改过：五个人都还在现在的名单里才算。加分是书签算好的，这里只加总
   const who = new Map((board.list ?? []).map(p => [p.id, p.who]))
-  const rows = (board.rows ?? []).filter(g => g.t >= board.from && (!board.to || g.t < board.to) && g.five.every(p => who.has(p[0]))).sort((a, b) => b.t - a.t)
+  const end = Math.min(board.to || Infinity, board.from === cupStart ? midnight : Infinity)
+  const rows = (board.rows ?? []).filter(g => g.t >= board.from && g.t < end && g.five.every(p => who.has(p[0]))).sort((a, b) => b.t - a.t)
   const people = new Map(), plays = [], pairs = new Map(), fives = new Map(), last = dayOf(rows[0]?.t ?? 0)
   for (const g of rows) {
     const five = g.five.map(([id, dmg, taken, pts, mark, ...x]) => ({ g, w: who.get(id), dmg, taken, pts, mark, ...Object.fromEntries(x.map((v, i) => [EXTRA[i], v])) }))
@@ -622,11 +656,11 @@ function stopReading(row) {
 }
 function observeRow(row) {
   stopReading(row)
-  if (document.hidden || $('card').open) return
+  if (document.hidden || $('card').open || $('finale').open) return
   reading.set(row, setTimeout(() => {
     reading.delete(row)
     const {title,box,item}=row.change
-    if (document.hidden || $('card').open || !row.isConnected || rankKey()!==visitKey || state.changes.get(title)!==box) return
+    if (document.hidden || $('card').open || $('finale').open || !row.isConnected || rankKey()!==visitKey || state.changes.get(title)!==box) return
     if (box===$('rank') && by!=='pts') return
     seen.unobserve(row)
     saveRanks({[title]:item})
@@ -644,7 +678,7 @@ const seen = new IntersectionObserver(entries=>{
   }
 },{threshold:.7,rootMargin:'-90px 0px -10px'})
 function resumeReading() {
-  if (document.hidden || $('card').open) {
+  if (document.hidden || $('card').open || $('finale').open) {
     for (const row of reading.keys()) stopReading(row)
   } else for (const box of state?.changes?.values() || []) {
     const row=box.readRow
@@ -936,7 +970,7 @@ $('pro').onclick = () => { by = by === 'pro' ? 'pts' : 'pro'; ladder() }
 $('all').onclick = () => { wide = !wide; ladder() }
 
 function draw() {
-  state = crunch(); showTodo?.(board)
+  state = crunch(); showTodo?.(board); window.dispatchEvent(new Event('boardready'))
   const { rows, all, plays, pairs, need } = state
   $('body').hidden = !rows.length
   if (!rows.length) { $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
@@ -1184,4 +1218,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
+<script src="finale.js"></script>
 </html>

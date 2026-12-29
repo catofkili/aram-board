@@ -124,7 +124,8 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
-    if (['/board/replay.js', '/board/hex.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
+    if (q.url === '/board/finale.css' || q.url === '/board/trophy.svg') return r.setHeader('Content-Type', q.url.endsWith('css') ? 'text/css' : 'image/svg+xml').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
+    if (['/board/replay.js', '/board/hex.js', '/board/finale.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
     if (q.url === '/board-data/key.txt') return repo.key ? r.end(repo.key + '\n') : r.writeHead(404).end('<h1>404</h1>')
     if (q.url === '/board-data/data.json') await new Promise(r => setTimeout(r, slow))
@@ -437,4 +438,28 @@ await li(0, 0); await wait(async () => /实际改动：删掉 1 局，改了 1 �
 const puts = repo.puts.length; await li(1, 1); assert.match(await row(1), /再点一次/); assert.equal(repo.puts.length, puts, '第一下只是确认')
 await li(1, 1); await wait(async () => /已恢复到/.test(await page(`document.querySelector('#logged').textContent`)), '恢复')
 assert.deepEqual(JSON.parse(repo.text).rows, JSON.parse(good).rows); assert.match(repo.log[0].commit.message, /^丙：恢复到 .* 的版本（新增 1 局，改了 1 局旧数据）$/); assert.equal(repo.log.filter(c => c.sha === 'evil').length, 1, '乱改的那条也留着')
+// ---- 元旦结算：只用模拟数据。页面先在别的赛期打开，切换到本届，模拟跨年定时器。----
+repo.cdn = saved
+await page(`location.href = '${SITE}?final'`)
+await wait(() => page(`!!document.querySelector('#rank li') && document.readyState === 'complete'`), '普通榜单')
+assert.deepEqual(await page(`[$('finalLink').hidden, $('finale').open]`), [true,false])
+const end = Date.parse('2027-01-01T00:00:00+08:00'), start = Date.parse('2026-12-22T18:00:00+08:00')
+const cup = { ...j, from:start, to:0, rows:[start-1,start,start+6*3600000,end-1,end,end+1].map((t,i) => ({ ...j.rows[1], id:String(i), t })) }
+repo.cdn = JSON.stringify(cup)
+await page(`window.clock = midnight - 60000; Date.now = () => clock; refresh()`)
+assert.deepEqual(await page(`[$('finalLink').hidden, $('finale').open, state.rows.map(g=>g.id)]`), [true,false,['3','2','1']])
+await page(`location.hash = '2027'`)
+await wait(() => page(`$('finale').open`), '预览')
+assert.match(await page(`$('champion').textContent`), /当前领跑甲15 积分/)
+assert.equal(await page(`$('finalRows').children.length`), cup.list.length)
+assert.match(await page(`$('honours').children[2].textContent`), /并列.*凌晨 1 场/)
+await page(`$('leaveFinal').click()`)
+await wait(() => page(`!location.hash`), '退出预览')
+await page(`clock = midnight - 100; dispatchEvent(new Event('pageshow')); clock = midnight`)
+await wait(() => page(`$('finale').open && !$('finalLink').hidden`), '跨年自动结算')
+assert.match(await page(`$('champion').textContent`), /恭喜甲夺冠！/)
+repo.cdn = JSON.stringify({ ...cup, to:end, rows:[...cup.rows, { ...j.rows[1], id:'late', t:end-2 }] })
+await page(`refresh()`)
+assert.match(await page(`$('champion').textContent`), /20 积分/)
+assert.equal(await page(`state.rows.length`), 4)
 console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

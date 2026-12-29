@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-230 -128 460 256">
+ <defs>
+  <linearGradient id="metal"><stop stop-color="#99531e"/><stop offset=".15" stop-color="#ffdb80"/><stop offset=".24" stop-color="#fff7c6"/><stop offset=".37" stop-color="#c58a39"/><stop offset=".58" stop-color="#f8ce76"/><stop offset=".8" stop-color="#ae6729"/><stop offset=".96" stop-color="#fff2ae"/><stop offset="1" stop-color="#ce8938"/></linearGradient>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff9cf"/><stop offset=".35" stop-color="#ebbb65"/><stop offset=".65" stop-color="#a5652d"/><stop offset="1" stop-color="#ffe599"/></linearGradient>
+  <linearGradient id="enamel" x2="0.35" y2="1"><stop stop-color="#478dac"/><stop offset=".42" stop-color="#10395b"/><stop offset=".87" stop-color="#061321"/><stop offset="1" stop-color="#257883"/></linearGradient>
+  <radialGradient id="spark"><stop stop-color="#fff"/><stop offset=".07" stop-color="#fff6c1"/><stop offset=".28" stop-color="#ffa841" stop-opacity=".55"/><stop offset="1" stop-color="#ffb235" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow"><stop stop-color="#39ffff" stop-opacity=".9"/><stop offset="1" stop-color="#00caff" stop-opacity="0"/></radialGradient>
+  <path id="leaf" d="M0 0Q-16-11-9-33Q3-20 0 0" fill="url(#rim)"/>
+  <g id="branch">
+   <path d="M40 98Q157 65 150-50" stroke="url(#rim)" stroke-width="2" fill="none"/>
+   <use xlink:href="#leaf" transform="translate(58 92) rotate(19)"/><use xlink:href="#leaf" transform="translate(58 92) rotate(119) scale(1.25)"/>
+   <use xlink:href="#leaf" transform="translate(79 83) rotate(24)"/><use xlink:href="#leaf" transform="translate(79 83) rotate(112) scale(1.22)"/>
+   <use xlink:href="#leaf" transform="translate(98 71) rotate(32)"/><use xlink:href="#leaf" transform="translate(98 71) rotate(106) scale(1.18)"/>
+   <use xlink:href="#leaf" transform="translate(114 57) rotate(22) scale(.88)"/><use xlink:href="#leaf" transform="translate(114 57) rotate(97) scale(1.13)"/>
+   <use xlink:href="#leaf" transform="translate(128 39) rotate(14) scale(.84)"/><use xlink:href="#leaf" transform="translate(128 39) rotate(86) scale(1.1)"/>
+   <use xlink:href="#leaf" transform="translate(139 18) rotate(8) scale(.72)"/><use xlink:href="#leaf" transform="translate(139 18) rotate(73)"/>
+   <use xlink:href="#leaf" transform="translate(146 -3) rotate(-5) scale(.66)"/><use xlink:href="#leaf" transform="translate(146 -3) rotate(62) scale(.95)"/>
+   <use xlink:href="#leaf" transform="translate(150 -24) rotate(52) scale(.84)"/><use xlink:href="#leaf" transform="translate(150 -38) rotate(20) scale(.85)"/>
+  </g>
+  <g id="handle">
+   <path d="M57-60L99-70L119-86L112-48Q102-2 40 21L36 8Q96-16 98-54L54-42Z" fill="url(#metal)" stroke="#ffde95" stroke-width="1.8"/>
+   <path d="M57-60L99-70L119-86L103-62L54-49M43 15Q105-15 106-65" fill="none" stroke="#7f451e" stroke-width="2"/>
+   <path d="M94-59L105-64L100-52" fill="#fffee4"/>
+  </g>
+  <g id="sparkle"><circle r="38" fill="url(#spark)"/><path d="M0-22L2-2L30 0L2 2L0 21L-2 2L-30 0L-2-2Z" fill="#fffde4"/></g>
+ </defs>
+ <g fill="none" stroke="#ffd579">
+  <circle r="119" stroke-opacity=".24"/><circle r="112" stroke-opacity=".55" stroke-dasharray="1 6.04" stroke-width="3"/>
+  <path d="M-136 0A136 136 0 0 1-47-127M136 0A136 136 0 0 0 47-127" stroke-opacity=".38"/>
+ </g>
+ <use xlink:href="#branch"/><use xlink:href="#branch" transform="scale(-1 1)"/>
+ <use xlink:href="#handle"/><use xlink:href="#handle" transform="scale(-1 1)"/>
+ <path d="M-14 20L-9 51L-18 73L-36 83H36L18 73L9 51L14 20Z" fill="url(#metal)" stroke="#ffdf87" stroke-width="2"/>
+ <path d="M-44 81H44L51 101H-51Z" fill="url(#enamel)" stroke="url(#rim)" stroke-width="4"/>
+ <path d="M-51 100H51L60 109H-60Z" fill="url(#metal)" stroke="#ffd278"/>
+ <path d="M-79-82Q-69 16 0 42Q69 16 79-82Z" fill="url(#metal)" stroke="#ffe8a3" stroke-width="2"/>
+ <path d="M-65-67L-47-54L0-45L47-54L65-67Q50 10 0 32Q-50 10-65-67Z" fill="url(#enamel)" stroke="#bd8736" stroke-width="2"/>
+ <path d="M-54-53Q-35 2 0 25Q35 2 54-53L0-37Z" fill="#060f22" stroke="#e6af53" stroke-width="1.6"/>
+ <path d="M-84-88Q0-105 84-88L77-69Q0-53-77-69Z" fill="url(#metal)" stroke="#ffde8c" stroke-width="2"/>
+ <ellipse cy="-88" rx="84" ry="7" fill="#744520" stroke="#fff2b3" stroke-width="2.5"/>
+ <path d="M-75-76Q0-61 75-76" fill="none" stroke="#fff3bc" stroke-width="2"/>
+ <path d="M0-75L35-31L0 20L-35-31Z" fill="url(#rim)" stroke="#ffe591" stroke-width="2"/>
+ <path d="M0-64L26-31L0 9L-26-31Z" fill="#051b30" stroke="#663d21" stroke-width="2"/>
+ <circle cy="-30" r="45" fill="url(#glow)" opacity=".7"/>
+ <path d="M0-57L17-31L0 0L-17-31Z" fill="#0eedff" stroke="#baffe9" stroke-width="1.6"/>
+ <path d="M0-57V-30L-17-31Z" fill="#e1ffff"/><path d="M0-30L17-31L0 0Z" fill="#036cac"/><path d="M0-30L-17-31L0 0Z" fill="#00b7da"/>
+ <path d="M0 80L8 91L0 101L-8 91Z" fill="#7bfff2" stroke="#ffd071" stroke-width="2"/>
+ <use xlink:href="#sparkle" x="-58" y="-92"/><use xlink:href="#sparkle" transform="translate(47 1) scale(.55)"/><use xlink:href="#sparkle" transform="translate(-36 97) scale(.4)"/>
+</svg>
