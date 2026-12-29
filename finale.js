@@ -95,7 +95,7 @@
     ['伤害','Viper','dmg',532522,19],
     ['击杀','Knight','k',87,19],
     ['助攻','ON','a',209,19],
-    ['承伤','Yike','taken',560777,22],
+    ['承伤','Xun','taken',535427,19],
     ['时长','BLG S赛','sec',40972,19]
   ]
   const sumStat = (s,k) => {
@@ -131,8 +131,8 @@
         const format = key==='sec' ? clockTime : avg && (key==='k'||key==='a') ? two : num
         return row((avg?'场均':'累计')+label,who,value==null?null:value/(avg?s.n:1),base/(avg?n:1),format)
       }),row('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,(87+151)/26,two),
-        row('参团率','Meiko',teamKills&&a!=null?(k+a)/teamKills:null,(8+146)/206,percent),
-        row('伤害转化率','Creme',gold&&dmg!=null?dmg/gold:null,205898/125563,percent))
+        row('参团率','Knight',teamKills&&a!=null?(k+a)/teamKills:null,(87+151)/306,percent),
+        row('伤害转化率','Viper',gold&&dmg!=null?dmg/gold:null,532522/328945,percent))
     }
     for (const [value,title] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
       tabs.append(el('button',{type:'button',value,textContent:title,onclick:()=>{mode=value;update()}}))
@@ -144,11 +144,10 @@
       el('p',{},'自动模式逐项判断。若超过半数有完整数据的选手未达到对应基准总量的 50%，双方就都按场均比。KDA、参团率和伤害转化率始终按总量计算。'),
       el('p',{},link('2026 全球总决赛赛程','https://leaguerecords.com/championships/worlds/2026'),' · ',
         link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
-        '。只算入围赛至决赛的 98 局，剔除 9 月的赛区资格赛。'),
-      el('p',{},'BLG 共打了 19 局，局内时间合计 11 小时 22 分 52 秒。Viper 打出 532,522 点伤害，Knight 拿到 87 次击杀，ON 送出 209 次助攻。击杀对比沿用 Knight，本届最多的是 Caliste 的 89 次。'),
-      el('p',{},'Yike 在 22 局里累计承伤 560,777，按逐局每分钟承伤和时长还原。Knight 的 KDA 为 9.15，Meiko 在 13 局中的参团率为 74.8%，Creme 在 10 局中的伤害转化率为 164.0%。'),
+        '。仅统计 BLG 在 S16 全球总决赛的 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。'),
+      el('p',{},'每项取 BLG 队内最高值。Viper 打出 532,522 点伤害，伤害转化率 161.9%。Knight 拿下 87 次击杀，KDA 为 9.15，参团率 77.8%。ON 送出 209 次助攻。Xun 累计承伤 535,427，按每局的每分钟承伤和时长还原。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
-    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 全球总决赛'}),tabs),grid,sources)
+    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 的 BLG'}),tabs),grid,sources)
     return panel
   }
   function mySeason() {
@@ -159,13 +158,13 @@
     $('personal').hidden = !me
     if (!me) { $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
     $('switchPlayer').replaceChildren(picker('换人'))
-    const expanded = $('mySeason').dataset.id === me && $('mySeason').querySelector('.also')?.open
+    const expanded = $('mySeason').dataset.id === me && $('feats')?.classList.contains('expanded')
     $('mySeason').dataset.id = me
     const info = el('div', {className:'myName'}, face(s?.hero,me), el('b', {textContent:short(me)}))
     const box = $('mySeason')
     const versus = s && comparison(s)
     box.replaceChildren(info)
-    if (!s) { box.append(el('p', {textContent:'本届还没有有效对局。'})); return }
+    if (!s) { box.append(el('p', {textContent:'个人成就 0 项 · 本届还没有有效对局。'})); return }
     const rank = s.no <= 10 ? `总榜第 ${s.no} 名 · ` : ''
     box.append(el('p', {textContent:`${rank}${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
 
@@ -206,21 +205,41 @@
     records.sort((a,b) => a.no-b.no)
     const cards = records.filter(r => r.top).map(r => r.item)
     // 同一分区的榜容易讲同一件事，先从不同分区各挑一个。
-    const distinct = podium.filter((b,i) => podium.findIndex(x => x.id === b.id) === i)
+    const distinct = podium.filter((b,i) => podium.findIndex(x => x.id === b.id) === i).slice(0,Math.max(0,3-cards.length))
     const choices = [...distinct, ...podium.filter(b => !distinct.includes(b))]
-    const selected = choices.slice(0,Math.max(0,3-cards.length))
-    for (const b of selected) {
+    for (const b of choices) {
       const other = b.list.find(x => x.no !== b.x.no)
       cards.push(feature(b.title, b.x.text, place(b) + ' / ' + b.list.length + ' 人上榜', metricName(b),
         b.ties > 1 ? b.ties + ' 人并列' : other ? (b.x.no === 1 ? '第二名' : '第一名') + ' ' + short(other.s.w) + ' · ' + other.text : '仅你上榜'))
     }
-    cards.push(...records.filter(r => !r.top).slice(0, Math.max(0,3-cards.length)).map(r => r.item))
-    box.append(el('div', {className:'feats'}, ...cards))
-    const rest = podium.filter(b => !selected.includes(b))
-    if (rest.length) box.append(el('details', {className:'also',open:!!expanded},
-      el('summary', {textContent:`还有 ${rest.length} 个榜进了前三`}),
-      ...rest.map(b => el('div', {}, el('span', {}, el('b',{textContent:b.title}), el('small',{textContent:metricName(b)})),
-        el('strong',{textContent:b.x.text}), place(b)))))
+    // 补位的个人纪录不计入成就。折叠按实际列数保留两行，展开后仍由同一个网格排版。
+    const count = cards.length
+    box.append(el('div',{className:'featTitle',id:'featTitle'},'个人成就 ',el('strong',{textContent:String(count)}),' 项'))
+    if (count) {
+      const grid = el('div',{className:'feats',id:'feats'}, ...cards)
+      box.append(grid)
+      if (count > 2) {
+        const toggle = el('button',{className:'featToggle',type:'button'})
+        toggle.setAttribute('aria-controls','feats')
+        function showAll(open) {
+          grid.classList.toggle('expanded',open)
+          toggle.setAttribute('aria-expanded',String(open))
+          toggle.textContent = open ? '收起成就 ↑' : '成就多到要刷屏啦！要展开吗'
+        }
+        showAll(!!expanded)
+        toggle.onclick = () => {
+          const close = grid.classList.contains('expanded')
+          showAll(!close)
+          if (close) $('featTitle').scrollIntoView({block:'start'})
+        }
+        box.append(toggle)
+      }
+    }
+    if (count < 3) {
+      const extra = records.filter(r => !r.top).slice(0,3-count)
+      if (extra.length) box.append(el('div',{className:'bestTitle',textContent:'个人纪录 · '+extra.length+' 项'}),
+        el('div',{className:'feats'}, ...extra.map(r => r.item)))
+    }
     box.append(versus)
   }
   function render(preview) {
