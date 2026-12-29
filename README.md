@@ -207,3 +207,7 @@ WeGame 要求人机验证或登录不上时用。`client/pull.ps1` 在 Windows �
 - [LPL 年度数据公告转述](https://kandian.sina.cn/article_6368965125_17b9eb20504001axiy.html?from=game)和[联赛出场场次与总量](https://news.zhibo8.com/game/2026-12-23/6b2b98867a6c2native.htm)给出 Viper 3,781,919 伤害 / 140 局、ON 1,801 助攻 / 140 局、Monki 4,453,872 承伤 / 129 局、Knight KDA 6.6、Meiko 参团率 78.2%、Creme 伤转 185.2%。公告列的 77 是单杀，不用于总击杀。本站没有可靠的单杀和一血字段。
 - [Oracle’s Elixir 2026 逐局数据快照](https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz)按 league=LPL、playername=Knight 汇总 kills，三赛段 227 + 372 + 260 = 859，40 + 54 + 46 = 140 局。按 teamname=Bilibili Gaming、position=team 对 gameid 去重，合计 gamelength 秒。LPL 三段共 274,386 秒，先锋赛 28,379 秒，MSI 33,794 秒，电竞世界杯 10,669 秒，全球总决赛 40,972 秒。[全年 196 局](https://leaguerecords.com/teams/bilibili-gaming/2026)合计 388,200 秒，时间不含休息、暂停和直播间等待。只算联赛与全年所有赛事是两种口径。
 - 逐局数据与官方联赛汇总可能有差异，比如逐局表 Viper 伤害相加为 3,781,861，和公告差 58。已有年度汇总的字段及相应场次采用公告口径，只用逐局数据补足 Knight 总击杀和 BLG 时长。
+
+#### BLG 时长改用 S16 全球总决赛
+
+上文的全年时长仅保留作历史核对。网页上的 BLG 累计、场均和自动模式统一限定为 [2026 全球总决赛](https://leaguerecords.com/championships/worlds/2026)。从上面的 Oracle’s Elixir 快照取 year=2026、league=WLDs、teamname=Bilibili Gaming、position=team，按 gameid 每局计一次。19 局合计 40,972 秒，即 11 小时 22 分 52 秒。场均计算保留 40,972 ÷ 19 的原值，显示时才取整到 35 分 56 秒。自动模式按累计 20,486 秒判断是否低于一半。选手个人的其他职业对比仍按全年 LPL 统计。

@@ -96,7 +96,7 @@
     ['击杀','Knight','k',859,140],
     ['助攻','ON','a',1801,140],
     ['承伤','Monki','taken',4453872,129],
-    ['游戏时长','BLG','sec',388200,196]
+    ['时长','BLG S赛','sec',40972,19]
   ]
   const sumStat = (s,k) => {
     const v = s.log.map(p => k==='sec' ? p.g.sec : p[k])
@@ -141,12 +141,12 @@
     const link = (textContent,href) => el('a',{textContent,href,target:'_blank',rel:'noopener noreferrer'})
     const sources = el('details',{className:'proNotes',open:!!$('mySeason').querySelector('.proNotes[open]')},
       el('summary',{textContent:'怎么算的？查看数据来源'}),
-      el('p',{},'自动模式逐项判断。超过一半有完整数据的选手不到职业选手全年总量的一半，双方就都按场均比。KDA、参团率和伤害转化率始终按总量计算。'),
+      el('p',{},'自动模式逐项判断。若超过半数有完整数据的选手未达到对应基准总量的 50%，双方就都按场均比。KDA、参团率和伤害转化率始终按总量计算。'),
       el('p',{},link('2026 LPL 年度数据','https://news.zhibo8.com/game/2026-12-23/6b2b98867a6c2native.htm'),
         '　Viper 140 局伤害 3,781,919，ON 140 局助攻 1,801，Monki 129 局承伤 4,453,872。Knight 的 KDA 为 6.6，Meiko 参团率 78.2%，Creme 伤害转化率 185.2%。'),
       el('p',{},link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
-        '　Knight 在 LPL 三个赛段分别拿到 227、372、260 次击杀，140 局共 859 次。',link('BLG 全年 196 局','https://leaguerecords.com/teams/bilibili-gaming/2026'),
-        '含 LPL、先锋赛、MSI、电竞世界杯和全球总决赛，实战共 107 小时 50 分，局间休息不计入。'),
+        '　Knight 在 LPL 三个赛段分别拿到 227、372、260 次击杀，140 局共 859 次。',link('BLG 在 2026 全球总决赛','https://leaguerecords.com/championships/worlds/2026'),
+        '共打了 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。时长只统计本届 S 赛的局内时间。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 职业选手'}),tabs),grid,sources)
     return panel
