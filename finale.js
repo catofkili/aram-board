@@ -23,6 +23,90 @@
     const best = Math.max(...eligible.map(value))
     return eligible.filter(s => value(s) === best)
   }
+  function jump(id) {
+    const target = $(id)
+    target.focus({preventScroll:true})
+    dialog.scrollTo({top:target.offsetTop,behavior:reduced.matches?'instant':'smooth'})
+  }
+  function picker(label) {
+    const pick = names({ariaLabel:label, onchange() {
+      if (this.value) localStorage.hexMe = this.value
+      else localStorage.removeItem('hexMe')
+      draw()
+      if (state.me) jump('personal')
+      else { $('claim').querySelector('select').focus({preventScroll:true}); $('backTop').click() }
+    }})
+    pick.options[0].textContent = state.me ? '取消认领' : '选择你的游戏 ID'
+    pick.value = state.me ? localStorage.hexMe : ''
+    return el('label', {className:'claimPick'}, label, el('i', {ariaHidden:'true'}), pick)
+  }
+  function mySeason() {
+    const me = state.me, s = state.of.get(me)
+    $('claim').replaceChildren(me
+      ? el('button', {type:'button', onclick:() => jump('personal')}, '我的赛季 ↓')
+      : picker('认领自己'))
+    $('personal').hidden = !me
+    if (!me) { $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
+    $('switchPlayer').replaceChildren(picker('换人'))
+    const expanded = $('mySeason').dataset.id === me && $('mySeason').querySelector('details')?.open
+    $('mySeason').dataset.id = me
+    const info = el('div', {className:'myName'}, face(s?.hero,me), el('b', {textContent:short(me)}))
+    const box = $('mySeason')
+    box.replaceChildren(info)
+    if (!s) { box.append(el('p', {textContent:'本届还没有有效对局。'})); return }
+    box.append(el('p', {textContent:`总榜第 ${s.no} 名 · ${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
+
+    // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
+    const boards = playerBoards(me)
+    for (const [title,desc,f,show] of [
+      ['高手榜','剔除仅拿承伤第一的对局后，按场均分排名', proAvg, v => two(v) + ' 分'],
+      ['击杀王','全部有效局累计击杀', kills, times]
+    ]) {
+      if (f === kills && state.plays.some(p => p.k == null)) continue
+      const list = leaders([title,desc,f,show]), x = list.find(y => y.s === s)
+      if (x) boards.push({title,desc,list,x,id:title})
+    }
+    const podium = boards.filter(b => b.x.no <= 3)
+    const metricName = b => b.low ? b.desc.split('最低')[0] + '，从低到高排' : b.desc.replace(/最[高多长](?=，|$)/,'').replace('，建议体检','')
+    for (const b of podium) b.ties = b.list.filter(y => y.no === b.x.no).length
+    podium.sort((a,b) => a.x.no-b.x.no || a.ties-b.ties || b.list.length-a.list.length)
+    const place = b => (b.ties>1 ? '并列' : '') + '第 ' + b.x.no + ' 名'
+    const feature = (title,value,rank,note,detail) =>
+      el('div', {className:'feat'}, el('div', {className:'featRank',textContent:rank}),
+        el('b',{textContent:title}), el('strong',{textContent:value}),
+        el('div',{textContent:note}), el('small',{textContent:detail}))
+    // 赛季纪录包括同值的其他选手。普通个人纪录仅在榜单不足三项时补位。
+    const records = []
+    for (const [title,k,show,metric] of RECORDS) {
+      const best = s.log.filter(p => p[k] > 0).sort((a,b) => b[k]-a[k])[0]
+      if (!best) continue
+      const entries = state.plays.filter(p => p[k] != null)
+      const no = entries.filter(p => p[k] > best[k]).length + 1
+      const top = no === 1, tie = entries.some(p => p[k] === best[k] && (top ? p.w !== me : p !== best))
+      const when = [heroName(best.hero), fmt(best.g.t,DAY) + ' ' + fmt(best.g.t,CLOCK)].filter(Boolean).join(' · ')
+      records.push({top, no, item:feature(top ? title : metric.split('，')[0], show(best[k]),
+        top ? (tie?'并列赛季纪录':'赛季纪录') : '个人纪录',
+        top ? metric : when, top ? when : `全赛季 ${num(entries.length)} 人次中${tie?'并列':''}第 ${num(no)}`)})
+    }
+    records.sort((a,b) => a.no-b.no)
+    const cards = records.filter(r => r.top).map(r => r.item)
+    // 同一分区的榜容易讲同一件事，先从不同分区各挑一个。
+    const distinct = podium.filter((b,i) => podium.findIndex(x => x.id === b.id) === i)
+    const choices = [...distinct, ...podium.filter(b => !distinct.includes(b))]
+    const selected = choices.slice(0,Math.max(0,3-cards.length))
+    for (const b of selected) {
+      const other = b.list.find(x => x.no !== b.x.no)
+      cards.push(feature(b.title, b.x.text, place(b) + ' / ' + b.list.length + ' 人上榜', metricName(b),
+        b.ties > 1 ? b.ties + ' 人并列' : other ? (b.x.no === 1 ? '第二名' : '第一名') + ' ' + short(other.s.w) + ' · ' + other.text : '仅你上榜'))
+    }
+    cards.push(...records.filter(r => !r.top).slice(0, Math.max(0,3-cards.length)).map(r => r.item))
+    box.append(el('div', {className:'feats'}, ...cards))
+    const rest = podium.filter(b => !selected.includes(b))
+    if (rest.length) box.append(el('details', {className:'also',open:!!expanded},
+      el('summary', {textContent:`还有 ${rest.length} 个榜进了前三`}),
+      ...rest.map(b => el('div', {}, el('span', {}, el('b',{textContent:b.title}), el('small',{textContent:metricName(b)})),
+        el('strong',{textContent:b.x.text}), place(b)))))
+  }
   function render(preview) {
     const { all, rows, need, plays } = state
     const waiting = board.list.filter(p => !state.of.has(p.who))
@@ -51,10 +135,11 @@
         el('b', {textContent:valid ? names(group) : incomplete && i === 3 ? '待补数据' : '暂无'}),
         el('small', {textContent:valid ? (group.length > 1 ? '并列 · ' : '') + show(value(group[0])) : '—'}))
     }))
-    const line = cells => el('tr', {className:cells[0] <= 3 ? 'podium' : ''}, ...cells.map(textContent => el('td',{textContent})))
-    $('finalRows').replaceChildren(...all.map(s => line([s.no,short(s.w),s.pts,s.n,two(s.avg),proAvg(s) == null ? '—' : two(proAvg(s)),
+    const line = (w,cells) => el('tr', {className:(cells[0] <= 3 ? 'podium' : '') + (w === state.me ? ' claimed' : '')}, ...cells.map(textContent => el('td',{textContent})))
+    $('finalRows').replaceChildren(...all.map(s => line(s.w,[s.no,short(s.w),s.pts,s.n,two(s.avg),proAvg(s) == null ? '—' : two(proAvg(s)),
       count(night)(s), kills(s) ?? '—', count(p => p.pts === 5)(s),pct(s.rate)])),
-      ...waiting.map(p => line(['—',short(p.who),0,0,'—','—',0,0,0,'—'])))
+      ...waiting.map(p => line(p.who,['—',short(p.who),0,0,'—','—',0,0,0,'—'])))
+    mySeason()
     $('seasonStats').textContent = board.list.length + ' 名选手 · ' + rows.length + ' 场有效对局 · ' + num(all.reduce((sum,s) => sum+s.pts,0)) + ' 总积分'
     $('period').textContent = '北京时间 2026.12.22 18:00 至 2027.01.01 00:00'
     $('finalRules').textContent = '按开局时间统计。高手分剔除仅获承伤第一的对局后取场均，至少 ' + need + ' 场。阎王榜统计凌晨 0 点至 6 点前开局的场次。击杀王按累计击杀评定。'
@@ -103,10 +188,7 @@
     cancelAnimationFrame(frame)
     resumeReading()
   }
-  $('listLink').onclick = () => {
-    $('results').focus({preventScroll:true})
-    dialog.scrollTo({top:$('results').offsetTop,behavior:reduced.matches?'instant':'smooth'})
-  }
+  $('listLink').onclick = () => jump('results')
   $('backTop').onclick = () => dialog.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'})
   addEventListener('boardready',sync)
   addEventListener('hashchange',sync)

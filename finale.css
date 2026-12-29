@@ -60,7 +60,7 @@ html:has(#finale[open]) { overflow: hidden }
  .honour .award { font-size:13px }
  .honour b { margin:2px auto; font-size:clamp(14px,4vw,17px) }
  .honour svg { height:28px; width:28px; margin-bottom:3px }
- #listLink { margin-top:10px }
+
  #seasonStats { font-size:clamp(12px,3.6vw,14px) }
  #period { font-size:clamp(11px,3vw,13px) }
  .tableScroll { margin-top:12px }
@@ -70,3 +70,52 @@ html:has(#finale[open]) { overflow: hidden }
 }
 #finalStatus { display:block; font:12px/1.6 system-ui; letter-spacing:0; color:#acc4d4 }
 @media (min-width:701px) { .tableHint { display:none } }
+
+.finalActions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px 24px; margin-top:20px }
+#listLink { margin:0 }
+#claim { background:linear-gradient(105deg,#ffe9b5,#dfae5c); color:#1c2130; border:1px solid #ffeba9; box-shadow:0 0 20px #daa04422; font-weight:700; letter-spacing:2px }
+#claim:hover { filter:brightness(1.1) }
+.claimPick, #claim button { display:inline-flex; position:relative; align-items:center; padding:0 22px; font-size:15px; height:42px; white-space:nowrap }
+.claimPick i { height:7px; width:7px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); margin:-4px 3px 0 9px }
+.claimPick select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px }
+.claimPick:focus-within { outline:2px solid #78fff5; outline-offset:3px }
+#personal { width:min(1060px,92%); margin:auto; padding:40px 0 22px; outline:none }
+.personalTop { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:18px; color:var(--champ); font:700 24px/1.4 var(--title); letter-spacing:.15em }
+.personalTop::before,#switchPlayer::before { content:''; height:1px; background:linear-gradient(90deg,transparent,#987039) }
+#switchPlayer { display:flex; align-items:center; gap:14px; justify-content:flex-end }
+#switchPlayer::before { flex:1; transform:scaleX(-1) }
+#switchPlayer label { padding:0 3px; color:#c2d3e0; font:14px system-ui; letter-spacing:0 }
+.myName { display:flex; justify-content:center; gap:12px; align-items:center; margin:18px 0 8px; font:800 clamp(23px,3vw,36px)/1.35 var(--title); overflow-wrap:anywhere }
+#mySeason .face { --s:46px; border:1px solid #d5ac60 }
+#mySeason p { color:#c8dfed; font-size:15px; letter-spacing:.04em }
+.feats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:28px 0 12px }
+.feat { position:relative; padding:22px 16px; background:radial-gradient(ellipse at 50% 0%, #194462, transparent 80%),#0a1b30; border:1px solid #25435a; border-top:1px solid #b8965b; font-size:14px; color:#d5e3ec; text-wrap:balance; overflow-wrap:anywhere }
+.feat::before { content:''; position:absolute; top:-4px; left:calc(50% - 4px); width:7px; height:7px; background:#ffe2a3; transform:rotate(45deg); box-shadow:0 0 10px #ffc866 }
+.featRank { font-size:13px; color:#7ae3dd }
+.feat b { display:block; font:700 22px/1.4 var(--title); margin:12px 0 3px; color:#fff2d3 }
+.feat strong { display:block; margin-bottom:10px; color:var(--champ); font:700 32px/1.4 var(--num) }
+#mySeason small { display:block; margin-top:6px; color:var(--faint); font-size:13px }
+#finale .also { border:none; background:none; margin:auto; max-width:760px; font-size:14px }
+#finale .also summary { display:list-item; list-style:revert; padding:12px 0; cursor:pointer; text-align:center; color:#efcf94 }
+.also > div { display:grid; grid-template-columns:1fr auto auto; align-items:center; text-align:right; gap:20px; padding:13px 0; border-bottom:1px solid #1b3142; color:#afeee4 }
+.also span { text-align:left; color:#faecd5 }
+.also strong { color:var(--champ) }
+#finale tr.claimed td { background:#113943; color:#c6fff8 }
+#finale tr.claimed td:nth-child(2)::after { content:'你'; margin-left:6px; padding:1px 4px; font-size:11px; color:#01212b; background:#7ae3dd }
+@media (max-width:700px) {
+ .finalActions { gap:8px; margin-top:14px }
+ #claim button, .claimPick { padding:0 12px; font-size:14px; height:40px }
+ #listLink { font-size:13px; letter-spacing:0; padding-inline:6px }
+ #personal { padding:22px 0 6px }
+ .personalTop { font-size:20px; gap:12px }
+ #mySeason .face { --s:36px }
+ #mySeason p { font-size:13px; letter-spacing:0 }
+ .feats { grid-template-columns:1fr; gap:12px; margin-top:18px }
+ .feat { padding:14px; text-align:left; display:grid; grid-template-columns:1fr auto; gap:3px 12px; background:linear-gradient(115deg,#11324a,#091b2e); font-size:13px }
+ .feat::before { left:16px }
+ .feat b { font-size:19px; margin:0 }
+ .feat strong { font-size:24px; margin:0; grid-area:1/2/3/3; align-self:center; max-width:42vw; text-align:right }
+ .feat > div:not(.featRank),.feat small { grid-column:1/-1 }
+ #mySeason small { margin-top:1px; font-size:12px }
+ .also > div { font-size:13px; gap:10px }
+}

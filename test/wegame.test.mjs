@@ -124,6 +124,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
+    if (q.url.startsWith('/board/finale.')) q.url = q.url.split('?')[0]
     if (q.url === '/board/finale.css' || q.url === '/board/trophy.svg') return r.setHeader('Content-Type', q.url.endsWith('css') ? 'text/css' : 'image/svg+xml').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (['/board/replay.js', '/board/hex.js', '/board/finale.js'].includes(q.url)) return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/store.js') return r.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(readFileSync(new URL('../store.js', import.meta.url)))
@@ -453,6 +454,25 @@ await wait(() => page(`$('finale').open`), '预览')
 assert.match(await page(`$('champion').textContent`), /当前领跑甲15 积分/)
 assert.equal(await page(`$('finalRows').children.length`), cup.list.length)
 assert.match(await page(`$('honours').children[2].textContent`), /并列.*凌晨 1 场/)
+// 认领使用已有身份，换人和取消都不写入比赛数据。名单里未出场的人只能看到提示。
+const claimPlayer = id => page(`(() => {
+  const pick = document.querySelector('#finale .claimPick select')
+  pick.value = ${JSON.stringify(id)}
+  pick.dispatchEvent(new Event('change'))
+  return [localStorage.hexMe ?? '', $('personal').hidden, document.querySelectorAll('#finalRows .claimed').length]
+})()`)
+const beforeClaim = repo.puts.length
+assert.equal(await page(`$('personal').hidden`), false)
+assert.deepEqual(await claimPlayer(''), ['',true,0])
+assert.deepEqual(await claimPlayer('甲'), ['甲',false,1])
+assert.match(await page(`$('mySeason').textContent`), /甲.*总榜第 1 名.*15 分/)
+assert.match(await page(`$('mySeason').textContent`), /赛季纪录/)
+assert.match(await page(`$('mySeason').textContent`), /并列第 1 名/)
+const bench = await page(`short(board.list.find(p=>!state.of.has(p.who)).id)`)
+assert.deepEqual(await claimPlayer(bench), [bench,false,1])
+assert.match(await page(`$('mySeason').textContent`), /还没有有效对局/)
+assert.deepEqual(await claimPlayer('甲'), ['甲',false,1])
+assert.equal(repo.puts.length,beforeClaim)
 await page(`$('leaveFinal').click()`)
 await wait(() => page(`!location.hash`), '退出预览')
 await page(`clock = midnight - 100; dispatchEvent(new Event('pageshow')); clock = midnight`)
@@ -462,4 +482,5 @@ repo.cdn = JSON.stringify({ ...cup, to:end, rows:[...cup.rows, { ...j.rows[1], i
 await page(`refresh()`)
 assert.match(await page(`$('champion').textContent`), /20 积分/)
 assert.equal(await page(`state.rows.length`), 4)
+assert.match(await page(`$('mySeason').textContent`), /甲.*总榜第 1 名.*20 分/)
 console.log('请求数', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(r => log.filter(l => l[0] === r).length), '全部通过'); process.exit()

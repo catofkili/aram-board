@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
-<link rel="stylesheet" href="finale.css">
+<link rel="stylesheet" href="finale.css?v=2">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -278,8 +278,15 @@
       <img class="trophy" src="trophy.svg" alt="">
       <div id="champion"></div>
       <div id="honours"></div>
-      <button id="listLink" type="button">全员成绩一览 <span>↓</span></button>
+      <div class="finalActions">
+        <div id="claim"></div>
+        <button id="listLink" type="button">全员成绩一览 <span>↓</span></button>
+      </div>
     </div>
+  </div>
+  <div id="personal" tabindex="-1" hidden>
+    <div class="personalTop"><span>我的赛季</span><div id="switchPlayer"></div></div>
+    <div id="mySeason"></div>
   </div>
   <div id="results" tabindex="-1">
     <div class="finalHeading">全员成绩一览</div>
@@ -970,10 +977,10 @@ $('pro').onclick = () => { by = by === 'pro' ? 'pts' : 'pro'; ladder() }
 $('all').onclick = () => { wide = !wide; ladder() }
 
 function draw() {
-  state = crunch(); showTodo?.(board); window.dispatchEvent(new Event('boardready'))
+  state = crunch(); showTodo?.(board)
   const { rows, all, plays, pairs, need } = state
   $('body').hidden = !rows.length
-  if (!rows.length) { $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
+  if (!rows.length) { window.dispatchEvent(new Event('boardready')); $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
   const clock = fmt(board.from, CLOCK)
   $('meta').textContent = `${fmt(board.from, DAY)}${clock === '00:00' ? '' : ' ' + clock + ' '}起，共 ${rows.length} 局，更新于 ${fmt(board.updated, DAY)} ${fmt(board.updated, CLOCK)}`
 
@@ -990,6 +997,7 @@ function draw() {
   if (by !== 'pts') markRanks('总排名', totals(all), $('rank'), [])
   ladder()
   $('fun').replaceChildren(...buildBoards())
+  window.dispatchEvent(new Event('boardready'))
   saveRanks(state.initial)
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
   mine(); showChanges(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
@@ -1080,8 +1088,9 @@ function match(g) {
 }
 
 // ---- 个人资料 ----
+const playerBoards = w => state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x)
 function profile(w) {
-  const s = state.of.get(w), mine = state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x), won = mine.filter(b => b.x.no === 1)
+  const s = state.of.get(w), mine = playerBoards(w), won = mine.filter(b => b.x.no === 1)
   let shown = 10, only = ''
   const log = el('div'), places = el('div'), ranks = mine.filter(b => !b.low).sort((a, b) => a.x.no - b.x.no)
   const rankings = all => places.replaceChildren(el('div', { className: 'stats' }, ...ranks.slice(0, all ? undefined : 12).map(b => el('div', { title: b.desc }, b.title, el('span', { className: 'num', textContent: b.x.text }), el('em', { textContent: `第 ${b.x.no}` }), ` / ${b.list.length}`))),
@@ -1218,5 +1227,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js"></script>
+<script src="finale.js?v=2"></script>
 </html>
