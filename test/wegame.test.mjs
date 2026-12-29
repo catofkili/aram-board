@@ -226,7 +226,7 @@ assert.deepEqual(await page(`(() => {
 assert.deepEqual(P.万年老三, ['丙2 次']); assert.deepEqual(P.肝帝.slice(0, 1), ['甲3 局']); assert.deepEqual(P.五杀收藏家, ['甲3 次']); assert.deepEqual(P.炮台成精.slice(0, 2), ['甲9', '小乙8'])
 assert.deepEqual(P.人头狗.slice(0, 2), ['己14.0', 'べ戊14.0']); assert.deepEqual(P.瘟神.slice(0, 1), ['己0%']); assert.deepEqual(P.气得睡不着, ['丙差 1', '丙差 1'])
 // 每人三局都用同一个英雄。场均 1.4 分以上才算绝活，不到 1 分算绝症，中间的两边都不上
-assert.deepEqual(P.绝活哥, ['甲的3.67 分', '小乙的2.00 分']); assert.deepEqual(P.绝症哥, ['丁的0.00 分', '丙的0.67 分'])
+assert.deepEqual(P.绝活哥, ['甲的3.67 分', '小乙的泽拉斯2.00 分']); assert.deepEqual(P.绝症哥, ['丁的阿狸0.00 分', '丙的希瓦娜0.67 分'])
 // 影焰只有伤害第一的人（甲）出；法师之靴不是成装，不能上榜；1310 人人都有
 assert.deepEqual(P.最抢手装备, ['影焰3 次']); assert.deepEqual(P.最抢手海克斯, ['小丑学院15 次', '溢流3 次']); assert.deepEqual(P.全村都在抢[0], '英雄 1003 次')
 assert.ok(!P.高分装备 && !P.版本答案, '次数不够不上高分榜'); assert.deepEqual(P.高分海克斯, ['小丑学院1.53 分'])
@@ -291,7 +291,7 @@ assert.deepEqual(P.天作之合.slice(0, 2), ['小乙 + 甲5.67 分', 'べ戊 + 
   assert.deepEqual(jinx, ['A 遇上 F平时 5.00 分，一起 0.00，10 局|-5.00', 'B 遇上 E平时 5.00 分，一起 2.00，10 局|-3.00', 'C 遇上 E平时 2.00 分，一起 0.00，10 局|-2.00']) }
 assert.deepEqual(await page(`placed([{ v: 2, avg: 2, rate: .2, n: 9 }, { v: 2, avg: 2, rate: .5, n: 1 }, { v: 3, avg: 3, rate: 0, n: 1 }], false, true).map(x => [x.no, x.rate])`), [[1, 0], [2, .5], [3, .2]])
 // 英雄定位：101 当射手（乙三局都是他，承伤 2 1 2，每局死 1 次），102 当坦克兼法师，不算脆皮
-await page(`heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
+await page(`heroes.clear(); heroes.set(101, { title: '射手', alias: 'x', roles: ['marksman'] }); heroes.set(102, { title: '肉', alias: 'y', roles: ['mage', 'tank'] }); draw()`)
 const R = await panels(); assert.deepEqual(R.花样马桶奖, ['小乙2']); assert.deepEqual(R['JackeyLove 奖'], ['小乙3 次']); assert.deepEqual(R.脆皮也有大容量, ['小乙2', '小乙2', '小乙1'])
 // 每局隔 28e5 毫秒，30 局排不到未来去（踩过：原来隔一小时，晚上七点以后跑，最后几局在明天，每日场次对不上）
 // 离谱对局：29 局都是 20 分钟、我方 100 比 100；一局 40 分钟、死了 400 个。只有三局时不鉴定
@@ -468,9 +468,29 @@ assert.deepEqual(await claimPlayer('甲'), ['甲',false,1])
 assert.match(await page(`$('mySeason').textContent`), /甲.*总榜第 1 名.*15 分/)
 assert.match(await page(`$('mySeason').textContent`), /赛季纪录/)
 assert.match(await page(`$('mySeason').textContent`), /并列第 1 名/)
+// 甲的 3 局各 10 杀，日期按 6 点换日。超过半数未达职业总量的一半时用场均比，仍能切回累计。
+const reportRows = mode => page(`(() => {
+  document.querySelector('.proTabs [value="${mode}"]').click()
+  return [...document.querySelectorAll('.proRow')].map(x=>x.textContent)
+})()`)
+assert.match(await page(`document.querySelector('.standout').textContent`), /最特别的一局.*12月.*双第一/)
+assert.match(await page(`document.querySelector('.myPeaks').textContent`), /单日最高分.*10 分.*拿分最多的英雄.*15 分/)
+const autoReport = await reportRows('auto')
+assert.equal(autoReport.length,8)
+assert.match(autoReport[1], /场均击杀Knight1.63 倍.*10.00.*6.14/)
+assert.match(autoReport[2], /场均助攻ON.*12.86/)
+assert.match(autoReport[4], /BLG 33 分 01 秒/)
+const seasonReport = await reportRows('sum')
+assert.match(seasonReport[0], /Viper 3,781,919/)
+assert.match(seasonReport[1], /累计击杀Knight0.03 倍.*30.*859/)
+assert.match(seasonReport[4], /BLG 107时50分/)
+assert.deepEqual(seasonReport.slice(5),autoReport.slice(5))
+assert.deepEqual(await reportRows('avg'),autoReport)
+await reportRows('auto')
 const bench = await page(`short(board.list.find(p=>!state.of.has(p.who)).id)`)
 assert.deepEqual(await claimPlayer(bench), [bench,false,1])
 assert.match(await page(`$('mySeason').textContent`), /还没有有效对局/)
+assert.equal(await page(`document.querySelectorAll('.standout,.proRow').length`),0)
 assert.deepEqual(await claimPlayer('甲'), ['甲',false,1])
 assert.equal(repo.puts.length,beforeClaim)
 await page(`$('leaveFinal').click()`)

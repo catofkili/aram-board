@@ -40,6 +40,117 @@
     pick.value = state.me ? localStorage.hexMe : ''
     return el('label', {className:'claimPick'}, label, el('i', {ariaHidden:'true'}), pick)
   }
+  // 让本人的单局纪录、五杀和双第一各算一项。同样多时看积分、伤害，最后取较新一局。
+  function standout(s) {
+    const stats = [['dmg','伤害'],['taken','承伤'],['k','击杀'],['a','助攻']].map(([key,label]) => {
+      const values = s.log.map(p => p[key]).filter(v => v != null)
+      return {key,label,peak:Math.max(...values),avg:values.reduce((a,b) => a+b,0)/(values.length || 1)}
+    })
+    const [{p,peaks}] = s.log.map(p => {
+      const peaks = stats.filter(x => x.peak > x.avg && p[x.key] === x.peak)
+      return {p,peaks,hits:peaks.length + Number(p.pts === 5) + Number(p.penta > 0)}
+    }).sort((a,b) => b.hits-a.hits || b.p.pts-a.p.pts || b.p.dmg-a.p.dmg)
+    const why = []
+    if (p.pts === 5) {
+      const n = count(q => q.pts === 5)(s)
+      why.push(`你在这局拿了伤害、承伤双第一。${s.n} 局里，你${n===1?'仅这一次拿满了 5 分':'共 '+n+' 次拿满 5 分'}。`)
+    }
+    if (p.penta) why.push(total('penta')(s)===1?'你本届唯一一次五杀，就在这局。':`你本届拿了 ${total('penta')(s)} 次五杀，其中 ${p.penta} 次就在这局。`)
+    if (peaks.length) {
+      const best = peaks.sort((a,b) => b.peak/b.avg-a.peak/a.avg)[0]
+      why.push(peaks.map(x => num(x.peak)+(['k','a'].includes(x.key)?' 次':' 点')+x.label).join('、') + (peaks.length>1?'，都':'，') + '创下了你本届的单局纪录。')
+      if (best.peak/best.avg >= 1.1) why.push(`这局的${best.label}是你场均的 ${two(best.peak/best.avg)} 倍。`)
+    }
+    if (!why.length) {
+      const taken = p.taken / Math.max(1,p.five.reduce((n,q)=>n+q.taken,0))
+      why.push(s.n===1?'这是你本届唯一一局。':'这是你本届得分最高的对局之一。')
+      why.push(`你打出了全队 ${pct(p.part)} 的伤害，扛下了全队 ${pct(taken)} 的伤害。`)
+    }
+    const {g} = p
+    const hero = heroName(p.hero) || (p.hero ? '英雄 #'+p.hero : '英雄未记录')
+    const data = [g.win?'胜利':'失败',g.sec?mins(g.sec/60):'',p.k!=null&&p.d!=null&&p.a!=null?`${p.k} / ${p.d} / ${p.a}`:'',p.pts+' 分']
+    return el('div',{className:'standout'}, picture(p.hero,'centerImg'),
+      el('div',{className:'moment'},el('div',{className:'momentDate'},'最特别的一局　',fmt(g.t,DAY),' ',fmt(g.t,CLOCK)),
+        el('b',{textContent:hero}),el('div',{className:'scoreline',textContent:data.filter(Boolean).join('  ·  ')}),
+        el('p',{textContent:why.join('')})))
+  }
+
+  function seasonPeaks(s) {
+    const day = bestDay(s), date = dayOf(day.p.g.t)
+    const dates = s.log.filter(p => dayOf(p.g.t) === date)
+    const points = new Map()
+    for (const p of s.log) if (p.hero) points.set(p.hero,(points.get(p.hero) ?? 0)+p.pts)
+    const best = [...s.heroes].sort((a,b) => points.get(b.hero)-points.get(a.hero))[0]
+    const tag = (title,name,text) => el('div', {}, el('span',{textContent:title}),el('b',{textContent:name}),el('p',{textContent:text}))
+    const dayInfo = s.pts ? `${day.n} 局拿下 ${day.pts} 分，贡献了本届 ${pct(day.pts/s.pts)} 的积分。` : `共 ${day.n} 局，赢了 ${dates.filter(p=>p.g.win).length} 局。`
+    const heroPoints = best && points.get(best.hero)
+    return el('div',{className:'myPeaks'},
+      tag(s.pts?'单日最高分 · 6 点换日':'最近出场 · 6 点换日',dayName(date),dayInfo),
+      best ? tag(heroPoints?'拿分最多的英雄':'出场最多的英雄',heroName(best.hero)||'英雄 #'+best.hero,
+        `${best.n} 局 ${best.win} 胜，拿到 ${heroPoints} 分，场均 ${two(heroPoints/best.n)} 分。`) : null)
+  }
+
+  // 年度发布值优先。Knight 击杀、BLG 时长从逐局记录汇总，战队时间每局只取一次。
+  const benchmarks = [
+    ['伤害','Viper','dmg',3781919,140],
+    ['击杀','Knight','k',859,140],
+    ['助攻','ON','a',1801,140],
+    ['承伤','Monki','taken',4453872,129],
+    ['游戏时长','BLG','sec',388200,196]
+  ]
+  const sumStat = (s,k) => {
+    const v = s.log.map(p => k==='sec' ? p.g.sec : p[k])
+    return v.every(n => Number.isFinite(n) && (k!=='sec'||n>0)) ? v.reduce((a,b)=>a+b,0) : null
+  }
+  const percent = n => dec(100*n)+'%'
+  const clockTime = sec => sec < 3600 ? mins(sec/60) : Math.floor(sec/3600)+'时'+Math.floor(sec%3600/60)+'分'+(sec%60 ? sec%60+'秒' : '')
+  let mode = 'auto'
+  function comparison(s) {
+    const panel = el('div',{className:'proCompare'})
+    const grid = el('div',{className:'proGrid'})
+    const tabs = el('div',{className:'proTabs'})
+    const measures = benchmarks.map(([label,who,key,base,n]) => {
+      const totals = state.all.map(x => sumStat(x,key)).filter(v => v != null)
+      const average = totals.filter(v => v < base/2).length > totals.length/2
+      return {label,who,key,base,n,average,value:sumStat(s,key)}
+    })
+    const row = (label,who,value,ref,show) => {
+      const ratio = value / ref
+      const multi = ratio>0 && ratio<.005 ? '<0.01' : two(ratio)
+      return el('div',{className:'proRow'},el('div',{},el('b',{textContent:label}),el('span',{textContent:who})),
+        el('strong',{textContent:value==null?'—':multi+' 倍'}),
+        el('small',{textContent:value==null?'数据不足':`你 ${show(value)}　${who} ${show(ref)}`}))
+    }
+    const k = sumStat(s,'k'), a = sumStat(s,'a'), d = sumStat(s,'d'), gold = sumStat(s,'gold'), dmg = sumStat(s,'dmg')
+    const team = s.log.flatMap(p => p.five)
+    const teamKills = team.every(p => p.k!=null) ? team.reduce((n,p)=>n+p.k,0) : null
+    function update() {
+      for (const button of tabs.children) button.ariaPressed = String(button.value===mode)
+      grid.replaceChildren(...measures.map(({label,who,key,base,n,average,value}) => {
+        const avg = mode==='avg' || (mode==='auto' && average)
+        const format = key==='sec' ? clockTime : avg && (key==='k'||key==='a') ? two : num
+        return row((avg?'场均':'累计')+label,who,value==null?null:value/(avg?s.n:1),base/(avg?n:1),format)
+      }),row('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,6.6,two),
+        row('参团率','Meiko',teamKills&&a!=null?(k+a)/teamKills:null,.782,percent),
+        row('伤害转化率','Creme',gold&&dmg!=null?dmg/gold:null,1.852,percent))
+    }
+    for (const [value,title] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
+      tabs.append(el('button',{type:'button',value,textContent:title,onclick:()=>{mode=value;update()}}))
+    }
+    update()
+    const link = (textContent,href) => el('a',{textContent,href,target:'_blank',rel:'noopener noreferrer'})
+    const sources = el('details',{className:'proNotes',open:!!$('mySeason').querySelector('.proNotes[open]')},
+      el('summary',{textContent:'怎么算的？查看数据来源'}),
+      el('p',{},'自动模式逐项判断。超过一半有完整数据的选手不到职业选手全年总量的一半，双方就都按场均比。KDA、参团率和伤害转化率始终按总量计算。'),
+      el('p',{},link('2026 LPL 年度数据','https://news.zhibo8.com/game/2026-12-23/6b2b98867a6c2native.htm'),
+        '　Viper 140 局伤害 3,781,919，ON 140 局助攻 1,801，Monki 129 局承伤 4,453,872。Knight 的 KDA 为 6.6，Meiko 参团率 78.2%，Creme 伤害转化率 185.2%。'),
+      el('p',{},link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
+        '　Knight 在 LPL 三个赛段分别拿到 227、372、260 次击杀，140 局共 859 次。',link('BLG 全年 196 局','https://leaguerecords.com/teams/bilibili-gaming/2026'),
+        '含 LPL、先锋赛、MSI、电竞世界杯和全球总决赛，实战共 107 小时 50 分，局间休息不计入。'),
+      el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
+    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 职业选手'}),tabs),grid,sources)
+    return panel
+  }
   function mySeason() {
     const me = state.me, s = state.of.get(me)
     $('claim').replaceChildren(me
@@ -48,14 +159,17 @@
     $('personal').hidden = !me
     if (!me) { $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
     $('switchPlayer').replaceChildren(picker('换人'))
-    const expanded = $('mySeason').dataset.id === me && $('mySeason').querySelector('details')?.open
+    const expanded = $('mySeason').dataset.id === me && $('mySeason').querySelector('.also')?.open
     $('mySeason').dataset.id = me
     const info = el('div', {className:'myName'}, face(s?.hero,me), el('b', {textContent:short(me)}))
     const box = $('mySeason')
+    const versus = s && comparison(s)
     box.replaceChildren(info)
     if (!s) { box.append(el('p', {textContent:'本届还没有有效对局。'})); return }
     const rank = s.no <= 10 ? `总榜第 ${s.no} 名 · ` : ''
     box.append(el('p', {textContent:`${rank}${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
+
+    box.append(standout(s),seasonPeaks(s))
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
@@ -68,7 +182,7 @@
       if (x) boards.push({title,desc,list,x,id:title})
     }
     const podium = boards.filter(b => b.x.no <= 3)
-    const metricName = b => b.low ? b.desc.split('最低')[0] + '，从低到高排' : b.desc.replace(/最[高多长](?=，|$)/,'').replace('，建议体检','')
+    const metricName = b => b.title==='肝帝' ? '有效对局总场次' : b.low ? b.desc.split('最低')[0] + '，从低到高排' : b.desc.replace(/最[高多长](?=，|$)/,'').replace('，建议体检','')
     for (const b of podium) b.ties = b.list.filter(y => y.no === b.x.no).length
     podium.sort((a,b) => a.x.no-b.x.no || a.ties-b.ties || b.list.length-a.list.length)
     const place = b => (b.ties>1 ? '并列' : '') + '第 ' + b.x.no + ' 名'
@@ -107,6 +221,7 @@
       el('summary', {textContent:`还有 ${rest.length} 个榜进了前三`}),
       ...rest.map(b => el('div', {}, el('span', {}, el('b',{textContent:b.title}), el('small',{textContent:metricName(b)})),
         el('strong',{textContent:b.x.text}), place(b)))))
+    box.append(versus)
   }
   function render(preview) {
     const { all, rows, need, plays } = state

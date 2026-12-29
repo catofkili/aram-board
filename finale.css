@@ -119,3 +119,61 @@ html:has(#finale[open]) { overflow: hidden }
  #mySeason small { margin-top:1px; font-size:12px }
  .also > div { font-size:13px; gap:10px }
 }
+
+.standout { position:relative; isolation:isolate; margin-top:24px; padding:26px 32px; text-align:left; background:radial-gradient(ellipse at 85% 0%,#24516a,transparent 68%),#0b1b2c; border-block:1px solid #796445; overflow:hidden }
+.standout > img { position:absolute; inset:0 0 0 auto; z-index:-1; width:64%; height:100%; object-fit:cover; object-position:55% 32%; mask-image:linear-gradient(to right,transparent,#000 72%); opacity:.92 }
+.moment { width:min(62%,570px); text-shadow:0 1px 6px #000 }
+.momentDate { color:var(--champ); font-size:14px; letter-spacing:.07em }
+.moment b { display:block; margin:7px 0 2px; font:800 32px/1.3 var(--title) }
+.scoreline { font-size:14px; color:#80e4de; font-variant-numeric:tabular-nums }
+#mySeason .moment p { margin-top:12px; line-height:1.8; color:#f4f1e7; letter-spacing:0; text-wrap:pretty }
+.proCompare { margin:32px auto 0; text-align:left }
+.proTitle,.proRow > div { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.proTitle > b { font:700 24px/1.4 var(--title); color:var(--champ) }
+.proTabs { display:flex; padding:3px; border:1px solid #33536a; background:#091725 }
+.proTabs button { font-size:14px; padding:6px 16px; color:#c5dae5 }
+.proTabs button[aria-pressed=true] { background:#e9c384; color:#061c30; font-weight:700 }
+.proGrid { display:grid; grid-template-columns:repeat(4,1fr); margin:16px auto 10px; gap:1px; background:#253a4b; border-block:1px solid #365365 }
+.proRow { padding:18px 16px; background:linear-gradient(120deg,#0b2035,#0a1728); font-size:15px; font-variant-numeric:tabular-nums }
+.proRow span { color:#79dbdc; font:600 15px/1.4 system-ui }
+.proRow strong { display:block; margin-top:6px; color:#ffde9d; font:700 27px/1.4 var(--num) }
+#mySeason .proRow small { color:#c0d5e2; text-wrap:balance }
+#finale .proNotes { background:none; border:0; margin:0 }
+#finale .proNotes summary { color:#cbb58a; display:list-item; list-style:revert; text-align:center; font-size:14px; padding:10px 0 }
+#mySeason .proNotes p { font-size:13px; line-height:1.8; letter-spacing:0; margin:8px auto; max-width:800px }
+.proNotes a { color:#81dedc; text-decoration:underline; text-underline-offset:3px }
+@media(max-width:960px) {
+ .proGrid { grid-template-columns:repeat(2,1fr) }
+}
+@media(max-width:700px) {
+ .standout { margin-top:18px; padding:16px 14px; background:linear-gradient(135deg,#14334e,#091625 80%) }
+ .standout > img { width:72%; height:148px; mask-image:linear-gradient(to right,transparent,#000 87%),linear-gradient(#000 46%,transparent); mask-composite:intersect; opacity:.8 }
+ .moment { width:100% }
+ .momentDate { font-size:12px; letter-spacing:0 }
+ .moment b { font-size:25px }
+ .scoreline { font-size:12px }
+ #mySeason .moment p { font-size:14px; margin-top:15px; line-height:1.65 }
+ .proCompare { margin-top:20px }
+ .proTitle { flex-wrap:wrap }
+ .proTitle > b { font-size:clamp(15px,4.3vw,20px) }
+ .proTabs button { padding:6px clamp(6px,2vw,12px); font-size:13px }
+ .proGrid { margin-top:12px }
+ .proRow { padding:13px 10px; font-size:13px }
+ .proRow > div { flex-wrap:wrap; gap:2px 4px }
+ .proRow span { font-size:13px }
+ .proRow strong { font-size:23px }
+ #mySeason .proRow small { font-size:12px; line-height:1.65 }
+}
+.myPeaks { display:grid; grid-template-columns:1fr 1fr; padding:18px 0; background:#0a192a; border-bottom:1px solid #324963; text-align:left }
+.myPeaks > div { padding:0 32px }
+.myPeaks > div + div { border-left:1px solid #334454 }
+.myPeaks span { display:block; color:#92d9d8; font-size:13px }
+.myPeaks b { display:block; margin:3px auto; font:700 22px/1.45 var(--title); color:#ffe6b7 }
+#mySeason .myPeaks p { letter-spacing:0; font-size:14px; text-wrap:pretty }
+@media(max-width:700px) {
+ .myPeaks { padding:12px 0 }
+ .myPeaks > div { padding:0 12px }
+ .myPeaks span { font-size:clamp(10px,3vw,12px); white-space:nowrap }
+ .myPeaks b { font-size:18px }
+ #mySeason .myPeaks p { font-size:12px }
+}

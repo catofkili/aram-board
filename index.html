@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
-<link rel="stylesheet" href="finale.css?v=2">
+<link rel="stylesheet" href="finale.css?v=4">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -317,6 +317,8 @@ const heroName = id => heroes.get(id)?.title ?? ''
 // 同一件装备、同一个海克斯在不同模式里编号不同，所以按名字合并。名字表由 tools/names.py 生成
 const gear = { items: new Map(), augs: new Map() }, called = { items: {}, augs: {} }
 fetch('names.json').then(r => r.json()).then(d => {
+  // CDN 慢或不可用时，个人战报仍能显示英雄名和定位。在线资料到达后会覆盖。
+  for (const h of d.heroes ?? []) if (!heroes.has(+h.heroId)) heroes.set(+h.heroId,h)
   for (const [id, n] of Object.entries(d.items)) { called.items[id] = n; if (!gear.items.has(n)) gear.items.set(n, { src: `${CDN}item/${id}.png`, cls: '' }) }
   for (const [id, [n, r, path]] of Object.entries(d.augments)) { called.augs[id] = n; if (!gear.augs.has(n)) gear.augs.set(n, { src: 'https://raw.communitydragon.org/latest/game/' + path, cls: ' r' + r }) }
   if (state) draw()
@@ -1227,5 +1229,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=3"></script>
+<script src="finale.js?v=4"></script>
 </html>
