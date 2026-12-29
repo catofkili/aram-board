@@ -161,30 +161,31 @@
           el('div',{className:'proRatio'},'相当于 '+who+' 的 ',multiple(mine,ref)))
       })
     }
-    const pages = ['你和 S16 的 BLG','把机会留给队友','你的英雄池','一起走到最后'].map((title,i) => {
+    const pages = ['你和 S16 的 BLG','承伤、英雄池与助攻','一起走到最后'].map((title,i) => {
       const tabs = el('div',{className:'proTabs'})
       for (const [value,textContent] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
         tabs.append(el('button',{type:'button',value,textContent,onclick:()=>{mode=value;update()}}))
       }
       const page = el('div',{className:'proCompare'},
-        el('div',{className:'edition',textContent:'0'+(i+1)+' / 04　·　你的 '+s.n+' 局海斗　·　BLG 的 19 局世界赛'}),
-        el('div',{className:'proTitle'},el('b',{textContent:title}),i===2?null:tabs))
-      if (i<2) page.append(el('div',{className:'proPair'},...players.slice(i*2,i*2+2)))
-      else if (i===2) {
+        el('div',{className:'edition',textContent:'0'+(i+1)+' / 03　·　你的 '+s.n+' 局海斗　·　BLG 的 19 局世界赛'}),
+        el('div',{className:'proTitle'},el('b',{textContent:title}),tabs))
+      if (i===0) page.append(el('div',{className:'proPair'},players[0],players[1]))
+      else if (i===1) {
         const count = s.heroes.length
         const complete = s.log.every(p=>p.hero)
-        page.append(el('div',{className:'binPool'},
+        const bin = el('div',{className:'proPlayer binPool'},
           el('div',{className:'portrait'},photo('Bin'),el('div',{className:'proName'},el('b',{textContent:'Bin'}),'上路')),
-          el('div',{},el('p',{},'世界冠军上单 Bin，在本届全球总决赛中掏出了 ',el('b',{textContent:'8'}),' 个不同的英雄。'),
+          el('div',{className:'binStat'},el('p',{},'世界冠军上单 Bin，在本届全球总决赛中掏出了 ',el('b',{textContent:'8'}),' 个不同的英雄。'),
             complete ? el('p',{},'而你，短短十天里就掏出了 ',el('b',{textContent:String(count)}),' 个英雄，是他的') : '本届英雄记录不全，暂时无法比较。',
-            complete ? multiple(count,8) : null)))
+            complete ? el('div',{className:'proRatio'},multiple(count,8)) : null))
+        page.append(el('div',{className:'trio'},players[3],bin,players[2]))
       }
       else page.append(el('div',{className:'lineup'},...['Bin','Xun','Knight','Viper','ON'].map(photo)),
         lines[4],el('div',{className:'newWish'},'希望新的一年，',el('br'),'你也能和 ',el('b',{textContent:'S16 的 BLG'}),' 一样圆满。'))
       panel.append(el('div',{className:'chapter proScene'},page))
       return page
     })
-    for (const [i,textContent] of ['ON 与 Xun','Bin 的英雄池','和 BLG 一起走到最后'].entries()) {
+    for (const [i,textContent] of ['Xun、Bin 与 ON','和 BLG 一起走到最后'].entries()) {
       pages[i].parentElement.append(el('button',{className:'nextPage',type:'button',textContent,
         onclick:()=>pages[i+1].parentElement.scrollIntoView({behavior:reduced.matches?'instant':'smooth'})}))
     }
@@ -243,9 +244,34 @@
         : group('同队时你拿分最多',points,score),
       el('p',{textContent:(s.pts ? points : games).length>1?'新的一年，挑一个人双排一次吧。':'新的一年和他双排一次吧。'})))
   }
+  const noonDay = t => Math.floor((t - 4*3600000)/86400000)
+  function busiest(s) {
+    const days = new Map()
+    for (const p of s.log) {
+      const date = noonDay(p.g.t)
+      if (!days.has(date)) days.set(date,{date,games:[],pts:0})
+      const day = days.get(date)
+      day.games.push(p)
+      day.pts += p.pts
+    }
+    const {date,games,pts} = [...days.values()].sort((a,b)=>b.games.length-a.games.length || b.pts-a.pts)[0]
+    games.reverse()
+    const first = games[0].g, last = games.at(-1).g
+    const wins = games.filter(p=>p.g.win).length
+    const stamp = t => fmt(t,DAY)+' '+fmt(t,CLOCK)
+    const seconds = games.every(p=>p.g.sec>0) && games.reduce((n,p)=>n+p.g.sec,0)
+    return el('div',{className:'chapter busiest'},el('div',{className:'story'},
+      el('div',{className:'edition',textContent:'最疯狂的一天'}),
+      el('div',{className:'busyDate'},fmt(date*86400000+4*3600000,DAY)),
+      el('p',{},'这一天，你打了 ',el('b',{textContent:games.length+' 局'}),'，拿下了 ',el('b',{textContent:pts+' 分'}),'。'),
+      seconds ? el('p',{},'光是在游戏里，就待了 ',el('b',{textContent:clockTime(seconds)}),'。') : null,
+      el('div',{className:'busyStrip'},...games.map(p=>el('i',{className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
+      el('div',{className:'busyScore'},el('span',{textContent:wins+' 胜'}),el('span',{textContent:(games.length-wins)+' 负'})),
+      el('small',{},stamp(first.t),' 开局',last.sec?'　至　'+stamp(last.t+last.sec*1000)+' 结束':''),
+      el('small',{},'按开局时间，中午 12 点换日 · 场次相同取积分更高的一天')))
+  }
   function latest(s) {
     // 够蹲单独从北京时间中午（UTC 04:00）起算，早上 8 点开的局仍算前一晚。跨午的局按开局归属。
-    const noonDay = t => Math.floor((t - 4*3600000)/86400000)
     const end = g => g.t + g.sec*1000
     const timed = s.log.filter(p => p.g.sec > 0)
     const [last] = winners(timed,p => end(p.g)-noonDay(p.g.t)*86400000)
@@ -275,12 +301,12 @@
   dialog.addEventListener('scroll',markChapter)
   function contents() {
     const pages = [...$('mySeason').children]
-    const titles = ['序章','高光','队友','够蹲','成就','BLG']
+    const titles = ['序章','疯狂','高光','队友','够蹲','成就','BLG']
     chapters.replaceChildren(...pages.map((page,i) => {
       const go = target => target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
       const next = pages[i+1]
       const footer = page.querySelector('.proScene:last-child') || page
-      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
+      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最疯狂的一天','最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
         onclick:() => next ? go(next) : jump('results')}))
       return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
     }))
@@ -301,7 +327,7 @@
     report.replaceChildren(cover(me,s))
     if (!s) { contents(); return }
     const box = el('div',{className:'gallery'})
-    report.append(standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
+    report.append(busiest(s),standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
