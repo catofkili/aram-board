@@ -90,12 +90,12 @@
         `${best.n} 局 ${best.win} 胜，拿到 ${heroPoints} 分，场均 ${two(heroPoints/best.n)} 分。`) : null)
   }
 
-  // 年度发布值优先。Knight 击杀、BLG 时长从逐局记录汇总，战队时间每局只取一次。
+  // S16 全球总决赛共 98 局，含入围赛。OE 的 WLDs 还收了 9 月的 12 局 LPL 冒泡赛，必须按正式赛期排除。
   const benchmarks = [
-    ['伤害','Viper','dmg',3781919,140],
-    ['击杀','Knight','k',859,140],
-    ['助攻','ON','a',1801,140],
-    ['承伤','Monki','taken',4453872,129],
+    ['伤害','Viper','dmg',532522,19],
+    ['击杀','Knight','k',87,19],
+    ['助攻','ON','a',209,19],
+    ['承伤','Yike','taken',560777,22],
     ['时长','BLG S赛','sec',40972,19]
   ]
   const sumStat = (s,k) => {
@@ -130,9 +130,9 @@
         const avg = mode==='avg' || (mode==='auto' && average)
         const format = key==='sec' ? clockTime : avg && (key==='k'||key==='a') ? two : num
         return row((avg?'场均':'累计')+label,who,value==null?null:value/(avg?s.n:1),base/(avg?n:1),format)
-      }),row('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,6.6,two),
-        row('参团率','Meiko',teamKills&&a!=null?(k+a)/teamKills:null,.782,percent),
-        row('伤害转化率','Creme',gold&&dmg!=null?dmg/gold:null,1.852,percent))
+      }),row('KDA','Knight',k!=null&&a!=null&&d>0?(k+a)/d:null,(87+151)/26,two),
+        row('参团率','Meiko',teamKills&&a!=null?(k+a)/teamKills:null,(8+146)/206,percent),
+        row('伤害转化率','Creme',gold&&dmg!=null?dmg/gold:null,205898/125563,percent))
     }
     for (const [value,title] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
       tabs.append(el('button',{type:'button',value,textContent:title,onclick:()=>{mode=value;update()}}))
@@ -142,13 +142,13 @@
     const sources = el('details',{className:'proNotes',open:!!$('mySeason').querySelector('.proNotes[open]')},
       el('summary',{textContent:'怎么算的？查看数据来源'}),
       el('p',{},'自动模式逐项判断。若超过半数有完整数据的选手未达到对应基准总量的 50%，双方就都按场均比。KDA、参团率和伤害转化率始终按总量计算。'),
-      el('p',{},link('2026 LPL 年度数据','https://news.zhibo8.com/game/2026-12-23/6b2b98867a6c2native.htm'),
-        '　Viper 140 局伤害 3,781,919，ON 140 局助攻 1,801，Monki 129 局承伤 4,453,872。Knight 的 KDA 为 6.6，Meiko 参团率 78.2%，Creme 伤害转化率 185.2%。'),
-      el('p',{},link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
-        '　Knight 在 LPL 三个赛段分别拿到 227、372、260 次击杀，140 局共 859 次。',link('BLG 在 2026 全球总决赛','https://leaguerecords.com/championships/worlds/2026'),
-        '共打了 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。时长只统计本届 S 赛的局内时间。'),
+      el('p',{},link('2026 全球总决赛赛程','https://leaguerecords.com/championships/worlds/2026'),' · ',
+        link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
+        '。只算入围赛至决赛的 98 局，剔除 9 月的赛区资格赛。'),
+      el('p',{},'BLG 共打了 19 局，局内时间合计 11 小时 22 分 52 秒。Viper 打出 532,522 点伤害，Knight 拿到 87 次击杀，ON 送出 209 次助攻。击杀对比沿用 Knight，本届最多的是 Caliste 的 89 次。'),
+      el('p',{},'Yike 在 22 局里累计承伤 560,777，按逐局每分钟承伤和时长还原。Knight 的 KDA 为 9.15，Meiko 在 13 局中的参团率为 74.8%，Creme 在 10 局中的伤害转化率为 164.0%。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
-    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 职业选手'}),tabs),grid,sources)
+    panel.append(el('div',{className:'proTitle'},el('b',{textContent:'你和 S16 全球总决赛'}),tabs),grid,sources)
     return panel
   }
   function mySeason() {

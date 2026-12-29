@@ -211,3 +211,11 @@ WeGame 要求人机验证或登录不上时用。`client/pull.ps1` 在 Windows �
 #### BLG 时长改用 S16 全球总决赛
 
 上文的全年时长仅保留作历史核对。网页上的 BLG 累计、场均和自动模式统一限定为 [2026 全球总决赛](https://leaguerecords.com/championships/worlds/2026)。从上面的 Oracle’s Elixir 快照取 year=2026、league=WLDs、teamname=Bilibili Gaming、position=team，按 gameid 每局计一次。19 局合计 40,972 秒，即 11 小时 22 分 52 秒。场均计算保留 40,972 ÷ 19 的原值，显示时才取整到 35 分 56 秒。自动模式按累计 20,486 秒判断是否低于一半。选手个人的其他职业对比仍按全年 LPL 统计。
+
+#### 当前口径 · 所有职业数据仅用 S16 全球总决赛
+
+以上 LPL 年度数据仅作历史核对。结算页的八项职业基准统一取 [2026 全球总决赛](https://leaguerecords.com/championships/worlds/2026)入围赛到决赛。复算时从上文 Oracle’s Elixir 快照筛选 `year=2026`、`league=WLDs` 及 UTC 日期 10 月 15 日至 11 月 14 日。单筛 WLDs 会多算 9 月 17 至 19 日的 12 局 LPL 冒泡赛，导致把未入围的 Monki 算进来，并把 Meiko 和 Creme 的出场误算为 21 和 14 局。按赛程核对后应有 19 队、98 个不同 gameid，每局 10 条个人记录、2 条战队记录。
+
+个人只取 position 不为 team 的行。Viper、Knight、ON 各打 19 局，分别累计 532,522 伤害、87 击杀、209 助攻。击杀按最初点名的 Knight 对比，本届最高为 Caliste 的 89 次。承伤改取参赛者中累计最高的 Yike，22 局共 560,777。原表仅有每分钟承伤，须逐局将 damagetakenperminute × gamelength ÷ 60 四舍五入为整数后再求和。时长沿用 BLG 的 19 局，只取 position=team，合计 40,972 秒。
+
+比例直接用原始总量运算，显示时才四舍五入。Knight 的 KDA 为 (87 + 151) ÷ 26，Meiko 在 13 局中的参团率为 (8 + 146) ÷ 206，Creme 在 10 局中的伤转为 205,898 ÷ 125,563。其他自动判断、手动切换和个人赛季范围保持原样。
