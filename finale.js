@@ -161,21 +161,30 @@
           el('div',{className:'proRatio'},'相当于 '+who+' 的 ',multiple(mine,ref)))
       })
     }
-    const pages = ['你和 S16 的 BLG','把机会留给队友','一起走到最后'].map((title,i) => {
+    const pages = ['你和 S16 的 BLG','把机会留给队友','你的英雄池','一起走到最后'].map((title,i) => {
       const tabs = el('div',{className:'proTabs'})
       for (const [value,textContent] of [['auto','自动'],['avg','场均'],['sum','累计']]) {
         tabs.append(el('button',{type:'button',value,textContent,onclick:()=>{mode=value;update()}}))
       }
       const page = el('div',{className:'proCompare'},
-        el('div',{className:'edition',textContent:'0'+(i+1)+' / 03　·　你的 '+s.n+' 局海斗　·　BLG 的 19 局世界赛'}),
-        el('div',{className:'proTitle'},el('b',{textContent:title}),tabs))
+        el('div',{className:'edition',textContent:'0'+(i+1)+' / 04　·　你的 '+s.n+' 局海斗　·　BLG 的 19 局世界赛'}),
+        el('div',{className:'proTitle'},el('b',{textContent:title}),i===2?null:tabs))
       if (i<2) page.append(el('div',{className:'proPair'},...players.slice(i*2,i*2+2)))
+      else if (i===2) {
+        const count = s.heroes.length
+        const complete = s.log.every(p=>p.hero)
+        page.append(el('div',{className:'binPool'},
+          el('div',{className:'portrait'},photo('Bin'),el('div',{className:'proName'},el('b',{textContent:'Bin'}),'上路')),
+          el('div',{},el('p',{},'世界冠军上单 Bin，在本届全球总决赛中掏出了 ',el('b',{textContent:'8'}),' 个不同的英雄。'),
+            complete ? el('p',{},'而你，短短十天里就掏出了 ',el('b',{textContent:String(count)}),' 个英雄，是他的') : '本届英雄记录不全，暂时无法比较。',
+            complete ? multiple(count,8) : null)))
+      }
       else page.append(el('div',{className:'lineup'},...['Bin','Xun','Knight','Viper','ON'].map(photo)),
         lines[4],el('div',{className:'newWish'},'希望新的一年，',el('br'),'你也能和 ',el('b',{textContent:'S16 的 BLG'}),' 一样圆满。'))
       panel.append(el('div',{className:'chapter proScene'},page))
       return page
     })
-    for (const [i,textContent] of ['ON 与 Xun','和 BLG 一起走到最后'].entries()) {
+    for (const [i,textContent] of ['ON 与 Xun','Bin 的英雄池','和 BLG 一起走到最后'].entries()) {
       pages[i].parentElement.append(el('button',{className:'nextPage',type:'button',textContent,
         onclick:()=>pages[i+1].parentElement.scrollIntoView({behavior:reduced.matches?'instant':'smooth'})}))
     }
@@ -187,10 +196,11 @@
       el('p',{},link('2026 全球总决赛赛程','https://leaguerecords.com/championships/worlds/2026'),' · ',
         link('Oracle’s Elixir 逐局数据','https://github.com/iiSTORM/New/blob/9498fc91677060c6733cfa9c7264c2c7dbc379d9/oracles_elixir/2026.csv.gz'),
         '。仅统计 BLG 在 S16 全球总决赛的 19 局，累计 11 小时 22 分 52 秒，场均约 35 分 56 秒。'),
-      el('p',{},'每项取 BLG 队内最高值。Viper 打出 532,522 点伤害，伤害转化率 161.9%。Knight 拿下 87 次击杀，KDA 为 9.15，参团率 77.8%。ON 送出 209 次助攻。Xun 累计承伤 535,427，按每局的每分钟承伤和时长还原。'),
+      el('p',{},'除英雄池外，各项取 BLG 队内最高值。Viper 打出 532,522 点伤害，伤害转化率 161.9%。Knight 拿下 87 次击杀，KDA 为 9.15，参团率 77.8%。ON 送出 209 次助攻。Xun 累计承伤 535,427，按每局的每分钟承伤和时长还原。'),
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
-    pages[2].append(sources)
+    sources.append(el('p',{},'英雄池按本届使用过的不同英雄数统计，重复出场只算一次。',link('Bin 的 19 局世界赛','https://gol.gg/players/player-stats/2606/season-ALL/split-Summer/tournament-Worlds%202026%20Main%20Event/champion-ALL/'),'共使用 8 个英雄。'))
+    pages.at(-1).append(sources)
     return panel
   }
   // 选手的对局按开局时间倒序排列。封面只讲本届的第一局。

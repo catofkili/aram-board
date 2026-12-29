@@ -490,7 +490,8 @@ assert.deepEqual(await page(`(() => {
   } finally { board=keep;draw() }
 })()`), ['06:21:12','08:29:12','12:28:12','00:15:59'])
 assert.equal(await page(`document.querySelector('.myName').textContent`),'甲在 2026 的最后')
-assert.equal(await page(`document.querySelectorAll('.proScene').length`),3)
+assert.equal(await page(`document.querySelectorAll('.proScene').length`),4)
+assert.match(await page(`document.querySelector('.binPool').textContent`), /世界冠军上单 Bin.*8 个不同的英雄.*1 个英雄.*0.13 倍/)
 assert.deepEqual(await page(`[...document.querySelectorAll('.lineup img')].map(x=>x.alt)`),['Bin','Xun','Knight','Viper','ON'])
 assert.equal(await page(`document.querySelector('.newWish').textContent`),'希望新的一年，你也能和 S16 的 BLG 一样圆满。')
 const autoReport = await reportRows('auto')
