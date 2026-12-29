@@ -54,7 +54,8 @@
     const box = $('mySeason')
     box.replaceChildren(info)
     if (!s) { box.append(el('p', {textContent:'本届还没有有效对局。'})); return }
-    box.append(el('p', {textContent:`总榜第 ${s.no} 名 · ${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
+    const rank = s.no <= 10 ? `总榜第 ${s.no} 名 · ` : ''
+    box.append(el('p', {textContent:`${rank}${s.pts} 分 · ${s.n} 局 · 胜率 ${pct(s.rate)}`}))
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
@@ -74,7 +75,7 @@
     const feature = (title,value,rank,note,detail) =>
       el('div', {className:'feat'}, el('div', {className:'featRank',textContent:rank}),
         el('b',{textContent:title}), el('strong',{textContent:value}),
-        el('div',{textContent:note}), el('small',{textContent:detail}))
+        el('div',{textContent:note}), detail ? el('small',{textContent:detail}) : null)
     // 赛季纪录包括同值的其他选手。普通个人纪录仅在榜单不足三项时补位。
     const records = []
     for (const [title,k,show,metric] of RECORDS) {
@@ -86,7 +87,7 @@
       const when = [heroName(best.hero), fmt(best.g.t,DAY) + ' ' + fmt(best.g.t,CLOCK)].filter(Boolean).join(' · ')
       records.push({top, no, item:feature(top ? title : metric.split('，')[0], show(best[k]),
         top ? (tie?'并列赛季纪录':'赛季纪录') : '个人纪录',
-        top ? metric : when, top ? when : `全赛季 ${num(entries.length)} 人次中${tie?'并列':''}第 ${num(no)}`)})
+        top ? metric : when, top ? when : no <= 10 ? `全赛季 ${num(entries.length)} 人次中${tie?'并列':''}第 ${num(no)}` : '')})
     }
     records.sort((a,b) => a.no-b.no)
     const cards = records.filter(r => r.top).map(r => r.item)
