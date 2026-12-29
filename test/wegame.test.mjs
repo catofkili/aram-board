@@ -478,15 +478,17 @@ assert.match(await page(`document.querySelector('.standout').textContent`), /最
 assert.match(await page(`document.querySelector('.myPeaks').textContent`), /单日最高分.*10 分.*拿分最多的英雄.*15 分/)
 assert.deepEqual(await page(`[...$('chapters').children].map(x=>x.textContent)`),['序章','高光','队友','够蹲','成就','BLG'])
 assert.match(await page(`document.querySelector('.partners').textContent`), /同队最多.*各 3 局.*拿分也最多.*各 15 分/)
-// 跨过早六点的对局按开局归属前一晚，比当天零点和晚上结束的都晚。
+// 够蹲按开局归属。早八点比凌晨晚，11:59 开到下午仍算前一晚，12:00 另起一天。
 assert.deepEqual(await page(`(() => {
   const keep=board
   try {
-    const rows=board.rows.map(g=>g.id==='2'?{...g,t:cupStart+712*60000,sec:1752}:g)
-    board={...board,rows};draw()
-    return ['.lateTime','.lateMatch'].map(x=>document.querySelector(x).textContent.split('　')[0])
+    return [712,840,1079,1080].map(minutes => {
+      const rows=keep.rows.map(g=>g.id==='2'?{...g,t:cupStart+minutes*60000,sec:1752}:{...g,sec:960})
+      board={...keep,rows};draw()
+      return document.querySelector('.lateTime').textContent
+    })
   } finally { board=keep;draw() }
-})()`), ['06:21:12','第 2 局'])
+})()`), ['06:21:12','08:29:12','12:28:12','00:15:59'])
 const autoReport = await reportRows('auto')
 assert.equal(autoReport.length,8)
 assert.match(autoReport[1], /场均击杀Knight2.18 倍.*10.00.*4.58/)

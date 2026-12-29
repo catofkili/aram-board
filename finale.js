@@ -192,10 +192,11 @@
       el('p',{textContent:(s.pts ? points : games).length>1?'新的一年，挑一个人双排一次吧。':'新的一年和他双排一次吧。'})))
   }
   function latest(s) {
-    // 按开局所属的比赛日比较，05:52 开、06:21 结束的局依然算前一晚。
+    // 够蹲单独从北京时间中午（UTC 04:00）起算，早上 8 点开的局仍算前一晚。跨午的局按开局归属。
+    const noonDay = t => Math.floor((t - 4*3600000)/86400000)
     const end = g => g.t + g.sec*1000
     const timed = s.log.filter(p => p.g.sec > 0)
-    const [last] = winners(timed,p => end(p.g)-dayOf(p.g.t)*86400000)
+    const [last] = winners(timed,p => end(p.g)-noonDay(p.g.t)*86400000)
     const story = el('div',{className:'story'},el('div',{className:'edition',textContent:'最晚结束的一局'}))
     if (last) {
       const {g,hero} = last, clock = {...CLOCK,second:'2-digit'}
@@ -204,7 +205,7 @@
         el('p',{},fmt(end(g),DAY),'，你打到这个点才结束。'),
         el('p',{className:'lateMatch'},'第 ',s.n-s.log.indexOf(last),' 局　',heroName(hero),' · ',g.win?'胜利':'失败',' · ',last.pts,' 分'),
         el('small',{},fmt(g.t,DAY),' ',fmt(g.t,clock),' 开局 · ',mins(g.sec/60)),
-        el('small',{},'北京时间，早上 6 点换日',timed.length<s.n?' · 只计有时长的 '+timed.length+' 局':''))
+        el('small',{},'北京时间，中午 12 点前开局算前一晚',timed.length<s.n?' · 只计有时长的 '+timed.length+' 局':''))
     } else story.append(el('p',{textContent:'暂无对局时长，无法计算结束时间。'}))
     return el('div',{className:'chapter late'},story)
   }
