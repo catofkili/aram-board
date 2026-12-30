@@ -201,7 +201,7 @@
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
     sources.append(el('p',{},'英雄池按本届使用过的不同英雄数统计，重复出场只算一次。',link('Bin 的 19 局世界赛','https://gol.gg/players/player-stats/2606/season-ALL/split-Summer/tournament-Worlds%202026%20Main%20Event/champion-ALL/'),'共使用 8 个英雄。'))
-    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚胜率比英雄总体高至少 10 个百分点时优先按差值排序，否则比较完整四枚的平均差值。每枚至少 500 局。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
+    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚胜率比英雄总体高至少 8 个百分点时优先按差值排序，否则比较完整四枚的平均差值。每枚至少 500 局。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
       el('p',{},'最疯狂的一天、最晚结束的一局按北京时间中午 12 点换日。场次相同取积分更高的一天。单日最高分沿用榜单早上 6 点换日。'))
     pages.at(-1).append(sources)
     return panel
@@ -310,8 +310,8 @@
         }
         const peak = known.reduce((a,b)=>rates[b][0]>rates[a][0]?b:a)
         const lift = rates[peak][0]-base
-        // 胜率用万分数存储。单枚达到 10 个百分点即可入选，未达到时只比完整四枚。
-        const star = lift>=1000 ? peak : null
+        // 胜率用万分数存储。单枚达到 8 个百分点即可入选，未达到时只比完整四枚。
+        const star = lift>=800 ? peak : null
         if (!star && (ids.length!==4 || known.length!==4)) continue
         const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
         choices.push({p,base,rates,ids,star,lift:star?lift:0,mean})
