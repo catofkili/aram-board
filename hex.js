@@ -316,7 +316,7 @@ export async function HEX() {
   </style><main>
     <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
-      <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="foes">回查对手</button><button id="close">关闭</button></div>
+      <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="foes">回查对手</button><button id="sendFoes" hidden>仅发布对手</button><button id="close">关闭</button></div>
       <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" maxlength="100" inputmode="numeric" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
@@ -373,6 +373,19 @@ export async function HEX() {
     await only(want); $('gid').value = ''; window.hexBusy = null
   }
   $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
+  const opponents = () => JSON.parse(localStorage.getItem('hex-foes-'+board.from) || '{}')
+  const foeRows = () => {
+    const saved = opponents()
+    return board.rows.flatMap(g=>{
+      const foes = saved[g.id+':'+g.team]
+      return !g.foes && foes?.length===5 && foes.every(x=>Array.isArray(x) && x.length===2 && Number.isInteger(x[0]) && Array.isArray(x[1]) && x[1].every(Number.isInteger)) ? [{...g,foes}] : []
+    })
+  }
+  function offerFoes() {
+    const n = foeRows().length
+    $('sendFoes').hidden = !n
+    $('sendFoes').textContent = '仅发布对手（'+n+' 局）'
+  }
   $('foes').onclick = async () => {
     if (!board || window.hexBusy) return say('请等当前查询结束。')
     const u = Object.values(ids).find(x=>x.last && x.u)?.u
@@ -396,6 +409,7 @@ export async function HEX() {
         saved[key(g)] = other
         localStorage.setItem(cache,JSON.stringify(saved))
       }
+      offerFoes()
       const url = URL.createObjectURL(new Blob([JSON.stringify(saved)]))
       Object.assign(document.createElement('a'),{href:url,download:'海克斯对手.json'}).click()
       say('已导出 '+Object.keys(saved).length+' 局对手数据。')
@@ -408,7 +422,9 @@ export async function HEX() {
   }
   // 不在 WeGame 的页面里直接写：合并、去重、写修改记录都在排行榜网页里。所以把它开出来，把数据递给它，由它自己写。
   // 只发有效局：名单外的人的名字、所有人的 openid 都不会离开这个浏览器
-  $('publish').onclick = () => {
+  $('sendFoes').onclick = () => publishRows({rows:foeRows()})
+  $('publish').onclick = () => publishRows()
+  function publishRows(patch) {
     const origin = new URL(SITE).origin, w = window.open(SITE + '?' + Date.now() + '#publish')          // 带个时间，免得打开的是浏览器缓存里十分钟前的旧网页
     if (!w) return say('浏览器拦住了新窗口。在地址栏右边允许弹出窗口，再点一次「发布到网页」。')
     let heard = false
@@ -417,7 +433,7 @@ export async function HEX() {
       if (e.data?.hex) heard = !/^正在|^GitHub 半天/.test(e.data.hex)
       if (e.data?.hex) return say(e.data.hex)              // 排行榜网页说的真实结果：正在发布、已发布、没权限……
       if (e.data !== 'hex-ready') return
-      w.postMessage({ rows: mine(), ...(solved.size && { solved: [...solved] }), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
+      w.postMessage(patch || { rows: mine(), ...(solved.size && { solved: [...solved] }), ...(read && { read }), ...(edited && { from: day('from', 0), to: $('to').value ? day('to', 1) : 0, list: people() }) }, origin)
       say('正在发布，还没好。看到「已发布」才算完成，先别关新开的那个标签页。')
       setTimeout(() => { if (!heard) say('等了三分钟还没有结果。先去积分榜网页看「更新于」变了没有：变了就是发布好了，没变就再点一次「发布到网页」。') }, 18e4)
     }
@@ -439,6 +455,7 @@ export async function HEX() {
 
   try { board = await (await fetch(DATA, { cache: 'no-cache' })).json() } catch { return say('连不上积分榜网页。换个网络或者开代理，再点一次书签。') }
   // 从游戏客户端来的局少几项（null），不算「已有」，碰上了就用 WeGame 的补全
+  offerFoes()
   known = new Set(board.rows.filter(r => r.five[0].length === WIDTH + 5 && !r.five[0].includes(null)).map(r => r.id))
   for (const x of board.todo ?? []) if (!x.say) owed.add(x.id)
   const local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString()

@@ -201,7 +201,7 @@
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
     sources.append(el('p',{},'英雄池按本届使用过的不同英雄数统计，重复出场只算一次。',link('Bin 的 19 局世界赛','https://gol.gg/players/player-stats/2606/season-ALL/split-Summer/tournament-Worlds%202026%20Main%20Event/champion-ALL/'),'共使用 8 个英雄。'))
-    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚或同英雄双枚组合至少 500 局，胜率高出英雄总体至少 8 个百分点就算胡。每人每局只取最高差值，未达标再比完整四枚的平均差值。全场至少 5 人胡了就是神仙局，缺失的对手不作推断。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
+    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚或同英雄双枚组合至少 500 局，胜率高出英雄总体至少 8 个百分点就算胡。每人每局只取最高差值，未达标再比完整四枚的平均差值。全场至少 3 人胡了就是神仙局，先比人数，再比达标者各自最高胜率差值之和。缺失的对手不作推断。选取率是该英雄有效海克斯对局中最终选到它的比例，受刷新机会影响，不参与排名。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
       el('p',{},'最疯狂的一天、最晚结束的一局按北京时间中午 12 点换日。场次相同取积分更高的一天。单日最高分沿用榜单早上 6 点换日。'))
     pages.at(-1).append(sources)
     return panel
@@ -319,7 +319,7 @@
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
     const panel = el('div',{className:'luckPanel'},note)
-    luckData ??= fetch('year/lucky.json?v=3').then(r=>r.json())
+    luckData ??= fetch('year/lucky.json?v=4').then(r=>r.json())
     luckData.then(data=>{
       if (!panel.isConnected) return
       const choices = [], rarePicks = []
@@ -330,14 +330,15 @@
         const {g} = p
         const foes = g.foes || data.foes?.[g.id+':'+g.team] || []
         const players = [...p.five,...foes.map(([hero,augs])=>({hero,augs}))]
-        const n = players.filter(q=>roll(q,data)?.star).length
-        if (n>=5 && (!best || n>best.n)) best = {p,n,full:players.length===10}
+        const lifts = players.map(q=>roll(q,data)?.lift).filter(Boolean)
+        const n = lifts.length, total = lifts.reduce((sum,x)=>sum+x,0)
+        if (n>=3 && (!best || n>best.n || (n===best.n && total>best.total))) best = {p,n,total,full:players.length===10}
       }
       if (best) {
         const {p,n,full} = best
         $('mySeason').querySelector('.myPeaks').before(el('div',{className:'divine'},
           el('b',{textContent:'神仙局'}),fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),' · ',heroName(p.hero),
-          el('strong',{textContent:'全场'+(full?'':'至少')+n+' 人都胡了！'})))
+          el('strong',{textContent:'全场'+(full?'':'至少')+' '+n+' 人都胡了！'})))
       }
       const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
       if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
