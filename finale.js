@@ -316,6 +316,51 @@
     const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
     return {p,base,rates,ids,star,pair,lift:star?peak-base:0,mean}
   }
+  function pager(panel,deck) {
+    let current = 0
+    const go = i => deck.scrollTo({left:i*deck.clientWidth,behavior:reduced.matches?'instant':'smooth'})
+    const arrow = (label,text,step) => el('button',{type:'button',ariaLabel:label,textContent:text,onclick:()=>go(current+step)})
+    const prev = arrow('上一页','‹',-1), next = arrow('下一页','›',1)
+    const count = el('span',{ariaLive:'polite'})
+    const sync = () => {
+      current = Math.round(deck.scrollLeft/deck.clientWidth)
+      count.textContent = (current+1)+' / '+deck.children.length
+      prev.disabled = current===0
+      next.disabled = current===deck.children.length-1
+    }
+    panel.append(el('div',{className:'luckPager'},prev,count,next))
+    deck.onscroll = sync
+    deck.onkeydown = e=>{
+      if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
+        e.preventDefault()
+        go(current+(e.key==='ArrowLeft'?-1:1))
+      }
+    }
+    sync()
+  }
+  function showDivine({p:me,hits}) {
+    const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'神仙局英雄，左右滑动切换'})
+    const box = el('dialog',{className:'divineBook',ariaLabel:'神仙局详情'},deck)
+    const name = id=>called.augs[id]||'#'+id
+    for (const {p,base,star,pair,lift,rates} of hits.slice().sort((a,b)=>b.lift-a.lift)) {
+      const keys = pair ? [star,pair.other] : [star]
+      const story = el('div',{className:'story'},
+        el('div',{className:'edition'},'神仙局 · ',fmt(me.g.t,DAY),' ',fmt(me.g.t,CLOCK)),
+        el('div',{className:'luckHero'},heroName(p.hero)),
+        el('div',{className:'scoreline'},p===me?'你':p.g?'我方 · '+short(p.w):'对方','　',num(pair?.n ?? rates[star][1]),' 局样本'),
+        el('div',{className:'divineLift'},'+',two(lift/100),' 个百分点'),
+        el('p',{},'英雄胜率 ',two(base/100),'%　→　',pair?'组合':'单枚','胜率 ',two((base+lift)/100),'%'),
+        el('div',{className:'divinePicks'},...p.augs.filter(Boolean).map(id=>el('div',{className:keys.includes(id)?'keyPick':''},
+          called.augs[id]?gearFace('augs',name(id)):null,name(id),keys.includes(id)?el('small',{},pair?'联动':'核心'):null))))
+      deck.append(el('div',{className:'chapter luck lit'},picture(p.hero,'centerImg'),story))
+    }
+    box.append(el('button',{type:'button',className:'divineExit',textContent:'‹ 返回高光',onclick:()=>box.close()}))
+    box.onclose = ()=>box.remove()
+    dialog.append(box)
+    box.showModal()
+    pager(box,deck)
+    deck.focus({preventScroll:true})
+  }
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
     const panel = el('div',{className:'luckPanel'},note)
@@ -330,15 +375,16 @@
         const {g} = p
         const foes = g.foes || data.foes?.[g.id+':'+g.team] || []
         const players = [...p.five,...foes.map(([hero,augs])=>({hero,augs}))]
-        const lifts = players.map(q=>roll(q,data)?.lift).filter(Boolean)
+        const hits = players.map(q=>roll(q,data)).filter(x=>x?.lift)
+        const lifts = hits.map(x=>x.lift)
         const n = lifts.length, total = lifts.reduce((sum,x)=>sum+x,0)
-        if (n>=3 && (!best || n>best.n || (n===best.n && total>best.total))) best = {p,n,total,full:players.length===10}
+        if (n>=3 && (!best || n>best.n || (n===best.n && total>best.total))) best = {p,n,total,hits,full:players.length===10}
       }
       if (best) {
         const {p,n,full} = best
-        $('mySeason').querySelector('.myPeaks').before(el('div',{className:'divine'},
+        $('mySeason').querySelector('.myPeaks').before(el('button',{className:'divine',type:'button',onclick:()=>showDivine(best)},
           el('b',{textContent:'神仙局'}),fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),' · ',heroName(p.hero),
-          el('strong',{textContent:'全场'+(full?'':'至少')+' '+n+' 人都胡了！'})))
+          el('strong',{textContent:'全场'+(full?'':'至少')+' '+n+' 人都胡了！'}),el('span',{textContent:'翻看英雄 ›'})))
       }
       const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
       if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
@@ -369,26 +415,7 @@
       }
       note.replaceWith(deck)
       if (top.length===1) return
-      let current = 0
-      const go = i => deck.scrollTo({left:i*deck.clientWidth,behavior:reduced.matches?'instant':'smooth'})
-      const arrow = (label,text,step) => el('button',{type:'button',ariaLabel:label,textContent:text,onclick:()=>go(current+step)})
-      const prev = arrow('上一局','‹',-1), next = arrow('下一局','›',1)
-      const count = el('span',{ariaLive:'polite'})
-      const sync = () => {
-        current = Math.round(deck.scrollLeft/deck.clientWidth)
-        count.textContent = (current+1)+' / '+top.length
-        prev.disabled = current===0
-        next.disabled = current===top.length-1
-      }
-      panel.append(el('div',{className:'luckPager'},prev,count,next))
-      deck.onscroll = sync
-      deck.onkeydown = e=>{
-        if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
-          e.preventDefault()
-          go(current+(e.key==='ArrowLeft'?-1:1))
-        }
-      }
-      sync()
+      pager(panel,deck)
     }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
     return panel
   }

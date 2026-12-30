@@ -387,3 +387,15 @@ html:has(#finale[open]) { overflow: hidden }
 .divine { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin:0 0 16px; padding:10px 14px; background:linear-gradient(105deg,#173c46e6,#091a2c99); border-left:2px solid var(--foil); font-size:14px }
 .divine b { color:var(--foil); letter-spacing:.12em }
 .divine strong { color:#90efe4 }
+button.divine { width:100%; text-align:left; color:inherit }
+.divine span { margin-left:auto; color:var(--foil) }
+.divineBook { position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%; max-width:none; max-height:none; color:inherit; background:var(--bg) }
+.divineBook .luckDeck { outline:none }
+.divineBook .luckPager,.divineExit { position:fixed; top:18px }
+.divineExit { left:6%; height:42px; padding:0 12px; background:#010a13d9; color:var(--foil) }
+.divineLift { margin-top:20px; font:900 clamp(28px,4vw,54px)/1.5 var(--title); color:var(--foil) }
+.divinePicks { display:grid; gap:5px; margin-top:16px }
+.divinePicks > div { display:flex; gap:10px; align-items:center; padding:5px 10px; background:#041424cc; color:#bdcfd9; font-size:15px }
+.divinePicks :is(img,svg),.divinePicks > div > :first-child:not(small) { width:32px; height:32px; object-fit:contain }
+.divinePicks .keyPick { color:#ffe4a4; background:linear-gradient(90deg,#574328cc,#08192ceb); box-shadow:inset 2px 0 var(--foil) }
+.keyPick small { margin-left:auto; color:var(--foil) }
