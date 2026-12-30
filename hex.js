@@ -320,7 +320,7 @@ export async function HEX() {
       <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" maxlength="100" inputmode="numeric" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
     <details><summary>管理员：改名单、备份、看明细</summary>
       <div class="bar"><label>从 <input type="datetime-local" id="from"></label><label>到 <input type="date" id="to"></label>
-        <button id="copy">复制文字版</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
+        <button id="copy">复制文字版</button><button id="foes">回查对手</button><button id="backup">备份</button><button id="restore">恢复</button><input type="file" id="file" accept=".json" hidden></div>
       <p id="notes" class="dim"></p>
       <h2>白名单（<span id="count"></span> 人）</h2>
       <p class="dim">一行一个：游戏名#编号。想显示别的称呼就写 游戏名#编号=称呼；小号写同一个称呼，分数会合并。改完点「重新查」，再发布。</p><textarea id="list"></textarea>
@@ -373,6 +373,35 @@ export async function HEX() {
     await only(want); $('gid').value = ''; window.hexBusy = null
   }
   $('copy').onclick = async () => { await navigator.clipboard.writeText(text); say('已复制，可以直接粘到群里。') }
+  $('foes').onclick = async () => {
+    if (!board || window.hexBusy) return say('请等当前查询结束。')
+    const u = Object.values(ids).find(x=>x.last && x.u)?.u
+    if (!u) return say('请先重新查一次战绩。')
+    window.hexBusy = host
+    $('update').hidden = true
+    const key = g => g.id+':'+g.team
+    const cache = 'hex-foes-'+board.from
+    try {
+      const saved = JSON.parse(localStorage.getItem(cache) || '{}')
+      const {foes} = await (await fetch(SITE+'year/lucky.json',{cache:'no-cache'})).json()
+      const todo = board.rows.filter(g=>!g.foes && !foes?.[key(g)] && !saved[key(g)])
+      for (const [i,g] of todo.entries()) {
+        say('正在回查对手 '+(i+1)+' / '+todo.length,i/todo.length)
+        const d = await raw(g.id,u)
+        const ps = d?.player_details || []
+        const side = ps.filter(p=>+p.teamId===g.team)
+        const fingerprint = side.map(p=>[+p.championId,+p.totalDamageToChampions,+p.totalDamageTaken]).sort().join()
+        const other = ps.filter(p=>+p.teamId===300-g.team).map(p=>[+p.championId,slots(p,'playerAugment',6,1)])
+        if (fingerprint!==g.five.map(p=>[p[5],p[1],p[2]]).sort().join() || other.length!==5 || other.some(([h,a])=>!h || !a.length)) continue
+        saved[key(g)] = other
+        localStorage.setItem(cache,JSON.stringify(saved))
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(saved)]))
+      Object.assign(document.createElement('a'),{href:url,download:'海克斯对手.json'}).click()
+      say('已导出 '+Object.keys(saved).length+' 局对手数据。')
+    } catch(e) { say(e.message+' 再点回查对手可继续。') }
+    finally { window.hexBusy = null; $('update').hidden = false }
+  }
   $('backup').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ list: $('list').value, ids, games })]))
     Object.assign(document.createElement('a'), { href: url, download: `海克斯记分备份-${new Date().toLocaleDateString('sv')}.json` }).click()
