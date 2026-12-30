@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
-<link rel="stylesheet" href="finale.css?v=15">
+<link rel="stylesheet" href="finale.css?v=18">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -1177,7 +1177,9 @@ async function publish(data, tries = 0) {
     for (const r of [...(old.rows ?? []), ...data.rows]) {
       const sign = r.five.map(p => p.slice(0, 3)).sort().join(), key = seen.get(sign) ?? r.id + ':' + r.team, had = rows.get(key)
       seen.set(sign, key)
-      if (!had || full(had) <= full(r)) rows.set(key, r)          // 旧版书签和游戏客户端给的数据少几项，别让它把全的冲掉
+      const pick = !had || full(had) <= full(r) ? r : had
+      const foes = r.foes || had?.foes
+      rows.set(key, foes ? {...pick, foes} : pick)          // 旧版书签和游戏客户端给的数据少几项，别让它把全的冲掉
     }
     const { solved = [], ...rest } = data
     const next = { ...old, ...rest, rows: [...rows.values()].sort((a, b) => b.t - a.t), updated: Date.now(), read: Math.max(old.read ?? 0, data.read ?? 0) }
@@ -1229,5 +1231,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=17"></script>
+<script src="finale.js?v=18"></script>
 </html>

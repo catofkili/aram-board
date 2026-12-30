@@ -25,7 +25,9 @@ export function score(games, players, from = 0, to = Infinity) {
         rank.set(who, r)
         return { who, u: p.u, dmg: p.dmg, taken: p.taken, pts, mark: (d === 0 ? 'D' : d === 1 ? 'S' : '') + (tank ? 'T' : ''), x: p.x }
       })
-      rows.push({ id: g.id, team, t: g.t, sec: g.sec, win: five[0].win, row: row.sort((a, b) => b.dmg - a.dmg) })
+      const foes = g.ps.filter(p=>p.team!==team).map(p=>p.combo ?? (p.x && [p.x[0],p.x[13]]))
+      const complete = foes.length===5 && foes.every(x=>x?.[0] && Array.isArray(x[1]) && x[1].some(Boolean))
+      rows.push({ ...(complete ? {foes} : {}), id: g.id, team, t: g.t, sec: g.sec, win: five[0].win, row: row.sort((a, b) => b.dmg - a.dmg) })
     }
     if (!counted) skipped.outsider++
   }
@@ -34,7 +36,7 @@ export function score(games, players, from = 0, to = Infinity) {
     rows: rows.sort((a, b) => b.t - a.t), skipped,
   }
 }
-export const toSite = scored => scored.rows.map(g => ({ id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) }))
+export const toSite = scored => scored.rows.map(g => ({ ...(g.foes ? {foes:g.foes} : {}), id: g.id, team: g.team, t: g.t, sec: g.sec, win: g.win, five: g.row.map(p => [p.who, p.dmg, p.taken, p.pts, p.mark, ...(p.x ?? [])]) }))
 const slots = (p, name, n, from) => Array.from({ length: n }, (_, i) => +p[name + (i + from)] || 0).filter(Boolean)
 
 // ---- 备用方案：client/pull.ps1 从游戏客户端取来的原始对局 → 网页要的格式 ----
@@ -142,7 +144,7 @@ export async function HEX() {
     if (ps?.length !== 10 || ps.some(p => !(p.dmg >= 0 && p.taken >= 0))) return null
     // 趣味数据只给算分的那一队留，不然浏览器很快存满。名字也认：搜索搜不到的人，这时还不知道他的 openid
     const listed = roster(p => p.id), names = new Set(people().map(p => p.id)), ours = p => listed.has(p.u) || names.has(p.n)
-    for (const p of ps) if (!ps.every(q => q.team !== p.team || ours(q))) delete p.x
+    for (const p of ps) if (!ps.every(q => q.team !== p.team || ours(q))) { p.combo = [p.x[0],p.x[13]]; delete p.x }
     return { ps, sec: +d.game_time_played || 0 }
   }
 

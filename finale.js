@@ -201,7 +201,7 @@
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
     sources.append(el('p',{},'英雄池按本届使用过的不同英雄数统计，重复出场只算一次。',link('Bin 的 19 局世界赛','https://gol.gg/players/player-stats/2606/season-ALL/split-Summer/tournament-Worlds%202026%20Main%20Event/champion-ALL/'),'共使用 8 个英雄。'))
-    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚胜率比英雄总体高至少 8 个百分点时优先按差值排序，否则比较完整四枚的平均差值。每枚至少 500 局。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
+    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚或同英雄双枚组合至少 500 局，胜率高出英雄总体至少 8 个百分点就算胡。每人每局只取最高差值，未达标再比完整四枚的平均差值。全场至少 5 人胡了就是神仙局，缺失的对手不作推断。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
       el('p',{},'最疯狂的一天、最晚结束的一局按北京时间中午 12 点换日。场次相同取积分更高的一天。单日最高分沿用榜单早上 6 点换日。'))
     pages.at(-1).append(sources)
     return panel
@@ -291,37 +291,60 @@
   // 海斗榜 26.24 快照 20261227T000542Z-f72d0ba8，hero-cohorts/{id}/all.json。
   // summary.winRate 和三档强化的 winRate 均换成万分数。3170–3176 是五杀乐队附加标记。
   let luckData
+  function roll(p,data,rarePicks) {
+    const [base,rates,pairs] = data[p.hero] || []
+    if (!rates) return
+    const ids = [...new Set(p.augs)].filter(id=>id && (id<3170 || id>3176))
+    const known = ids.filter(id=>rates[id]).sort((a,b)=>a-b)
+    if (!known.length) return
+    let peak = -1, star, pair
+    for (const [i,id] of known.entries()) {
+      const [wr,,pick] = rates[id]
+      if (pick<=200 && wr>=5500 && wr-base>=500) rarePicks?.push({p,id,wr,pick})
+      if (wr>=peak) { peak=wr; star=id; pair=null }
+      for (const other of known.slice(i+1)) {
+        const combo = pairs?.[id+'-'+other]
+        if (combo && combo[0]>peak) {
+          peak=combo[0]; star=id; pair={other,wr:peak,n:combo[1]}
+        }
+      }
+    }
+    if (peak-base<800) {
+      if (ids.length!==4 || known.length!==4) return
+      star=pair=null
+    }
+    const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
+    return {p,base,rates,ids,star,pair,lift:star?peak-base:0,mean}
+  }
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
     const panel = el('div',{className:'luckPanel'},note)
-    luckData ??= fetch('year/lucky.json?v=2').then(r=>r.json())
+    luckData ??= fetch('year/lucky.json?v=3').then(r=>r.json())
     luckData.then(data=>{
       if (!panel.isConnected) return
       const choices = [], rarePicks = []
+      let best
       for (const p of s.log) {
-        const [base,rates] = data[p.hero] || []
-        const ids = [...new Set(p.augs)].filter(id=>id && (id<3170 || id>3176))
-        if (!rates) continue
-        const known = ids.filter(id=>rates[id])
-        if (!known.length) continue
-        for (const id of known) {
-          const [wr,,pick] = rates[id]
-          if (pick<=200 && wr>=5500 && wr-base>=500) rarePicks.push({p,id,wr,pick})
-        }
-        const peak = known.reduce((a,b)=>rates[b][0]>rates[a][0]?b:a)
-        const lift = rates[peak][0]-base
-        // 胜率用万分数存储。单枚达到 8 个百分点即可入选，未达到时只比完整四枚。
-        const star = lift>=800 ? peak : null
-        if (!star && (ids.length!==4 || known.length!==4)) continue
-        const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
-        choices.push({p,base,rates,ids,star,lift:star?lift:0,mean})
+        const choice = roll(p,data,rarePicks)
+        if (choice) choices.push(choice)
+        const {g} = p
+        const foes = g.foes || data.foes?.[g.id+':'+g.team] || []
+        const players = [...p.five,...foes.map(([hero,augs])=>({hero,augs}))]
+        const n = players.filter(q=>roll(q,data)?.star).length
+        if (n>=5 && (!best || n>best.n)) best = {p,n,full:players.length===10}
+      }
+      if (best) {
+        const {p,n,full} = best
+        $('mySeason').querySelector('.myPeaks').before(el('div',{className:'divine'},
+          el('b',{textContent:'神仙局'}),fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),' · ',heroName(p.hero),
+          el('strong',{textContent:'全场'+(full?'':'至少')+n+' 人都胡了！'})))
       }
       const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
       if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
       const rate = v => (v/100).toFixed(2)+'%'
       rarePicks.sort((a,b)=>a.pick-b.pick)
       const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'最胡的对局，左右滑动切换'})
-      for (const [index,{p,base,rates,ids,star,mean}] of top.entries()) {
+      for (const [index,{p,base,rates,ids,star,pair,mean}] of top.entries()) {
         const name = id=>called.augs[id]||'#'+id
         const rare = rarePicks.find(x=>x.p===p) || (index===top.length-1 && rarePicks.find(x=>!top.some(y=>y.p===x.p)))
         const story = el('div',{className:'story'},
@@ -330,11 +353,12 @@
           el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
           el('div',{className:'rolls'},...ids.map((id,i)=>{
             const [wr,n,pick] = rates[id] || []
-            return el('div',{className:id===star?'jackpot':'',style:{'--i':i}},
+            return el('div',{className:id===star || id===pair?.other?'jackpot':'',style:{'--i':i}},
               called.augs[id]?gearFace('augs',name(id)):null,el('b',{textContent:name(id)}),
               el('strong',{textContent:n?'胜率 '+rate(wr):'—'}),el('small',{textContent:n?'选取 '+rate(pick):'样本不足'}))
           })),
-          star ? el('p',{},'「',name(star),'」一到手，',heroName(p.hero),'就胡了！这枚海克斯的胜率比英雄平时高出 ',el('b',{textContent:two((rates[star][0]-base)/100)}),' 个百分点。')
+          pair ? el('p',{},'「',name(star),'」遇上「',name(pair.other),'」，',heroName(p.hero),'在 ',num(pair.n),' 局中的组合胜率达 ',el('b',{textContent:rate(pair.wr)}),'，比平时高 ',two((pair.wr-base)/100),' 个百分点。')
+            : star ? el('p',{},'「',name(star),'」一到手，',heroName(p.hero),'就胡了！这枚海克斯的胜率比英雄平时高出 ',el('b',{textContent:two((rates[star][0]-base)/100)}),' 个百分点。')
             : el('p',{},'这四枚海克斯搭配',heroName(p.hero),'，单枚胜率平均比英雄平时',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
           rare ? el('p',{className:'rarePick'},rare.p===p?'冷门绝配 · ':'另有一把冷门绝配 · '+fmt(rare.p.g.t,DAY)+' ',
             heroName(rare.p.hero)+'的「'+name(rare.id)+'」选取率只有 '+rate(rare.pick)+'，胜率却有 '+rate(rare.wr)+'。') : null)
