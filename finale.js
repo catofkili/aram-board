@@ -550,8 +550,8 @@
     champion.replaceChildren()
     if (first.length) {
       const tied = first.length > 1
-      champion.append(el('div', {className:'winner'}, preview ? '当前领跑' : '恭喜',
-        el('strong', {textContent:names(first)}), preview ? '' : tied ? '并列夺冠！' : '夺冠！'),
+      champion.append(el('div', {className:'winner'}, tied ? '并列冠军' : '冠军',
+        el('strong', {textContent:names(first)})),
         el('p', {textContent:first[0].pts + ' 积分' + (tied ? ' · 并列第一' : ' · ' + first[0].n + ' 场 · 场均 ' + two(first[0].avg) + ' 分')}))
     } else champion.append(el('p', {textContent:'暂无有效对局'}))
     const awards = [
