@@ -265,7 +265,7 @@
       el('div',{className:'busyDate'},fmt(date*86400000+4*3600000,DAY)),
       el('p',{},'这一天，你打了 ',el('b',{textContent:games.length+' 局'}),'，拿下了 ',el('b',{textContent:pts+' 分'}),'。'),
       seconds ? el('p',{},'光是在游戏里，就待了 ',el('b',{textContent:clockTime(seconds)}),'。') : null,
-      el('div',{className:'busyStrip'},...games.map(p=>el('i',{className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
+      el('div',{className:'busyStrip'},...games.map((p,i)=>el('i',{style:{'--i':i},className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
       el('div',{className:'busyScore'},el('span',{textContent:wins+' 胜'}),el('span',{textContent:(games.length-wins)+' 负'})),
       el('small',{},stamp(first.t),' 开局',last.sec?'　至　'+stamp(last.t+last.sec*1000)+' 结束':''),
       el('small',{},'按开局时间，中午 12 点换日 · 场次相同取积分更高的一天')))
@@ -287,6 +287,47 @@
     } else story.append(el('p',{textContent:'暂无对局时长，无法计算结束时间。'}))
     return el('div',{className:'chapter late'},story)
   }
+  // 海斗榜 26.24 快照 20261227T000542Z-f72d0ba8，hero-cohorts/{id}/all.json。
+  // summary.winRate 和三档强化的 winRate 均换成万分数。3170–3176 是五杀乐队附加标记。
+  let luckData
+  function luckiest(s) {
+    const story = el('div',{className:'story'},el('div',{className:'edition',textContent:'最胡的一把'}))
+    const panel = el('div',{className:'chapter luck'},story)
+    const note = el('small',{textContent:'正在核对海斗榜数据…'})
+    story.append(note)
+    luckData ??= fetch('year/lucky.json').then(r=>r.json())
+    luckData.then(data=>{
+      if (!panel.isConnected) return
+      const choices = []
+      for (const p of s.log) {
+        const [base,rates] = data[p.hero] || []
+        const ids = [...new Set(p.augs)].filter(id=>id && (id<3170 || id>3176))
+        if (!rates || ids.length<3 || !ids.every(id=>rates[id])) continue
+        const score = ids.reduce((n,id)=>n+rates[id][0],0)/ids.length-base
+        choices.push({p,base,rates,ids,score})
+      }
+      const best = choices.sort((a,b)=>b.score-a.score || b.ids.length-a.ids.length)[0]
+      if (!best) { note.textContent='暂无至少 3 枚海克斯且胜率样本齐全的对局。'; return }
+      const {p,base,rates,ids,score} = best
+      const rate = v => (v/100).toFixed(1)+'%'
+      panel.prepend(picture(p.hero,'centerImg'))
+      note.remove()
+      story.append(el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
+        el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
+        el('div',{className:'rolls'},...ids.map((id,i)=>{
+          const name = called.augs[id], [wr,n] = rates[id]
+          return el('div',{style:{'--i':i}},name?gearFace('augs',name):null,el('b',{textContent:name||'#'+id}),
+            el('strong',{textContent:rate(wr)}),el('small',{textContent:num(n)+' 局'}))
+        })),
+        el('p',{},'这个英雄的胜率是 '+rate(base)+'。这 '+ids.length+' 枚海克斯各自搭配该英雄时，胜率平均比它',
+          score>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(score)/100)}),' 个百分点。'),
+        el('small',{},el('a',{href:'https://haidoubang.com/augments',target:'_blank',rel:'noopener',textContent:'海斗榜 26.24'}),' · 你的 '+s.n+' 局中有 '+choices.length+' 局可比。每局至少 3 枚，每枚至少 500 局样本，按平均胜率差选最高的一局。单枚数据不代表整套胜率。'))
+    }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
+    return panel
+  }
+  const entrance = new IntersectionObserver(entries=>{
+    for (const e of entries) e.target.classList.toggle('lit',e.isIntersecting)
+  },{root:dialog,rootMargin:'-8% 0px'})
   const chapters = $('chapters')
   $('showAwards').onclick = () => $('backTop').click()
   function markChapter() {
@@ -301,18 +342,20 @@
   dialog.addEventListener('scroll',markChapter)
   function contents() {
     const pages = [...$('mySeason').children]
-    const titles = ['序章','疯狂','高光','队友','够蹲','成就','BLG']
+    const titles = ['序章','疯狂','高光','最胡','队友','够蹲','成就','BLG']
     chapters.replaceChildren(...pages.map((page,i) => {
       const go = target => target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
       const next = pages[i+1]
       const footer = page.querySelector('.proScene:last-child') || page
-      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最疯狂的一天','最特别的一局','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
+      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最疯狂的一天','最特别的一局','最胡的一把','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
         onclick:() => next ? go(next) : jump('results')}))
       return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
     }))
+    for (const section of dialog.querySelectorAll('.chapter')) entrance.observe(section)
     markChapter()
   }
   function mySeason() {
+    entrance.disconnect()
     const me = state.me, s = state.of.get(me)
     $('claim').replaceChildren(me
       ? el('button', {type:'button', onclick:() => jump('personal')}, '我的赛季 ↓')
@@ -327,7 +370,7 @@
     report.replaceChildren(cover(me,s))
     if (!s) { contents(); return }
     const box = el('div',{className:'gallery'})
-    report.append(busiest(s),standout(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
+    report.append(busiest(s),standout(s),luckiest(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)

@@ -124,6 +124,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
+    if (q.url==='/board/year/lucky.json') return r.end(readFileSync(new URL('../year/lucky.json',import.meta.url)))
     if (q.url.startsWith('/board/finale.')) q.url = q.url.split('?')[0]
     if (/^\/board\/year\/[a-z]+\.(webp|png)$/.test(q.url)) return r.setHeader('Content-Type',q.url.endsWith('png')?'image/png':'image/webp').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/finale.css' || q.url === '/board/trophy.svg') return r.setHeader('Content-Type', q.url.endsWith('css') ? 'text/css' : 'image/svg+xml').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
@@ -476,7 +477,7 @@ const reportRows = mode => page(`(() => {
 })()`)
 assert.match(await page(`document.querySelector('.standout').textContent`), /最特别的一局.*12月.*双第一/)
 assert.match(await page(`document.querySelector('.myPeaks').textContent`), /单日最高分.*10 分.*拿分最多的英雄.*15 分/)
-assert.deepEqual(await page(`[...$('chapters').children].map(x=>x.textContent)`),['序章','疯狂','高光','队友','够蹲','成就','BLG'])
+assert.deepEqual(await page(`[...$('chapters').children].map(x=>x.textContent)`),['序章','疯狂','高光','最胡','队友','够蹲','成就','BLG'])
 assert.match(await page(`document.querySelector('.partners').textContent`), /同队最多.*各 3 局.*拿分也最多.*各 15 分/)
 // 够蹲按开局归属。早八点比凌晨晚，11:59 开到下午仍算前一晚，12:00 另起一天。
 assert.deepEqual(await page(`(() => {
