@@ -32,7 +32,9 @@
     const pick = names({ariaLabel:label, onchange() {
       if (this.value) localStorage.hexMe = this.value
       else localStorage.removeItem('hexMe')
-      draw()
+      state.me = board.list.find(p=>short(p.id)===this.value)?.who
+      boardPending = true
+      render(Date.now()<midnight)
       if (state.me) jump('personal')
       else { $('claim').querySelector('select').focus({preventScroll:true}); $('backTop').click() }
     }})
@@ -107,7 +109,7 @@
   let mode = 'auto'
   function comparison(s) {
     const panel = el('div',{className:'worlds'})
-    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.webp',alt:who,loading:'lazy'})
+    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.png',alt:who,loading:'lazy',decoding:'async'})
     const measures = benchmarks.map(([label,who,key,base,n]) => {
       const totals = state.all.map(x => sumStat(x,key)).filter(v => v != null)
       const average = totals.filter(v => v < base/2).length > totals.length/2
@@ -290,7 +292,7 @@
   }
   // 海斗榜 26.24 快照 20261227T000542Z-f72d0ba8，hero-cohorts/{id}/all.json。
   // summary.winRate 和三档强化的 winRate 均换成万分数。3170–3176 是五杀乐队附加标记。
-  let luckData
+  let luckData, nearby
   function roll(p,data,rarePicks) {
     const [base,rates,pairs] = data[p.hero] || []
     if (!rates) return
@@ -371,55 +373,63 @@
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
     const panel = el('div',{className:'luckPanel'},note)
-    luckData ??= fetch('year/lucky.json?v=4').then(r=>r.json())
-    luckData.then(data=>{
-      if (!panel.isConnected) return
-      const choices = [], rarePicks = []
-      const matches = []
-      for (const p of s.log) {
-        const choice = roll(p,data,rarePicks)
-        if (choice) choices.push(choice)
-        const {g} = p
-        const foes = g.foes || data.foes?.[g.id+':'+g.team] || []
-        const players = [...p.five,...foes.map(([hero,augs])=>({hero,augs}))]
-        const hits = players.map(q=>roll(q,data)).filter(x=>x?.lift)
-        const lifts = hits.map(x=>x.lift)
-        const n = lifts.length, total = lifts.reduce((sum,x)=>sum+x,0)
-        if (n>=3) matches.push({p,n,total,hits,full:players.length===10})
-      }
-      if (matches.length) showDivine(matches.sort((a,b)=>b.n-a.n || b.total-a.total),panel.previousElementSibling)
-      const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
-      if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
-      const rate = v => (v/100).toFixed(2)+'%'
-      rarePicks.sort((a,b)=>a.pick-b.pick)
-      const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'最胡的对局，左右滑动切换'})
-      for (const [index,{p,base,rates,ids,star,pair,mean}] of top.entries()) {
-        const name = id=>called.augs[id]||'#'+id
-        const rare = rarePicks.find(x=>x.p===p) || (index===top.length-1 && rarePicks.find(x=>!top.some(y=>y.p===x.p)))
-        const story = el('div',{className:'story'},
-          el('div',{className:'edition',textContent:['最胡的一把','第二胡的一把','第三胡的一把'][index]}),
-          el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
-          el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
-          el('div',{className:'rolls'},...ids.map((id,i)=>{
-            const [wr,n,pick] = rates[id] || []
-            return el('div',{className:id===star || id===pair?.other?'jackpot':'',style:{'--i':i}},
-              called.augs[id]?gearFace('augs',name(id)):null,el('b',{textContent:name(id)}),
-              el('strong',{textContent:n?'胜率 '+rate(wr):'—'}),el('small',{textContent:n?'选取 '+rate(pick):'样本不足'}))
-          })),
-          pair ? el('p',{},'「',name(star),'」遇上「',name(pair.other),'」，',heroName(p.hero),'在 ',num(pair.n),' 局中的组合胜率达 ',el('b',{textContent:rate(pair.wr)}),'，比平时高 ',two((pair.wr-base)/100),' 个百分点。')
-            : star ? el('p',{},'「',name(star),'」一到手，',heroName(p.hero),'就胡了！这枚海克斯的胜率比英雄平时高出 ',el('b',{textContent:two((rates[star][0]-base)/100)}),' 个百分点。')
-            : el('p',{},'这四枚海克斯搭配',heroName(p.hero),'，单枚胜率平均比英雄平时',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
-          rare ? el('p',{className:'rarePick'},rare.p===p?'冷门绝配 · ':'另有一把冷门绝配 · '+fmt(rare.p.g.t,DAY)+' ',
-            heroName(rare.p.hero)+'的「'+name(rare.id)+'」选取率只有 '+rate(rare.pick)+'，胜率却有 '+rate(rare.wr)+'。') : null)
-        const slide = el('div',{className:'chapter luck'},picture(p.hero,'centerImg'),story)
-        deck.append(slide)
-        entrance.observe(slide)
-      }
-      note.replaceWith(deck)
-      if (top.length===1) return
-      pager(panel,deck)
-    }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
+    nearby = new IntersectionObserver(entries=>{
+      if (!entries.some(e=>e.isIntersecting)) return
+      nearby.disconnect()
+      load()
+    },{root:dialog,rootMargin:'110% 0px'})
+    nearby.observe(panel)
     return panel
+    function load() {
+      luckData ??= fetch('year/lucky.json?v=4').then(r=>r.json())
+      luckData.then(data=>{
+        if (!panel.isConnected) return
+        const choices = [], rarePicks = []
+        const matches = []
+        for (const p of s.log) {
+          const choice = roll(p,data,rarePicks)
+          if (choice) choices.push(choice)
+          const {g} = p
+          const foes = g.foes || data.foes?.[g.id+':'+g.team] || []
+          const players = [...p.five,...foes.map(([hero,augs])=>({hero,augs}))]
+          const hits = players.map(q=>roll(q,data)).filter(x=>x?.lift)
+          const lifts = hits.map(x=>x.lift)
+          const n = lifts.length, total = lifts.reduce((sum,x)=>sum+x,0)
+          if (n>=3) matches.push({p,n,total,hits,full:players.length===10})
+        }
+        if (matches.length) showDivine(matches.sort((a,b)=>b.n-a.n || b.total-a.total),panel.previousElementSibling)
+        const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
+        if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
+        const rate = v => (v/100).toFixed(2)+'%'
+        rarePicks.sort((a,b)=>a.pick-b.pick)
+        const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'最胡的对局，左右滑动切换'})
+        for (const [index,{p,base,rates,ids,star,pair,mean}] of top.entries()) {
+          const name = id=>called.augs[id]||'#'+id
+          const rare = rarePicks.find(x=>x.p===p) || (index===top.length-1 && rarePicks.find(x=>!top.some(y=>y.p===x.p)))
+          const story = el('div',{className:'story'},
+            el('div',{className:'edition',textContent:['最胡的一把','第二胡的一把','第三胡的一把'][index]}),
+            el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
+            el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
+            el('div',{className:'rolls'},...ids.map((id,i)=>{
+              const [wr,n,pick] = rates[id] || []
+              return el('div',{className:id===star || id===pair?.other?'jackpot':'',style:{'--i':i}},
+                called.augs[id]?gearFace('augs',name(id)):null,el('b',{textContent:name(id)}),
+                el('strong',{textContent:n?'胜率 '+rate(wr):'—'}),el('small',{textContent:n?'选取 '+rate(pick):'样本不足'}))
+            })),
+            pair ? el('p',{},'「',name(star),'」遇上「',name(pair.other),'」，',heroName(p.hero),'在 ',num(pair.n),' 局中的组合胜率达 ',el('b',{textContent:rate(pair.wr)}),'，比平时高 ',two((pair.wr-base)/100),' 个百分点。')
+              : star ? el('p',{},'「',name(star),'」一到手，',heroName(p.hero),'就胡了！这枚海克斯的胜率比英雄平时高出 ',el('b',{textContent:two((rates[star][0]-base)/100)}),' 个百分点。')
+              : el('p',{},'这四枚海克斯搭配',heroName(p.hero),'，单枚胜率平均比英雄平时',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
+            rare ? el('p',{className:'rarePick'},rare.p===p?'冷门绝配 · ':'另有一把冷门绝配 · '+fmt(rare.p.g.t,DAY)+' ',
+              heroName(rare.p.hero)+'的「'+name(rare.id)+'」选取率只有 '+rate(rare.pick)+'，胜率却有 '+rate(rare.wr)+'。') : null)
+          const slide = el('div',{className:'chapter luck'},picture(p.hero,'centerImg'),story)
+          deck.append(slide)
+          entrance.observe(slide)
+        }
+        note.replaceWith(deck)
+        if (top.length===1) return
+        pager(panel,deck)
+      }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
+    }
   }
   const entrance = new IntersectionObserver(entries=>{
     for (const e of entries) e.target.classList.toggle('lit',e.isIntersecting)
@@ -451,6 +461,7 @@
     markChapter()
   }
   function mySeason() {
+    nearby?.disconnect()
     entrance.disconnect()
     const me = state.me, s = state.of.get(me)
     $('claim').replaceChildren(me
@@ -603,6 +614,7 @@
       if (opening || state !== lastState || preview !== wasPreview) render(preview)
       lastState = state; wasPreview = preview
       if (opening) {
+        $('reportLoading')?.remove()
         dialog.showModal(); dialog.scrollTop = 0
         resumeReading()
       }
@@ -635,6 +647,7 @@
   window.addEventListener('pagehide',()=>track.pause())
   dialog.onclose = () => {
     track.pause()
+    if (boardPending) draw(true)
     if (location.hash === hash) history.replaceState(null,'',location.pathname + location.search)
     cancelAnimationFrame(frame)
     resumeReading()

@@ -448,3 +448,8 @@ html:has(#finale[open]) { overflow: hidden }
  @keyframes orbit { to { rotate:1turn } }
  @keyframes cupReveal { from {opacity:0; transform:perspective(580px) rotateY(-65deg) scale(.6)} 65% {transform:perspective(580px) rotateY(8deg) scale(1.06)} }
 }
+
+#reportLoading:not([hidden]) { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; justify-items:center; gap:18px; color:#ffdc98; letter-spacing:.16em; background:radial-gradient(ellipse at center,#12435a,#040d1b 70%) }
+@media(prefers-reduced-motion:no-preference) {
+ #reportLoading img { animation:floatCup 1.7s ease-in-out infinite }
+}

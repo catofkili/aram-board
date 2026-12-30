@@ -11,8 +11,8 @@ const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
 </script>
 <link rel="preload" as="fetch" href="names.json" crossorigin>
-<link rel="preload" as="script" href="finale.js?v=26">
-<link rel="stylesheet" href="finale.css?v=26">
+<link rel="preload" as="script" href="finale.js?v=27">
+<link rel="stylesheet" href="finale.css?v=27">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -241,6 +241,8 @@ let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
   }
 </style>
 
+<div id="reportLoading" hidden role="status"><img width="240" height="134" src="trophy.svg" alt="">正在汇总赛况</div>
+<script>if (location.hash === '#2027') document.getElementById('reportLoading').hidden = false</script>
 <nav class="band"><div id="nav"></div></nav>
 <header class="hero band">
   <img id="splash" alt="" hidden>
@@ -335,11 +337,12 @@ let board = {}, by = 'pts', wide = false, state
 
 // ---- 英雄图片：直接引用腾讯官方素材，国内快。拿不到就显示名字的第一个字 ----
 const CDN = 'https://game.gtimg.cn/images/lol/act/img/', heroes = new Map(), arts = {}
-fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => {
+function loadHeroList() { return fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => {
   const changed = d.hero.some(h=>heroes.get(+h.heroId)?.title!==h.title || heroes.get(+h.heroId)?.alias!==h.alias)
   for (const h of d.hero) heroes.set(+h.heroId, h)
   if (state && changed) draw()
-}).catch(() => {})
+}).catch(() => {}) }
+if (location.hash !== '#2027') loadHeroList()
 const heroName = id => heroes.get(id)?.title ?? ''
 // 同一件装备、同一个海克斯在不同模式里编号不同，所以按名字合并。名字表由 tools/names.py 生成
 const gear = { items: new Map(), augs: new Map() }, called = { items: {}, augs: {} }
@@ -349,7 +352,7 @@ fetch('names.json').then(r => r.json()).then(d => {
   for (const [id, n] of Object.entries(d.items)) { called.items[id] = n; if (!gear.items.has(n)) gear.items.set(n, { src: `${CDN}item/${id}.png`, cls: '' }) }
   for (const [id, [n, r, path]] of Object.entries(d.augments)) { called.augs[id] = n; if (!gear.augs.has(n)) gear.augs.set(n, { src: 'https://raw.communitydragon.org/latest/game/' + path, cls: ' r' + r }) }
   if (state) draw()
-}).catch(() => {})
+}).catch(() => { if (location.hash === '#2027') loadHeroList() })
 // 海克斯图标是半透明的，底下不能先垫字（会叠在一起），图坏了才换成首字
 const gearFace = (kind, n) => { const g = gear[kind].get(n); return el('span', { className: 'face box' + g.cls, title: n }, el('img', { src: g.src, alt: '', loading: 'lazy', onerror() { this.replaceWith(n.slice(0, 1)) } })) }
 const gearOf = (p, kind) => [...new Set((p[kind] ?? []).map(id => called[kind][id]).filter(Boolean))]
@@ -1005,8 +1008,19 @@ import('./store.js').then(m => { showTodo = m.byId($('gids'), $('gid'), $('gidsa
 $('pro').onclick = () => { by = by === 'pro' ? 'pts' : 'pro'; ladder() }
 $('all').onclick = () => { wide = !wide; ladder() }
 
-function draw() {
-  state = crunch(); showTodo?.(board)
+let boardPending = false
+function draw(forceBoard = false) {
+  const firstVisit = !state
+  state = crunch()
+  // 直接打开赛报时，不为被弹窗挡住的数万节点建 DOM。关赛报时再用最新数据生成总榜。
+  if (!forceBoard && board.from === cupStart && (location.hash === '#2027' ||
+      (Date.now()>=midnight && !location.hash && !$('card').open && !fromWG && (firstVisit || boardPending)))) {
+    boardPending = true
+    window.dispatchEvent(new Event('boardready'))
+    return
+  }
+  boardPending = false
+  showTodo?.(board)
   const { rows, all, plays, pairs, need } = state
   $('body').hidden = !rows.length
   if (!rows.length) { window.dispatchEvent(new Event('boardready')); $('tops').replaceChildren(); $('nav').replaceChildren(); $('meta').textContent = '还没有数据，等管理员更新。'; return }
@@ -1031,10 +1045,14 @@ function draw() {
   $('nav').replaceChildren(...[['ladder', '总排名'], ...[...$('fun').children].map(s => [s.id, s.querySelector('h2').textContent])].map(([id, t]) => el('a', { href: '#' + id, textContent: t })))
   mine(); showChanges(); spy.disconnect(); for (const x of document.querySelectorAll('section[id]')) spy.observe(x)
 }
+function groupedLeaders() {
+  const boards = FUN.map(([id,title,lead,items])=>[id,title,lead?.(),items.map(x=>({title:x[0],desc:x[1],low:x[5],list:leaders(x)}))])
+  state.boards = boards.flatMap(([id,,,items])=>items.map(x=>({...x,id})))
+  return boards
+}
 function buildBoards() {
   const { all, plays, pairs, need } = state
-  const boards = FUN.map(([id, title, lead, items]) => [id, title, lead?.(), items.map(x => ({ title: x[0], desc: x[1], low: x[5], list: leaders(x) }))])
-  state.boards = boards.flatMap(([id, , , b]) => b.map(x => ({ ...x, id })))
+  const boards = groupedLeaders()
   const rare = k => placed(plays.filter(p => p[k] != null).map(p => ({ who: [p.w], v: p[k], n: 0, hero: p.hero, p })), true).slice(0, 10).map(x => ({ ...x, go: see(x.p.g), text: '差 ' + num(x.v), sub: `${fmt(x.p.g.t, DAY)} ${fmt(x.p.g.t, CLOCK)}` }))
   const duo = (f, show, sub, low, min, strict) => placed(pairs.filter(x => x.n >= min).map(x => { const y = { ...x, avg: x.pts / x.n, rate: x.win / x.n }; return { ...y, v: f(y) } }), low, strict).slice(0, 20).map(x => ({ ...x, text: show(x.v), sub: sub(x) }))
   // 卧龙凤雏比的是两人加起来的绝对分数，谁本来就菜，谁就把所有搭档都拉上榜（群主 2026-12-25 指出）。这里比的是同一个人「跟他一起」和「没跟他一起」的差。
@@ -1117,7 +1135,10 @@ function match(g) {
 }
 
 // ---- 个人资料 ----
-const playerBoards = w => state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x)
+const playerBoards = w => {
+  if (!state.boards) groupedLeaders()
+  return state.boards.map(b => ({ ...b, x: b.list.find(x => x.who[0] === w) })).filter(b => b.x)
+}
 function profile(w) {
   const s = state.of.get(w), mine = playerBoards(w), won = mine.filter(b => b.x.no === 1)
   let shown = 10, only = ''
@@ -1171,7 +1192,9 @@ const refresh = async () => {
 }
 // 早就开着的标签页，切回来时重读一次。没变的话服务器只回一句「没变」，很省
 document.addEventListener('visibilitychange', () => { if (!document.hidden && visitKey && visitKey !== rankKey()) draw(); if (!document.hidden && (localStorage.hexNew || Date.now() - asked > 3e4)) refresh().catch(() => {}) })
-refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。' })
+refresh().catch(() => { $('meta').textContent = '读取失败，刷新试试。' }).finally(()=>{
+  if (!boardPending) $('reportLoading')?.remove()
+})
 
 // ---- 发布 ----
 // 有人在 WeGame 页面点「发布到网页」时会带着 #publish 打开这里，把数据递过来，由这里写进数据仓库。
@@ -1258,5 +1281,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=26"></script>
+<script src="finale.js?v=27" onerror="document.getElementById('reportLoading')?.remove(); if(boardPending) draw(true)"></script>
 </html>
