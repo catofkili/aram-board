@@ -443,8 +443,8 @@
       const go = target => target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
       const next = pages[i+1]
       const footer = page.querySelector('.proScene:last-child') || page
-      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最疯狂的一天','最特别的一局','最胡的一把','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '全员成绩一览',
-        onclick:() => next ? go(next) : jump('results')}))
+      footer.append(el('button',{type:'button',className:'nextPage',textContent:next ? ['最疯狂的一天','最特别的一局','最胡的一把','一起海斗的人','最晚结束的一局','个人成就','你和 BLG'][i] : '特别鸣谢',
+        onclick:() => next ? go(next) : jump('thanks')}))
       return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
     }))
     for (const section of dialog.querySelectorAll('.chapter')) entrance.observe(section)
@@ -621,6 +621,7 @@
     cancelAnimationFrame(frame)
     resumeReading()
   }
+  $('afterThanks').onclick = () => jump('results')
   $('listLink').onclick = () => jump('results')
   $('backTop').onclick = () => dialog.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'})
   addEventListener('boardready',sync)

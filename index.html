@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
-<link rel="stylesheet" href="finale.css?v=21">
+<link rel="stylesheet" href="finale.css?v=22">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -288,6 +288,15 @@
     <div class="personalTop"><button type="button" id="showAwards">‹ 颁奖</button><div id="chapters"></div><div id="switchPlayer"></div></div>
     <div id="mySeason"></div>
   </div>
+  <section id="thanks" class="chapter" tabindex="-1" aria-label="特别鸣谢">
+    <div>
+      <div class="year">特别鸣谢</div>
+      <img class="trophy" src="trophy.svg" alt="">
+      <div class="supporters"><span>知甍</span><span>小顺妹</span><span>可乐</span></div>
+      <p>感谢你们对本次比赛的支持</p>
+    </div>
+    <button type="button" class="nextPage" id="afterThanks">全员成绩一览</button>
+  </section>
   <div id="results" tabindex="-1">
     <div class="finalHeading">全员成绩一览</div>
     <p id="seasonStats"></p>
@@ -1231,5 +1240,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=21"></script>
+<script src="finale.js?v=22"></script>
 </html>

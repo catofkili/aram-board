@@ -419,3 +419,9 @@ html:has(#finale[open]) { overflow: hidden }
 .divineBook .standout { padding-bottom:76px }
 .divineBook .luckDeck { align-items:flex-start }
 .duelSide { display:grid; grid-template-rows:subgrid; grid-row:1 / span 6 }
+
+#thanks { --foil:#ebc37a; --rim:clamp(8px,1vw,14px); justify-content:center; text-align:center; outline:none; background-image:url(year/dawn.webp) }
+#thanks::before { background:linear-gradient(#040d1b,transparent 34% 65%,#040d1b),radial-gradient(ellipse at center,#03132980,#010a13ed) }
+.supporters { display:flex; align-items:center; justify-content:center; margin:18px auto; font:900 clamp(26px,7.6vw,72px)/1.4 var(--title); color:#ffe3a7; text-shadow:0 3px 16px #010a13 }
+.supporters span+span::before { content:''; display:inline-block; width:.15em; height:.15em; margin:0 .48em .3em; transform:rotate(45deg); background:var(--foil) }
+#thanks p { font:500 clamp(15px,3.6vw,23px)/1.8 var(--title); letter-spacing:.14em }
