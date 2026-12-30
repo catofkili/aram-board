@@ -124,7 +124,7 @@ const out = await new Promise((resolve, reject) => {
   const s = createServer({ key: readFileSync(`${T}/k`), cert: readFileSync(`${T}/c`) }, async (q, r) => {
     let body = ''; for await (const c of q) body += c
     if (q.headers.host === 'api.github.com') { asked.push(q.method); return github(q, body, r) }
-    if (q.url==='/board/year/lucky.json') return r.end(readFileSync(new URL('../year/lucky.json',import.meta.url)))
+    if (q.url==='/board/year/lucky.json?v=2') return r.end(readFileSync(new URL('../year/lucky.json',import.meta.url)))
     if (q.url.startsWith('/board/finale.')) q.url = q.url.split('?')[0]
     if (/^\/board\/year\/[a-z]+\.(webp|png)$/.test(q.url)) return r.setHeader('Content-Type',q.url.endsWith('png')?'image/png':'image/webp').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))
     if (q.url === '/board/finale.css' || q.url === '/board/trophy.svg') return r.setHeader('Content-Type', q.url.endsWith('css') ? 'text/css' : 'image/svg+xml').end(readFileSync(new URL('..' + q.url.slice(6), import.meta.url)))

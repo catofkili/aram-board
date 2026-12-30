@@ -85,7 +85,7 @@
     const dayInfo = s.pts ? `${day.n} 局拿下 ${day.pts} 分，贡献了本届 ${pct(day.pts/s.pts)} 的积分。` : `共 ${day.n} 局，赢了 ${dates.filter(p=>p.g.win).length} 局。`
     const heroPoints = best && points.get(best.hero)
     return el('div',{className:'myPeaks'},
-      tag(s.pts?'单日最高分 · 6 点换日':'最近出场 · 6 点换日',dayName(date),dayInfo),
+      tag(s.pts?'单日最高分':'最近出场',dayName(date),dayInfo),
       best ? tag(heroPoints?'拿分最多的英雄':'出场最多的英雄',heroName(best.hero)||'英雄 #'+best.hero,
         `${best.n} 局 ${best.win} 胜，拿到 ${heroPoints} 分，场均 ${two(heroPoints/best.n)} 分。`) : null)
   }
@@ -201,6 +201,8 @@
       el('p',{},'参团率按击杀加助攻除以全队击杀，伤害转化率按对英雄伤害除以总金币。海斗与职业赛模式不同，倍数仅比较统计量。单杀和一血缺少记录，未作比较。'))
     sources.append(el('p',{},'选手照片来自 ',link('LoL Esports · Bilibili Gaming','https://lolesports.com/en-GB/teams/bilibili-gaming'),'。'))
     sources.append(el('p',{},'英雄池按本届使用过的不同英雄数统计，重复出场只算一次。',link('Bin 的 19 局世界赛','https://gol.gg/players/player-stats/2606/season-ALL/split-Summer/tournament-Worlds%202026%20Main%20Event/champion-ALL/'),'共使用 8 个英雄。'))
+    sources.append(el('p',{},'最胡的三局取自 ',link('海斗榜 26.24','https://haidoubang.com/augments'),'。单枚胜率比英雄总体高至少 10 个百分点时优先按差值排序，否则比较完整四枚的平均差值。每枚至少 500 局。选取率是该英雄对局中最终选到它的比例，无法推算三选一时的出现概率。选取率不超过 2%、胜率至少 55% 且高出英雄至少 5 个百分点，标为冷门绝配。'),
+      el('p',{},'最疯狂的一天、最晚结束的一局按北京时间中午 12 点换日。场次相同取积分更高的一天。单日最高分沿用榜单早上 6 点换日。'))
     pages.at(-1).append(sources)
     return panel
   }
@@ -267,8 +269,7 @@
       seconds ? el('p',{},'光是在游戏里，就待了 ',el('b',{textContent:clockTime(seconds)}),'。') : null,
       el('div',{className:'busyStrip'},...games.map((p,i)=>el('i',{style:{'--i':i},className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
       el('div',{className:'busyScore'},el('span',{textContent:wins+' 胜'}),el('span',{textContent:(games.length-wins)+' 负'})),
-      el('small',{},stamp(first.t),' 开局',last.sec?'　至　'+stamp(last.t+last.sec*1000)+' 结束':''),
-      el('small',{},'按开局时间，中午 12 点换日 · 场次相同取积分更高的一天')))
+      el('small',{},stamp(first.t),' 开局',last.sec?'　至　'+stamp(last.t+last.sec*1000)+' 结束':'')))
   }
   function latest(s) {
     // 够蹲单独从北京时间中午（UTC 04:00）起算，早上 8 点开的局仍算前一晚。跨午的局按开局归属。
@@ -283,7 +284,7 @@
         el('p',{},fmt(end(g),DAY),'，你打到这个点才结束。'),
         el('p',{className:'lateMatch'},'第 ',s.n-s.log.indexOf(last),' 局　',heroName(hero),' · ',g.win?'胜利':'失败',' · ',last.pts,' 分'),
         el('small',{},fmt(g.t,DAY),' ',fmt(g.t,clock),' 开局 · ',mins(g.sec/60)),
-        el('small',{},'北京时间，中午 12 点前开局算前一晚',timed.length<s.n?' · 只计有时长的 '+timed.length+' 局':''))
+        el('small',{},timed.length<s.n?'只计有时长的 '+timed.length+' 局':''))
     } else story.append(el('p',{textContent:'暂无对局时长，无法计算结束时间。'}))
     return el('div',{className:'chapter late'},story)
   }
@@ -291,20 +292,22 @@
   // summary.winRate 和三档强化的 winRate 均换成万分数。3170–3176 是五杀乐队附加标记。
   let luckData
   function luckiest(s) {
-    const story = el('div',{className:'story'},el('div',{className:'edition',textContent:'最胡的一把'}))
-    const panel = el('div',{className:'chapter luck'},story)
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
-    story.append(note)
-    luckData ??= fetch('year/lucky.json').then(r=>r.json())
+    const panel = el('div',{className:'luckPanel'},note)
+    luckData ??= fetch('year/lucky.json?v=2').then(r=>r.json())
     luckData.then(data=>{
       if (!panel.isConnected) return
-      const choices = []
+      const choices = [], rarePicks = []
       for (const p of s.log) {
         const [base,rates] = data[p.hero] || []
         const ids = [...new Set(p.augs)].filter(id=>id && (id<3170 || id>3176))
         if (!rates) continue
         const known = ids.filter(id=>rates[id])
         if (!known.length) continue
+        for (const id of known) {
+          const [wr,,pick] = rates[id]
+          if (pick<=200 && wr>=5500 && wr-base>=500) rarePicks.push({p,id,wr,pick})
+        }
         const peak = known.reduce((a,b)=>rates[b][0]>rates[a][0]?b:a)
         const lift = rates[peak][0]-base
         // 胜率用万分数存储。单枚达到 10 个百分点即可入选，未达到时只比完整四枚。
@@ -313,22 +316,54 @@
         const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
         choices.push({p,base,rates,ids,star,lift:star?lift:0,mean})
       }
-      const best = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean)[0]
-      if (!best) { note.textContent='暂无单枚提升达 10 个百分点或四枚数据齐全的对局。'; return }
-      const {p,base,rates,ids,star,lift,mean} = best
+      const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
+      if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
       const rate = v => (v/100).toFixed(2)+'%'
-      panel.prepend(picture(p.hero,'centerImg'))
-      note.remove()
-      story.append(el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
-        el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
-        el('div',{className:'rolls'},...ids.map((id,i)=>{
-          const name = called.augs[id], [wr,n] = rates[id] || []
-          return el('div',{className:id===star?'jackpot':'',style:{'--i':i}},name?gearFace('augs',name):null,el('b',{textContent:name||'#'+id}),
-            el('strong',{textContent:n?rate(wr):'—'}),el('small',{textContent:n?num(n)+' 局':'样本不足'}))
-        })),
-        star ? el('p',{},'抽到「',called.augs[star]||'#'+star,'」就够胡了！',heroName(p.hero),'的胜率是 ',rate(base),'，拿到这枚时是 ',rate(rates[star][0]),'，高出 ',el('b',{textContent:two(lift/100)}),' 个百分点。')
-          : el('p',{},'这四枚海克斯各自搭配',heroName(p.hero),'时，平均胜率比英雄基准（',rate(base),'）',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
-        el('small',{},el('a',{href:'https://haidoubang.com/augments',target:'_blank',rel:'noopener',textContent:'海斗榜 26.24'}),' · 单枚高出英雄胜率至少 10 个百分点，优先比单枚；否则比完整四枚的平均胜率差。每枚至少 500 局样本，单枚数据不代表整套胜率。'))
+      rarePicks.sort((a,b)=>a.pick-b.pick)
+      const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'最胡的对局，左右滑动切换'})
+      for (const [index,{p,base,rates,ids,star,mean}] of top.entries()) {
+        const name = id=>called.augs[id]||'#'+id
+        const rare = rarePicks.find(x=>x.p===p) || (index===top.length-1 && rarePicks.find(x=>!top.some(y=>y.p===x.p)))
+        const story = el('div',{className:'story'},
+          el('div',{className:'edition',textContent:['最胡的一把','第二胡的一把','第三胡的一把'][index]}),
+          el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
+          el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
+          el('div',{className:'rolls'},...ids.map((id,i)=>{
+            const [wr,n,pick] = rates[id] || []
+            return el('div',{className:id===star?'jackpot':'',style:{'--i':i}},
+              called.augs[id]?gearFace('augs',name(id)):null,el('b',{textContent:name(id)}),
+              el('strong',{textContent:n?'胜率 '+rate(wr):'—'}),el('small',{textContent:n?'选取 '+rate(pick):'样本不足'}))
+          })),
+          star ? el('p',{},'「',name(star),'」一到手，',heroName(p.hero),'就胡了！这枚海克斯的胜率比英雄平时高出 ',el('b',{textContent:two((rates[star][0]-base)/100)}),' 个百分点。')
+            : el('p',{},'这四枚海克斯搭配',heroName(p.hero),'，单枚胜率平均比英雄平时',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
+          rare ? el('p',{className:'rarePick'},rare.p===p?'冷门绝配 · ':'另有一把冷门绝配 · '+fmt(rare.p.g.t,DAY)+' ',
+            heroName(rare.p.hero)+'的「'+name(rare.id)+'」选取率只有 '+rate(rare.pick)+'，胜率却有 '+rate(rare.wr)+'。') : null)
+        const slide = el('div',{className:'chapter luck'},picture(p.hero,'centerImg'),story)
+        deck.append(slide)
+        entrance.observe(slide)
+      }
+      note.replaceWith(deck)
+      if (top.length===1) return
+      let current = 0
+      const go = i => deck.scrollTo({left:i*deck.clientWidth,behavior:reduced.matches?'instant':'smooth'})
+      const arrow = (label,text,step) => el('button',{type:'button',ariaLabel:label,textContent:text,onclick:()=>go(current+step)})
+      const prev = arrow('上一局','‹',-1), next = arrow('下一局','›',1)
+      const count = el('span',{ariaLive:'polite'})
+      const sync = () => {
+        current = Math.round(deck.scrollLeft/deck.clientWidth)
+        count.textContent = (current+1)+' / '+top.length
+        prev.disabled = current===0
+        next.disabled = current===top.length-1
+      }
+      panel.append(el('div',{className:'luckPager'},prev,count,next))
+      deck.onscroll = sync
+      deck.onkeydown = e=>{
+        if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
+          e.preventDefault()
+          go(current+(e.key==='ArrowLeft'?-1:1))
+        }
+      }
+      sync()
     }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
     return panel
   }
