@@ -616,7 +616,25 @@
     if (dialog.open && !document.hidden && Date.now() - asked >= 55000) refresh().catch(() => {})
   }, 60000)
   $('leaveFinal').onclick = () => dialog.close()
+  const track = $('cupTrack'), music = $('cupMusic')
+  track.volume = .36
+  function musicState() {
+    music.setAttribute('aria-pressed',String(!track.paused))
+    music.setAttribute('aria-label',(track.paused?'播放':'暂停')+'背景音乐《零点之后》')
+    music.firstElementChild.textContent = track.paused?'♫':'Ⅱ'
+  }
+  track.onplay = track.onpause = musicState
+  music.onclick = async () => {
+    if (!track.paused) return track.pause()
+    if (track.error) track.load()
+    music.lastChild.data = ' 音乐'
+    try { await track.play() } catch (e) {
+      if (e.name !== 'AbortError') music.lastChild.data = ' 重试'
+    }
+  }
+  window.addEventListener('pagehide',()=>track.pause())
   dialog.onclose = () => {
+    track.pause()
     if (location.hash === hash) history.replaceState(null,'',location.pathname + location.search)
     cancelAnimationFrame(frame)
     resumeReading()

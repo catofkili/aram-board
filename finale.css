@@ -425,3 +425,8 @@ html:has(#finale[open]) { overflow: hidden }
 .supporters { display:flex; align-items:center; justify-content:center; margin:18px auto; font:900 clamp(26px,7.6vw,72px)/1.4 var(--title); color:#ffe3a7; text-shadow:0 3px 16px #010a13 }
 .supporters span+span::before { content:''; display:inline-block; width:.15em; height:.15em; margin:0 .48em .3em; transform:rotate(45deg); background:var(--foil) }
 #thanks p { font:500 clamp(15px,3.6vw,23px)/1.8 var(--title); letter-spacing:.14em }
+
+#cupMusic { position:fixed; z-index:6; right:clamp(12px,2vw,32px); bottom:max(18px,env(safe-area-inset-bottom)); display:flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border:1px solid #eac17688; border-radius:24px; background:#041423ed; color:#ffda90; font:13px system-ui }
+#cupMusic span { font:700 17px/1 var(--num) }
+#cupMusic[aria-pressed=true] { color:#91efe7; border-color:#68ded5; box-shadow:0 0 14px #4ad9ce42 }
+@media(max-width:800px) { #cupMusic { bottom:max(9px,env(safe-area-inset-bottom)); right:10px; min-height:36px; padding:0 10px } .divineBook .standout { padding-bottom:96px } }
