@@ -302,26 +302,33 @@
       for (const p of s.log) {
         const [base,rates] = data[p.hero] || []
         const ids = [...new Set(p.augs)].filter(id=>id && (id<3170 || id>3176))
-        if (!rates || ids.length<3 || !ids.every(id=>rates[id])) continue
-        const score = ids.reduce((n,id)=>n+rates[id][0],0)/ids.length-base
-        choices.push({p,base,rates,ids,score})
+        if (!rates) continue
+        const known = ids.filter(id=>rates[id])
+        if (!known.length) continue
+        const peak = known.reduce((a,b)=>rates[b][0]>rates[a][0]?b:a)
+        const lift = rates[peak][0]-base
+        // 胜率用万分数存储。单枚达到 10 个百分点即可入选，未达到时只比完整四枚。
+        const star = lift>=1000 ? peak : null
+        if (!star && (ids.length!==4 || known.length!==4)) continue
+        const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
+        choices.push({p,base,rates,ids,star,lift:star?lift:0,mean})
       }
-      const best = choices.sort((a,b)=>b.score-a.score || b.ids.length-a.ids.length)[0]
-      if (!best) { note.textContent='暂无至少 3 枚海克斯且胜率样本齐全的对局。'; return }
-      const {p,base,rates,ids,score} = best
-      const rate = v => (v/100).toFixed(1)+'%'
+      const best = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean)[0]
+      if (!best) { note.textContent='暂无单枚提升达 10 个百分点或四枚数据齐全的对局。'; return }
+      const {p,base,rates,ids,star,lift,mean} = best
+      const rate = v => (v/100).toFixed(2)+'%'
       panel.prepend(picture(p.hero,'centerImg'))
       note.remove()
       story.append(el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
         el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
         el('div',{className:'rolls'},...ids.map((id,i)=>{
-          const name = called.augs[id], [wr,n] = rates[id]
-          return el('div',{style:{'--i':i}},name?gearFace('augs',name):null,el('b',{textContent:name||'#'+id}),
-            el('strong',{textContent:rate(wr)}),el('small',{textContent:num(n)+' 局'}))
+          const name = called.augs[id], [wr,n] = rates[id] || []
+          return el('div',{className:id===star?'jackpot':'',style:{'--i':i}},name?gearFace('augs',name):null,el('b',{textContent:name||'#'+id}),
+            el('strong',{textContent:n?rate(wr):'—'}),el('small',{textContent:n?num(n)+' 局':'样本不足'}))
         })),
-        el('p',{},'这个英雄的胜率是 '+rate(base)+'。这 '+ids.length+' 枚海克斯各自搭配该英雄时，胜率平均比它',
-          score>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(score)/100)}),' 个百分点。'),
-        el('small',{},el('a',{href:'https://haidoubang.com/augments',target:'_blank',rel:'noopener',textContent:'海斗榜 26.24'}),' · 你的 '+s.n+' 局中有 '+choices.length+' 局可比。每局至少 3 枚，每枚至少 500 局样本，按平均胜率差选最高的一局。单枚数据不代表整套胜率。'))
+        star ? el('p',{},'抽到「',called.augs[star]||'#'+star,'」就够胡了！',heroName(p.hero),'的胜率是 ',rate(base),'，拿到这枚时是 ',rate(rates[star][0]),'，高出 ',el('b',{textContent:two(lift/100)}),' 个百分点。')
+          : el('p',{},'这四枚海克斯各自搭配',heroName(p.hero),'时，平均胜率比英雄基准（',rate(base),'）',mean>=0?'高 ':'低 ',el('b',{textContent:two(Math.abs(mean)/100)}),' 个百分点。'),
+        el('small',{},el('a',{href:'https://haidoubang.com/augments',target:'_blank',rel:'noopener',textContent:'海斗榜 26.24'}),' · 单枚高出英雄胜率至少 10 个百分点，优先比单枚；否则比完整四枚的平均胜率差。每枚至少 500 局样本，单枚数据不代表整套胜率。'))
     }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
     return panel
   }

@@ -364,3 +364,6 @@ html:has(#finale[open]) { overflow: hidden }
  .rolls:has(> :nth-child(5)) b { text-align:left; min-height:0 }
  .rolls:has(> :nth-child(5)) small { margin:0; text-align:right }
 }
+
+.rolls > .jackpot { outline:1px solid var(--foil); box-shadow:inset 0 0 25px #e3983044,0 0 14px #ffca5238; color:#ffe1a2 }
+@media(max-width:380px) { .rolls strong { font-size:15px } }
