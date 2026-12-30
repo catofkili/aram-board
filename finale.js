@@ -316,7 +316,7 @@
     const mean = known.reduce((n,id)=>n+rates[id][0],0)/known.length-base
     return {p,base,rates,ids,star,pair,lift:star?peak-base:0,mean}
   }
-  function pager(panel,deck) {
+  function pager(panel,deck,hint='') {
     let current = 0
     const go = i => deck.scrollTo({left:i*deck.clientWidth,behavior:reduced.matches?'instant':'smooth'})
     const arrow = (label,text,step) => el('button',{type:'button',ariaLabel:label,textContent:text,onclick:()=>go(current+step)})
@@ -327,6 +327,10 @@
       count.textContent = (current+1)+' / '+deck.children.length
       prev.disabled = current===0
       next.disabled = current===deck.children.length-1
+      if (hint) {
+        next.classList.toggle('swipeHint',current===0)
+        next.textContent = current===0 ? hint : '›'
+      }
     }
     panel.append(el('div',{className:'luckPager'},prev,count,next))
     deck.onscroll = sync
@@ -338,28 +342,31 @@
     }
     sync()
   }
-  function showDivine({p:me,hits}) {
-    const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'神仙局英雄，左右滑动切换'})
-    const box = el('dialog',{className:'divineBook',ariaLabel:'神仙局详情'},deck)
+  function showDivine(matches,box) {
+    const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'个人高光，左右翻看神仙局'},box.querySelector('.standout'))
     const name = id=>called.augs[id]||'#'+id
-    for (const {p,base,star,pair,lift,rates} of hits.slice().sort((a,b)=>b.lift-a.lift)) {
-      const keys = pair ? [star,pair.other] : [star]
-      const story = el('div',{className:'story'},
-        el('div',{className:'edition'},'神仙局 · ',fmt(me.g.t,DAY),' ',fmt(me.g.t,CLOCK)),
-        el('div',{className:'luckHero'},heroName(p.hero)),
-        el('div',{className:'scoreline'},p===me?'你':p.g?'我方 · '+short(p.w):'对方','　',num(pair?.n ?? rates[star][1]),' 局样本'),
-        el('div',{className:'divineLift'},'+',two(lift/100),' 个百分点'),
-        el('p',{},'英雄胜率 ',two(base/100),'%　→　',pair?'组合':'单枚','胜率 ',two((base+lift)/100),'%'),
-        el('div',{className:'divinePicks'},...p.augs.filter(Boolean).map(id=>el('div',{className:keys.includes(id)?'keyPick':''},
-          called.augs[id]?gearFace('augs',name(id)):null,name(id),keys.includes(id)?el('small',{},pair?'联动':'核心'):null))))
-      deck.append(el('div',{className:'chapter luck lit'},picture(p.hero,'centerImg'),story))
+    for (const {p:me,hits,full} of matches) {
+      const g = me.g
+      const side = ours=>{
+        const team = hits.filter(x=>!!x.p.g===ours).sort((a,b)=>b.lift-a.lift)
+        return el('div',{className:'duelSide'},
+          el('h3',{},ours?'我方':'对方',' · ',team.length,' 人'),
+          ...team.map(({p,base,star,pair,lift})=>{
+            const rest = p.augs.filter(id=>id && id!==star && id!==pair?.other)
+            return el('div',{className:'duelist'},
+              el('div',{className:'fighter'},face(p.hero),el('div',{},el('b',{},heroName(p.hero),p===me?' · 你':''),el('small',{},two(base/100),'% → ',two((base+lift)/100),'%'))),
+              el('strong',{},'+',two(lift/100),' 个百分点'),
+              el('div',{className:'synergy'},name(star),pair?' ＋ '+name(pair.other):''),
+              el('div',{className:'otherKeys'},rest.map(name).join(' · ')))
+          }),team.length?null:el('div',{className:'otherKeys'},full?'无人达标':'暂无记录'))
+      }
+      deck.append(el('div',{className:'chapter duel'},el('div',{className:'duelBoard'},
+        el('div',{className:'edition'},fmt(g.t,DAY),' ',fmt(g.t,CLOCK),'　',heroName(me.hero),' · ',g.win?'胜利':'失败'),
+        el('div',{className:'duelTitle'},'神仙局　',full?'':'至少',hits.length,' 人胡了'),
+        el('div',{className:'duelTeams'},side(true),el('i',{},'VS'),side(false)))))
     }
-    box.append(el('button',{type:'button',className:'divineExit',textContent:'‹ 返回高光',onclick:()=>box.close()}))
-    box.onclose = ()=>box.remove()
-    dialog.append(box)
-    box.showModal()
-    pager(box,deck)
-    deck.focus({preventScroll:true})
+    box.prepend(deck)
+    pager(box,deck,'左滑看神仙局')
   }
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
@@ -368,7 +375,7 @@
     luckData.then(data=>{
       if (!panel.isConnected) return
       const choices = [], rarePicks = []
-      let best
+      const matches = []
       for (const p of s.log) {
         const choice = roll(p,data,rarePicks)
         if (choice) choices.push(choice)
@@ -378,14 +385,9 @@
         const hits = players.map(q=>roll(q,data)).filter(x=>x?.lift)
         const lifts = hits.map(x=>x.lift)
         const n = lifts.length, total = lifts.reduce((sum,x)=>sum+x,0)
-        if (n>=3 && (!best || n>best.n || (n===best.n && total>best.total))) best = {p,n,total,hits,full:players.length===10}
+        if (n>=3) matches.push({p,n,total,hits,full:players.length===10})
       }
-      if (best) {
-        const {p,n,full} = best
-        $('mySeason').querySelector('.myPeaks').before(el('button',{className:'divine',type:'button',onclick:()=>showDivine(best)},
-          el('b',{textContent:'神仙局'}),fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),' · ',heroName(p.hero),
-          el('strong',{textContent:'全场'+(full?'':'至少')+' '+n+' 人都胡了！'}),el('span',{textContent:'翻看英雄 ›'})))
-      }
+      if (matches.length) showDivine(matches.sort((a,b)=>b.n-a.n || b.total-a.total),panel.previousElementSibling)
       const top = choices.sort((a,b)=>b.lift-a.lift || b.mean-a.mean).slice(0,3)
       if (!top.length) { note.textContent='暂时没有可比的对局。'; return }
       const rate = v => (v/100).toFixed(2)+'%'
@@ -464,7 +466,7 @@
     report.replaceChildren(cover(me,s))
     if (!s) { contents(); return }
     const box = el('div',{className:'gallery'})
-    report.append(busiest(s),standout(s),luckiest(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
+    report.append(busiest(s),el('section',{className:'luckPanel divineBook',ariaLabel:'个人高光'},standout(s)),luckiest(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)

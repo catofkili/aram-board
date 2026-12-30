@@ -370,7 +370,7 @@ html:has(#finale[open]) { overflow: hidden }
 .luckPanel { position:relative; min-height:100svh; background:var(--bg) }
 .luckPanel > small { padding-top:42svh }
 .luckDeck { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none }
-.luckDeck > .luck { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always }
+.luckDeck > .chapter { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always }
 .luckPager { position:absolute; top:76px; right:6%; display:flex; align-items:center; gap:8px; background:#010a13d9; border:1px solid #c4a46788; color:var(--foil); font:700 16px var(--num) }
 .luckPager button { width:42px; height:40px; font:26px/1 var(--num); text-align:center }
 .luckPager button:disabled { opacity:.32; cursor:default }
@@ -384,18 +384,38 @@ html:has(#finale[open]) { overflow: hidden }
  .luck .rolls:has(> :nth-child(5)) > div { grid-template-columns:30px 1fr auto 68px; gap:3px }
 }
 
-.divine { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin:0 0 16px; padding:10px 14px; background:linear-gradient(105deg,#173c46e6,#091a2c99); border-left:2px solid var(--foil); font-size:14px }
-.divine b { color:var(--foil); letter-spacing:.12em }
-.divine strong { color:#90efe4 }
-button.divine { width:100%; text-align:left; color:inherit }
-.divine span { margin-left:auto; color:var(--foil) }
-.divineBook { position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%; max-width:none; max-height:none; color:inherit; background:var(--bg) }
-.divineBook .luckDeck { outline:none }
-.divineBook .luckPager,.divineExit { position:fixed; top:18px }
-.divineExit { left:6%; height:42px; padding:0 12px; background:#010a13d9; color:var(--foil) }
-.divineLift { margin-top:20px; font:900 clamp(28px,4vw,54px)/1.5 var(--title); color:var(--foil) }
-.divinePicks { display:grid; gap:5px; margin-top:16px }
-.divinePicks > div { display:flex; gap:10px; align-items:center; padding:5px 10px; background:#041424cc; color:#bdcfd9; font-size:15px }
-.divinePicks :is(img,svg),.divinePicks > div > :first-child:not(small) { width:32px; height:32px; object-fit:contain }
-.divinePicks .keyPick { color:#ffe4a4; background:linear-gradient(90deg,#574328cc,#08192ceb); box-shadow:inset 2px 0 var(--foil) }
-.keyPick small { margin-left:auto; color:var(--foil) }
+.divineBook .luckPager .swipeHint { width:auto; padding:0 14px 0 6px; color:var(--foil); font:600 13px var(--title) }
+.swipeHint::after { content:'‹‹'; display:inline-block; margin-left:9px; font:22px/1 var(--num); vertical-align:-2px }
+@media (prefers-reduced-motion:no-preference) {
+  .swipeHint::after { animation:hintLeft 1.65s ease-in-out infinite }
+  @keyframes hintLeft { 0%,100% { transform:translateX(3px); opacity:.5 } 50% { transform:translateX(-4px); opacity:1 } }
+}
+@media(max-width:800px) {
+ .divineBook .standout { padding-top:clamp(180px,31svh,330px) }
+}
+.duel { justify-content:center; padding:122px 4vw 82px; background:linear-gradient(90deg,#042331ed,#030e1bef 50%,#301324eb),url(year/hall.webp) center/cover }
+.duelBoard { width:min(100%,960px); text-align:center }
+.duelTitle { font:900 clamp(25px,4vw,46px)/1.5 var(--title); margin:5px 0 10px }
+.duelTeams { display:grid; grid-template-columns:1fr 1fr; gap:clamp(10px,3vw,44px); position:relative }
+.duelTeams i { position:absolute; left:50%; transform:translateX(-50%); color:var(--foil); font:bold italic 22px var(--title) }
+.duelSide { --tone:#78eaf5; color:var(--tone); min-width:0 }
+.duelSide:last-child { --tone:#ffa395 }
+.duelSide h3 { color:var(--tone); font-size:16px; line-height:30px }
+.duelist { margin-top:7px; padding:10px 14px; text-align:left; background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 14%,#04111e),#05111cba); border-top:1px solid var(--tone); line-height:1.45 }
+.fighter { display:flex; align-items:center; gap:10px; color:#fff4dd; font-size:18px }
+.fighter .face { width:44px;height:44px;flex:none }
+.fighter small,.otherKeys { display:block; color:#b8c9d4; font-size:13px }
+.duelist strong { display:block; font:700 18px/1.6 var(--num) }
+.synergy { text-wrap:balance; color:#ffe2a0; font-size:15px; font-weight:700 }
+@media(max-width:800px) {
+ .duel { padding:106px 4vw 78px }
+ .duelist { padding:7px; line-height:1.35 }
+ .fighter { font-size:14px; gap:5px }
+ .fighter .face { width:32px; height:32px }
+ .fighter small,.otherKeys { font-size:11px }
+ .duelist strong { font-size:14px }
+ .synergy { font-size:12px }
+}
+.divineBook .standout { padding-bottom:76px }
+.divineBook .luckDeck { align-items:flex-start }
+.duelSide { display:grid; grid-template-rows:subgrid; grid-row:1 / span 6 }
