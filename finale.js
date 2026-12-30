@@ -574,19 +574,19 @@
   addEventListener('pageshow',sync)
   document.addEventListener('visibilitychange',() => { if (!document.hidden) sync() })
 
-  // 背景保留烟花定格。点击放烟花时只重绘透明画布，减弱动态效果时不播放动画。
+  // 只在结算封面可见时循环，减少动态效果时保留静态烟花。
   let frame
   const sky = $('sky'), ctx = sky.getContext('2d')
   function illuminate() {
-    if (!dialog.open || !ctx) return
     cancelAnimationFrame(frame)
+    if (!dialog.open || !ctx || document.hidden || dialog.scrollTop>=sky.clientHeight) return
     const w=sky.clientWidth, h=sky.clientHeight, scale=Math.min(devicePixelRatio,2)
     sky.width=w*scale; sky.height=h*scale; ctx.scale(scale,scale)
     const gold='#ffcf78', ice='#69eaff', pink='#ff9873'
     const stars = Array.from({length:Math.round(w*h/1550)},()=>[Math.random()*w,Math.random()*h,Math.random()**5*1.5+.3,Math.random()*.68+.18])
     const small=w<700, r=Math.min(w*.166,h*.26)
     const bursts = [[.144,.245,1,gold],[.846,.22,.86,ice],[.08,.48,.42,ice],[.928,.47,.61,gold],[.277,.137,.36,pink],[.7,.115,.31,gold]]
-      .map(([x,y,size,color],i)=>({x:x*w,y:y*h,r:r*size,color,delay:(i%3)*180,
+      .map(([x,y,size,color],i)=>({x:x*w,y:y*h,r:r*size,color,delay:i*390-950,period:2400+Math.random()*750,
         rays:Array.from({length:Math.floor(124*size)+32},(_,j)=> {
           const a=j*2.39996, v=.38+Math.random()*.68
           return [Math.cos(a)*v,Math.sin(a)*v,Math.random()*.65+.28]
@@ -594,36 +594,51 @@
     const dot=(x,y,r,c,a) => {
       ctx.globalAlpha=a; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill()
     }
+    let extra = []
+    const start=performance.now()
+    $('salute').onclick=()=>{
+      if (reduced.matches) return illuminate()
+      extra=bursts.map((b,i)=>({...b,x:b.x+(Math.random()-.5)*r*.6,y:b.y+h*.065,delay:performance.now()-start+i*110,period:Infinity}))
+    }
     function paint(ms) {
       ctx.clearRect(0,0,w,h)
       ctx.globalCompositeOperation='lighter'
       for (const [x,y,r,a] of stars) dot(x,y,r,gold,a*(Math.abs(x/w-.5)<.25?.36:1))
-      for (const b of bursts) {
-        const t=Math.min(1,Math.max(0,(ms-b.delay)/1750))
-        if (!t) continue
+      for (const b of bursts.concat(extra)) {
+        if (ms>=b.delay+b.period) {
+          b.delay=ms
+          b.y=h*(.11+Math.random()*.39)
+          b.color=[gold,ice,pink][Math.floor(Math.random()*3)]
+        }
+        const t=reduced.matches?.65:(ms-b.delay)/2050
+        if (t<=0 || t>=1) continue
+        const glow=reduced.matches?1:Math.min(1,t*10,(1-t)*1.8)
         const spread=1-(1-t)**3
         const light=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r)
         light.addColorStop(0,b.color+'55');light.addColorStop(.35,b.color+'13');light.addColorStop(1,b.color+'00')
-        ctx.globalAlpha=1;ctx.fillStyle=light;ctx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)
+        ctx.globalAlpha=glow;ctx.fillStyle=light;ctx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)
         for (const [dx,dy,a] of b.rays) {
           for (let j=0;j<13;j++) {
             const pos=spread*(1-j*.056), x=b.x+dx*b.r*pos, y=b.y+b.r*(dy*pos+.23*pos**3)
-            dot(x,y,(j? .64:1.3)*(small?.65:1),b.color,a*(1-j/14))
+            dot(x,y,(j? .64:1.3)*(small?.65:1),b.color,glow*a*(1-j/14))
           }
         }
-        dot(b.x,b.y,1.8,'#fffbe0',.9)
+        dot(b.x,b.y,1.8,'#fffbe0',.9*glow)
       }
       ctx.globalAlpha=1
     }
     if (reduced.matches) return paint(2300)
-    const start=performance.now()
+    let last=-Infinity
     function animate(now) {
-      paint(now-start+110)
-      if (now-start<2100) frame=requestAnimationFrame(animate)
+      if (!dialog.open || document.hidden || dialog.scrollTop>=h) return
+      if (now-last>=32) { paint(now-start); last=now }
+      frame=requestAnimationFrame(animate)
     }
     frame=requestAnimationFrame(animate)
   }
-  $('salute').onclick=illuminate
+  new IntersectionObserver(illuminate,{root:dialog}).observe(sky)
+  document.addEventListener('visibilitychange',illuminate)
+  reduced.addEventListener('change',illuminate)
   new ResizeObserver(() => { if (dialog.open) illuminate() }).observe(sky)
   sync()
 })()
