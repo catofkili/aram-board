@@ -5,7 +5,14 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#010a13">
-<link rel="stylesheet" href="finale.css?v=25">
+<script>
+// 数据在单独的仓库里（…-data），这样公开的钥匙只能改数据，改不了网页代码
+const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
+let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
+</script>
+<link rel="preload" as="fetch" href="names.json" crossorigin>
+<link rel="preload" as="script" href="finale.js?v=26">
+<link rel="stylesheet" href="finale.css?v=26">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -267,6 +274,7 @@
   <audio id="cupTrack" preload="none" loop src="year/midnight.mp3"></audio>
   <button id="cupMusic" type="button" aria-label="播放背景音乐《零点之后》" aria-pressed="false"><span aria-hidden="true">♫</span> 音乐</button>
   <div class="ceremony">
+    <canvas id="stars" aria-hidden="true"></canvas>
     <canvas id="sky" aria-hidden="true"></canvas>
     <div class="finalNav">
       <button id="leaveFinal" type="button">‹　积分榜</button>
@@ -277,7 +285,7 @@
       <p class="year">2027</p>
       <div id="greeting" role="heading" aria-level="1">元旦快乐</div>
       <p class="wish">新的一年不能这么沉迷海斗了</p>
-      <img class="trophy" src="trophy.svg" alt="">
+      <div class="cupAura"><img class="trophy" src="trophy.svg" alt=""></div>
       <div id="champion"></div>
       <div id="honours"></div>
       <div class="finalActions">
@@ -316,14 +324,22 @@
 <script>
 const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const { style, ...rest } = props, e = Object.assign(document.createElement(tag), rest); for (const k in style) e.style.setProperty(k, style[k]); e.append(...kids.filter(k => k != null)); return e }
-const fmt = (t, o) => new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', ...o }).format(t)
+const formatters = new WeakMap()
+const fmt = (t,o) => {
+  if (!formatters.has(o)) formatters.set(o,new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',...o}))
+  return formatters.get(o).format(t)
+}
 const DAY = { month: 'long', day: 'numeric' }, CLOCK = { hour: '2-digit', minute: '2-digit', hour12: false }
 const short = who => who.split('#')[0], num = n => Math.round(n).toLocaleString('en-US'), dec = n => n.toFixed(1), two = n => n.toFixed(2), pct = n => Math.round(n * 100) + '%', times = n => n + ' 次', games = n => n + ' 局'
 let board = {}, by = 'pts', wide = false, state
 
 // ---- 英雄图片：直接引用腾讯官方素材，国内快。拿不到就显示名字的第一个字 ----
 const CDN = 'https://game.gtimg.cn/images/lol/act/img/', heroes = new Map(), arts = {}
-fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => { for (const h of d.hero) heroes.set(+h.heroId, h); if (state) draw() }).catch(() => {})
+fetch(CDN + 'js/heroList/hero_list.js').then(r => r.json()).then(d => {
+  const changed = d.hero.some(h=>heroes.get(+h.heroId)?.title!==h.title || heroes.get(+h.heroId)?.alias!==h.alias)
+  for (const h of d.hero) heroes.set(+h.heroId, h)
+  if (state && changed) draw()
+}).catch(() => {})
 const heroName = id => heroes.get(id)?.title ?? ''
 // 同一件装备、同一个海克斯在不同模式里编号不同，所以按名字合并。名字表由 tools/names.py 生成
 const gear = { items: new Map(), augs: new Map() }, called = { items: {}, augs: {} }
@@ -1138,14 +1154,14 @@ function profile(w) {
 $('card').onclick = e => { if (e.target === $('card')) $('card').close() }        // 点外面关掉
 
 for (let i = 0; i < 16; i++) document.querySelector('.hero').append(el('i', { className: 'spark', style: { left: (i * 37 + 11) % 100 + '%', 'animation-delay': -i * 1.7 + 's', scale: .5 + i % 4 * .3 } }))
-// 数据在单独的仓库里（…-data），这样公开的钥匙只能改数据，改不了网页代码
-const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 // 踩过的坑：发布后 GitHub 要一分钟左右才换上新数据，这时刷新读回来的是旧榜，会把新榜盖掉，看着像没发成。
 // 所以自己刚写进去的那份（hexNew，store.js 的 keep 存的）比读到的新，就先用它，等线上跟上了再扔。留十分钟为限，免得线上被人改回旧版后一直不认
 let timer, asked = 0
 const refresh = async () => {
   clearTimeout(timer); asked = Date.now()
-  let next = await (await fetch(DATA, { cache: 'no-cache' })).json(), mine; try { mine = JSON.parse(localStorage.hexNew) } catch {}
+  const pending = firstBoard
+  firstBoard = null
+  let next = await (await pending || await fetch(DATA, { cache: 'no-cache' })).json(), mine; try { mine = JSON.parse(localStorage.hexNew) } catch {}
   const late = mine?.updated > next.updated && Date.now() - mine.updated < 6e5, note = $('late')
   if (late) next = mine; else delete localStorage.hexNew
   if (JSON.stringify(next) !== JSON.stringify(board)) { board = next; draw(); if (state.rows.length && !$('card').open) route() }          // 没变就不重画，免得他正看着的东西跳一下
@@ -1242,5 +1258,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=25"></script>
+<script src="finale.js?v=26"></script>
 </html>

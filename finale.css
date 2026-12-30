@@ -2,7 +2,7 @@ html:has(#finale[open]) { overflow: hidden }
 #finale { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #040d1b; color: #fff3d9; text-align: center; --champ: #ffda90; --faint: #a7b9c7 }
 #finale::backdrop { background: #040d1b }
 .ceremony { isolation:isolate; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 49%, #135062 0, #0a253e 25%, transparent 62%), linear-gradient(#040b19, #0c203a 62%, #040d1b); min-height: min(100dvh,1020px); display: flex; flex-direction: column }
-#sky { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+#sky,#stars { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
 .finalNav { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; width:min(94%,1300px); margin:0 auto; padding:12px 0; color:#e5c593; font:600 16px/1.6 var(--title); letter-spacing:3px }
 .finalNav button { white-space:nowrap; justify-self:start; font:14px/1.5 system-ui; letter-spacing:0; padding:9px 12px; color:#d5dfea }
 .finalNav button:last-child { justify-self:end; color:var(--champ) }
@@ -337,7 +337,7 @@ html:has(#finale[open]) { overflow: hidden }
 }
 @media (prefers-reduced-motion:no-preference) {
  #finale[open] #greeting,.lit .myName span,.lit .newWish b { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; background-clip:text; color:transparent; animation:gild 4s ease-in-out infinite }
- #finale[open] .trophy { animation:floatCup 4s ease-in-out infinite }
+ .inView .trophy,#thanks.lit .trophy { animation:floatCup 4s ease-in-out infinite }
  #finale[open] .honour,.lit :is(.edition,.momentDate,.myStats,.lateTime,.busyDate,.luckHero,.featTitle,.proRatio,.newWish,.partner) { animation:arrive .75s cubic-bezier(.22,.8,.3,1) backwards }
  .lit .rolls > div,.lit .feat { animation:deal .64s cubic-bezier(.2,.9,.3,1) backwards; animation-delay:calc(.09s * var(--i,1)) }
  .lit .busyStrip i { animation:ignite .45s ease-out backwards; transform-origin:bottom; animation-delay:calc(.035s * var(--i)) }
@@ -348,12 +348,12 @@ html:has(#finale[open]) { overflow: hidden }
  .rolls > div,.feat,.nextPage { transition:filter .25s, translate .25s }
  .rolls > div:hover,.feat:hover,.nextPage:hover { filter:brightness(1.2); translate:0 -4px }
  @keyframes gild { 0%,15% {background-position:100%} 70%,100% {background-position:0%} }
- @keyframes floatCup { 50% {translate:0 -7px; filter:drop-shadow(0 0 20px #ffda9066)} }
- @keyframes arrive { from {opacity:0; translate:0 26px; filter:blur(5px)} }
+ @keyframes floatCup { 50% {translate:0 -7px} }
+ @keyframes arrive { from {opacity:0; translate:0 26px} }
  @keyframes deal { from {opacity:0; transform:perspective(600px) rotateY(-65deg) translateY(30px)} 70% {filter:brightness(1.5)} }
  @keyframes ignite { from { transform:scaleY(0); opacity:0 } 70% {filter:brightness(2)} }
  @keyframes trace { from {transform:scaleX(0)} }
- @keyframes frameGlow { to { border-color:#e6bf7999; box-shadow:inset 0 0 30px #f5c77510 } }
+ @keyframes frameGlow { to { border-color:#e6bf7999; opacity:.85 } }
 }
 .rolls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr }
 .rolls .face { margin:auto }
@@ -430,3 +430,21 @@ html:has(#finale[open]) { overflow: hidden }
 #cupMusic span { font:700 17px/1 var(--num) }
 #cupMusic[aria-pressed=true] { color:#91efe7; border-color:#68ded5; box-shadow:0 0 14px #4ad9ce42 }
 @media(max-width:800px) { #cupMusic { bottom:max(9px,env(safe-area-inset-bottom)); right:10px; min-height:36px; padding:0 10px } .divineBook .standout { padding-bottom:96px } }
+
+.cupAura { position:relative; isolation:isolate; max-width:100% }
+.cupAura::before,.cupAura::after { content:''; position:absolute; z-index:-1; top:52%; left:50%; translate:-50% -50%; width:64%; aspect-ratio:1; border-radius:50%; background:conic-gradient(transparent 12%,#ffdf86 21%,transparent 23% 62%,#73eefc 71%,transparent 73%); mask:radial-gradient(closest-side,transparent 97%,#000 98%,transparent) }
+.cupAura::after { width:70%; opacity:.65 }
+@media(prefers-reduced-motion:no-preference) {
+ .inView .cupAura { animation:cupReveal .95s cubic-bezier(.17,.84,.33,1) both }
+ .inView .cupAura::before { animation:orbit 7s linear infinite }
+ .inView .cupAura::after { animation:orbit 11s linear infinite reverse }
+ .inView #champion .winner { animation:crown .7s .18s both }
+ .lit .duelSide { animation:faceOff .55s cubic-bezier(.18,.78,.3,1) both }
+ .lit .duelSide:last-child { --slide:30px }
+ .lit .duelTeams i { animation:crown .55s .3s both }
+ .lit .duelist strong { animation:trace .52s .2s both; transform-origin:left }
+ @keyframes faceOff { from { opacity:0; translate:var(--slide,-30px) 0 } }
+ @keyframes crown { from {opacity:0; scale:1.35} 70% {scale:.97} }
+ @keyframes orbit { to { rotate:1turn } }
+ @keyframes cupReveal { from {opacity:0; transform:perspective(580px) rotateY(-65deg) scale(.6)} 65% {transform:perspective(580px) rotateY(8deg) scale(1.06)} }
+}

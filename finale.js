@@ -107,7 +107,7 @@
   let mode = 'auto'
   function comparison(s) {
     const panel = el('div',{className:'worlds'})
-    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.png',alt:who,loading:'lazy'})
+    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.webp',alt:who,loading:'lazy'})
     const measures = benchmarks.map(([label,who,key,base,n]) => {
       const totals = state.all.map(x => sumStat(x,key)).filter(v => v != null)
       const average = totals.filter(v => v < base/2).length > totals.length/2
@@ -652,21 +652,28 @@
   const sky = $('sky'), ctx = sky.getContext('2d')
   function illuminate() {
     cancelAnimationFrame(frame)
+    frame=requestAnimationFrame(startFireworks)
+  }
+  function startFireworks() {
     if (!dialog.open || !ctx || document.hidden || dialog.scrollTop>=sky.clientHeight) return
-    const w=sky.clientWidth, h=sky.clientHeight, scale=Math.min(devicePixelRatio,2)
+    const w=sky.clientWidth, h=sky.clientHeight, scale=Math.min(devicePixelRatio,1.5)
     sky.width=w*scale; sky.height=h*scale; ctx.scale(scale,scale)
     const gold='#ffcf78', ice='#69eaff', pink='#ff9873'
+    const layer = $('stars'), field = layer.getContext('2d')
+    layer.width=sky.width; layer.height=sky.height; field.scale(scale,scale)
     const stars = Array.from({length:Math.round(w*h/1550)},()=>[Math.random()*w,Math.random()*h,Math.random()**5*1.5+.3,Math.random()*.68+.18])
+    field.fillStyle=gold
+    for (const [x,y,r,a] of stars) {
+      field.globalAlpha=a*(Math.abs(x/w-.5)<.25?.36:1)
+      field.beginPath(); field.arc(x,y,r,0,Math.PI*2); field.fill()
+    }
     const small=w<700, r=Math.min(w*.166,h*.26)
     const bursts = [[.144,.245,1,gold],[.846,.22,.86,ice],[.08,.48,.42,ice],[.928,.47,.61,gold],[.277,.137,.36,pink],[.7,.115,.31,gold]]
       .map(([x,y,size,color],i)=>({x:x*w,y:y*h,r:r*size,color,delay:i*390-950,period:2400+Math.random()*750,
-        rays:Array.from({length:Math.floor(124*size)+32},(_,j)=> {
+        rays:Array.from({length:Math.floor(86*size)+26},(_,j)=> {
           const a=j*2.39996, v=.38+Math.random()*.68
           return [Math.cos(a)*v,Math.sin(a)*v,Math.random()*.65+.28]
         })}))
-    const dot=(x,y,r,c,a) => {
-      ctx.globalAlpha=a; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill()
-    }
     let extra = []
     const start=performance.now()
     $('salute').onclick=()=>{
@@ -676,7 +683,6 @@
     function paint(ms) {
       ctx.clearRect(0,0,w,h)
       ctx.globalCompositeOperation='lighter'
-      for (const [x,y,r,a] of stars) dot(x,y,r,gold,a*(Math.abs(x/w-.5)<.25?.36:1))
       for (const b of bursts.concat(extra)) {
         if (ms>=b.delay+b.period) {
           b.delay=ms
@@ -690,26 +696,41 @@
         const light=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r)
         light.addColorStop(0,b.color+'55');light.addColorStop(.35,b.color+'13');light.addColorStop(1,b.color+'00')
         ctx.globalAlpha=glow;ctx.fillStyle=light;ctx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)
+        ctx.strokeStyle=b.color
+        if (t<.45) {
+          ctx.globalAlpha=.48*(1-t/.45)
+          ctx.beginPath(); ctx.arc(b.x,b.y,b.r*spread*.78,0,Math.PI*2); ctx.stroke()
+        }
+        ctx.fillStyle=b.color
         for (const [dx,dy,a] of b.rays) {
-          for (let j=0;j<13;j++) {
-            const pos=spread*(1-j*.056), x=b.x+dx*b.r*pos, y=b.y+b.r*(dy*pos+.23*pos**3)
-            dot(x,y,(j? .64:1.3)*(small?.65:1),b.color,glow*a*(1-j/14))
+          for (let j=0;j<7;j++) {
+            const pos=spread*(1-j*.099), x=b.x+dx*b.r*pos, y=b.y+b.r*(dy*pos+.23*pos**3)
+            const size=(j?1.35:2.8)*(small?.72:1)
+            ctx.globalAlpha=glow*a*(1-j/7)
+            ctx.fillRect(x-size/2,y-size/2,size,size)
           }
         }
-        dot(b.x,b.y,1.8,'#fffbe0',.9*glow)
+        ctx.fillStyle='#ffefbd'; ctx.globalAlpha=glow
+        const flash=2+b.r*.13*Math.max(0,1-t*5)
+        ctx.fillRect(b.x-flash,b.y-.7,flash*2,1.4)
+        ctx.fillRect(b.x-.7,b.y-flash,1.4,flash*2)
       }
       ctx.globalAlpha=1
     }
     if (reduced.matches) return paint(2300)
     let last=-Infinity
     function animate(now) {
-      if (!dialog.open || document.hidden || dialog.scrollTop>=h) return
+      if (!dialog.open || document.hidden) return
       if (now-last>=32) { paint(now-start); last=now }
       frame=requestAnimationFrame(animate)
     }
     frame=requestAnimationFrame(animate)
   }
-  new IntersectionObserver(illuminate,{root:dialog}).observe(sky)
+  new IntersectionObserver(([entry])=>{
+    $('sky').parentElement.classList.toggle('inView',entry.isIntersecting)
+    if (entry.isIntersecting) illuminate()
+    else cancelAnimationFrame(frame)
+  },{root:dialog}).observe(sky)
   document.addEventListener('visibilitychange',illuminate)
   reduced.addEventListener('change',illuminate)
   new ResizeObserver(() => { if (dialog.open) illuminate() }).observe(sky)
