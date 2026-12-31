@@ -418,16 +418,16 @@
     const card = el('div',{className:'duoRecord'})
     const image = el('img',{className:'duoImage'})
     const save = el('a',{textContent:'保存战绩图 ↓'})
-    const select = el('select',{ariaLabel:'选择搭档'},...mates.map(w=>el('option',{value:w,textContent:short(w)})))
+    const select = el('select',{ariaLabel:'选择同队次数并列最多的搭档'},...mates.map(w=>el('option',{value:w,textContent:short(w)})))
     function show() {
       const {p,q,total} = peaks.get(select.value), g=p.g
       const date = fmt(g.t,DAY)+' '+fmt(g.t,CLOCK)+'　'+(g.win?'胜利':'失败')+(g.sec?' · '+mins(g.sec/60):'')
-      const canvas = el('canvas',{width:1200,height:780})
+      const canvas = el('canvas',{width:1200,height:860})
       const ctx = canvas.getContext('2d')
       const bg = ctx.createLinearGradient(0,0,1200,780)
       bg.addColorStop(0,'#073847'); bg.addColorStop(.55,'#061628'); bg.addColorStop(1,'#282034')
       ctx.fillStyle=bg; ctx.fillRect(0,0,1200,780)
-      ctx.strokeStyle='#ba995e'; ctx.lineWidth=2; ctx.strokeRect(14,14,1172,752)
+      ctx.strokeStyle='#ba995e'; ctx.lineWidth=2; ctx.strokeRect(14,14,1172,832)
       const gold='#ffda90', pale='#fff5df', dim='#bdd3dd'
       const write = (text,x,y,size,color,max=1080)=>{
         ctx.textAlign='center'; ctx.fillStyle=color
@@ -445,13 +445,14 @@
         write(heroName(player.hero)||'英雄未记录',x,531,42,dim,490)
         write(num(player.dmg),x,632,82,color)
         write(player.k==null?'伤害':'击杀 / 死亡 / 助攻　'+player.k+' / '+player.d+' / '+player.a,x,706,35,dim,490)
+        write('承伤 '+num(player.taken)+'　积分 +'+player.pts,x,781,38,pale,490)
       }
       image.alt = date+'，'+[p,q].map(x=>short(x.w)+' '+heroName(x.hero)+' '+num(x.dmg)).join(' ＋ ')+'，合计伤害 '+num(total)
       image.src = save.href = canvas.toDataURL('image/png')
       save.download = short(p.w)+'和'+short(q.w)+'-'+g.id+'.png'
     }
     select.onchange=show
-    card.append(el('div',{className:'duoTools'},mates.length>1?select:el('span',{},'双人高光'),save),image)
+    card.append(el('div',{className:'duoTools'},mates.length>1?select:el('span',{},'你们配合最好的一局'),save),image)
     // 等到接近队友页再生成图片，避免在认领时编码 PNG。
     const observer = new IntersectionObserver(entries=>{
       if (entries.some(e=>e.isIntersecting)) { observer.disconnect(); show() }
@@ -471,14 +472,14 @@
           el('span',{textContent:name+(i<names.length-1?'、':'')}))))
     }
     const score = own(points[0])+' 分'
-    const mates = new Set([...games,...(s.pts?points:[])].map(x=>x.who.find(w=>w!==s.w)))
+    const mates = new Set(games.map(x=>x.who.find(w=>w!==s.w)))
     return el('div',{className:'chapter partners'},el('div',{className:'story'},
       el('div',{className:'edition',textContent:'一起海斗的人'}),
       group('和你同队最多',games,games[0].n+' 局'),
+      duoRecord(s,mates),
       !s.pts ? el('div',{textContent:'这届你还没拿分。'}) : same
         ? el('div',{className:'partner'},'同队时你拿分也最多 · ',points.length>1?'各 ':'',el('strong',{textContent:score}))
         : group('同队时你拿分最多',points,score),
-      duoRecord(s,mates),
       el('p',{textContent:(s.pts ? points : games).length>1?'新的一年，挑一个人双排一次吧。':'新的一年和他双排一次吧。'})))
   }
   const noonDay = t => Math.floor((t - 4*3600000)/86400000)

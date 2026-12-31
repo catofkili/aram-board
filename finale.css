@@ -463,7 +463,7 @@ html:has(#finale[open]) { overflow: hidden }
 }
 
 .duoRecord { width:100%; max-width:480px }
-.duoImage { width:100%; display:block; aspect-ratio:1200/780 }
+.duoImage { width:100%; display:block; aspect-ratio:1200/860 }
 .duoTools { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--foil); font-size:14px; min-height:42px }
 .duoTools a { color:#88eee5; white-space:nowrap; padding:10px 0 }
 .duoTools select { max-width:65%; color:var(--foil); background:#061827; border:1px solid #a8905b; padding:6px 10px; font:inherit }
@@ -476,5 +476,5 @@ html:has(#finale[open]) { overflow: hidden }
  .partners:has(.duoRecord) { align-items:center; padding-block:76px 100px }
  .partners:has(.duoRecord)::before { background:linear-gradient(#010a13,#010a1355 24%,#010a13ee 78%) }
  .partners .partner { margin:12px 0 }
- .partners .duoRecord + p { margin-top:12px; padding-top:10px }
+ .partners .story > p { margin-top:12px; padding-top:10px }
 }
