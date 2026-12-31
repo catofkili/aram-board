@@ -96,17 +96,20 @@ html:has(#finale[open]) { overflow: hidden }
 #showAwards { justify-self:start; padding-block:12px }
 #switchPlayer { justify-self:end }
 #switchPlayer label { padding:0; font-size:inherit }
-#chapters { display:flex; gap:clamp(10px,3vw,48px) }
+#chapters { position:relative; display:flex; gap:clamp(10px,3vw,48px) }
 #chapters button { position:relative; padding:12px 4px; letter-spacing:.12em }
 #chapters [aria-current],.personalTop button:hover,#switchPlayer:hover { color:var(--foil) }
-#chapters [aria-current]::after { content:''; position:absolute; bottom:2px; left:calc(50% - 3px); width:6px; height:6px; transform:rotate(45deg); background:var(--foil); box-shadow:0 0 12px #ffce65 }
-.chapter { position:relative; isolation:isolate; display:flex; align-items:center; min-height:100vh; min-height:100svh; padding:92px 7vw 100px; text-align:left; background-position:center; background-size:cover }
+#chapters::after { content:''; position:absolute; bottom:2px; left:-3px; width:6px; height:6px; transform:translateX(var(--x,-99px)) rotate(45deg); transition:transform .55s cubic-bezier(.3,.9,.3,1); background:var(--foil); box-shadow:0 0 12px #ffce65 }
+#chapters:empty::after { display:none }
+.chapter { position:relative; isolation:isolate; display:flex; align-items:center; min-height:100vh; min-height:100svh; padding:92px 7vw 100px; text-align:left; background:var(--bg); overflow:clip }
+.scene { position:absolute; inset:-5% 0; z-index:-3; background:var(--pos,center)/cover no-repeat; background-image:var(--art) }
+.chapter:not(.near) > .scene { background-image:none }
 .chapter::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(var(--bg),transparent 23% 68%,var(--bg)),linear-gradient(90deg,#010a13f2,#010a13a6 44%,#010a1310 85%) }
 .chapter::after { content:''; position:absolute; inset:var(--rim); border:1px solid #b6904a60; pointer-events:none }
 .nextPage { position:absolute; bottom:calc(var(--rim) + 8px); left:50%; transform:translateX(-50%); font-size:14px; letter-spacing:.15em; color:#cbd5d9; padding:12px; white-space:nowrap }
 .nextPage::after { content:''; position:absolute; bottom:-13px; left:calc(50% - 6px); width:10px; height:10px; background:var(--bg); border:1px solid var(--foil); transform:rotate(45deg) }
 .nextPage:hover { color:var(--foil) }
-.yearCover { background-image:url(year/bilgewater.webp); background-position:65% 40% }
+.yearCover { --art:url(year/bilgewater.webp); --pos:65% 40% }
 .story { text-shadow:0 2px 16px #010a13 }
 .edition,.momentDate { color:var(--foil); font:600 14px/1.6 var(--title); letter-spacing:.12em }
 .edition::before,.momentDate::before { content:''; display:inline-block; width:42px; height:1px; margin:0 12px .35em 0; background:linear-gradient(90deg,transparent,currentColor); box-shadow:0 0 7px #f8b95744 }
@@ -117,7 +120,7 @@ html:has(#finale[open]) { overflow: hidden }
 .myRank { margin-top:24px; color:var(--foil); letter-spacing:.14em }
 .myStats { display:flex; gap:clamp(20px,3.2vw,60px); border-top:1px solid var(--rule); width:max-content; max-width:100%; margin-top:18px; padding-top:16px; color:#cbd5d9; font-size:15px }
 .myStats b { font:700 clamp(28px,3.4vw,56px)/1.25 var(--num); color:var(--foil) }
-.standout { justify-content:flex-end; background:var(--bg) url(year/hall.webp) center/cover }
+.standout { justify-content:flex-end; --art:url(year/hall.webp) }
 .standout > img { position:absolute; inset:0 auto 0 0; z-index:-2; width:72%; height:100%; object-fit:cover; object-position:54% 26% }
 .standout::before { background:linear-gradient(var(--bg), transparent 20% 66%,var(--bg)),linear-gradient(90deg,transparent 16%,#010a1344 35%,var(--bg) 70%) }
 .moment { width:min(48vw,690px); text-shadow:0 1px 8px #000 }
@@ -128,7 +131,7 @@ html:has(#finale[open]) { overflow: hidden }
 .myPeaks span { display:block; color:#bacbd2; font-size:13px }
 .myPeaks b { display:block; margin:6px 0; font:700 clamp(21px,2.2vw,32px)/1.4 var(--title); color:var(--foil) }
 .myPeaks p { font-size:15px; color:#dae3e7 }
-.partners { background-image:url(year/bloom.webp) }
+.partners { --art:url(year/bloom.webp) }
 .partners .story { max-width:min(620px,50vw) }
 .partner { margin:26px 0; font-size:16px; color:#ddd9cd }
 .partner strong { color:var(--foil); font:700 1.55em var(--num) }
@@ -136,24 +139,18 @@ html:has(#finale[open]) { overflow: hidden }
 .partner b span { display:inline-block; max-width:100% }
 .partner b:has(> :nth-child(2)) { font-size:clamp(22px,2.6vw,40px) }
 .partners p { margin-top:22px; border-top:1px solid var(--rule); padding-top:18px }
-.late { justify-content:flex-end; background-image:url(year/woods.webp) }
+.late { justify-content:flex-end; --art:url(year/woods.webp) }
 .late::before { background:linear-gradient(var(--bg),transparent 30% 60%,var(--bg)),linear-gradient(90deg,transparent 20%,#010a13d9 70%) }
-.lateTime { font:700 clamp(56px,8.5vw,150px)/1.25 var(--num); color:var(--foil); margin:10px 0; font-variant-numeric:lining-nums }
+.lateTime { font:700 clamp(56px,8.5vw,150px)/1.25 var(--num); color:var(--foil); margin:10px 0; font-variant-numeric:lining-nums tabular-nums }
 .late b { margin-bottom:12px }
 .story .lateMatch { color:var(--sea); margin-top:26px; font-size:16px }
-.medals { background-image:url(year/mayhem.webp); text-align:center }
+.medals { --art:url(year/mayhem.webp); text-align:center }
 .medals::before { background:linear-gradient(var(--bg),#010a1333 30%,#010a1388 68%,var(--bg)),#010a1355 }
 .gallery,.proCompare { overflow-anchor:none; width:min(1160px,100%); margin:auto; scroll-margin-top:86px }
 .featTitle,.proTitle > b { font:900 clamp(30px,3.5vw,52px)/1.35 var(--title); text-shadow:0 1px 10px #010a13 }
 .featTitle { letter-spacing:.06em; margin-bottom:28px; scroll-margin-top:86px }
 .featTitle strong { color:var(--foil); font:700 1.36em/1 var(--num) }
 #mySeason .proNotes p { color:#c2d3df }
-@supports (animation-timeline:view()) {
- @media (prefers-reduced-motion:no-preference) {
-  .story,.moment,.gallery,.proCompare { animation:unveil linear both; animation-timeline:view(); animation-range:entry 0% entry 38% }
-  @keyframes unveil { from { opacity:0; translate:0 24px } }
- }
-}
 .bestTitle { margin:14px 0 12px; color:#a7cddc; font-size:14px; letter-spacing:.1em }
 .feats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:0 0 16px }
 .feats:has(> :only-child) { grid-template-columns:1fr }
@@ -169,9 +166,9 @@ html:has(#finale[open]) { overflow: hidden }
 .feat b { display:block; font:700 22px/1.4 var(--title); margin:12px 0 3px; color:#fff2d3 }
 .feat strong { display:block; margin-bottom:10px; color:var(--champ); font:700 32px/1.4 var(--num) }
 #mySeason small { display:block; margin-top:6px; color:var(--faint); font-size:13px }
-.proScene { padding-block:clamp(74px,10svh,115px) 80px; background-image:url(year/hall.webp) }
-.proScene:nth-child(2) { background-image:url(year/srhall.webp) }
-.proScene:last-child { background-image:url(year/dawn.webp) }
+.proScene { padding-block:clamp(74px,10svh,115px) 80px; --art:url(year/hall.webp) }
+.proScene:nth-child(2) { --art:url(year/srhall.webp) }
+.proScene:last-child { --art:url(year/dawn.webp) }
 .proScene::before { background:linear-gradient(var(--bg),#010a1333 35%,#010a13eb 70%,var(--bg)),#010a1359 }
 .proScene:last-child::before { background:linear-gradient(var(--bg),#0410278c 40%,#010a13e6 63%,var(--bg)) }
 .proTitle { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 22px }
@@ -215,7 +212,7 @@ html:has(#finale[open]) { overflow: hidden }
  #chapters { gap:1.7vw }
  #chapters button { padding-inline:1px; letter-spacing:.03em }
  .chapter { padding:80px 6.5vw }
- .yearCover,.partners,.late { align-items:flex-end; padding-bottom:max(100px,14svh); background-position:48% 30% }
+ .yearCover,.partners,.late { align-items:flex-end; padding-bottom:max(100px,14svh); --pos:48% 30% }
  .partners .story,.late .story { max-width:100%; width:100% }
  .partner { margin:18px 0; font-size:14px }
  .partner b { font-size:clamp(22px,7vw,34px) }
@@ -229,7 +226,7 @@ html:has(#finale[open]) { overflow: hidden }
  .myStats { gap:5vw; font-size:13px; margin-top:12px; padding-top:12px }
  .myStats b { font-size:clamp(22px,7vw,38px) }
  .myRank { font-size:14px; margin-top:18px }
- .standout { align-items:flex-end; padding-top:clamp(220px,39svh,440px); background-position:65% top }
+ .standout { align-items:flex-end; padding-top:clamp(220px,39svh,440px); --pos:65% top }
  .standout > img { width:100%; height:clamp(360px,57svh,612px); object-position:54% 26%; mask-image:linear-gradient(#000 55%,transparent) }
  .standout::before { background:linear-gradient(var(--bg),transparent 128px,transparent 26svh,#010a13cc 42svh,var(--bg) 60svh) }
  .moment { width:100% }
@@ -275,7 +272,7 @@ html:has(#finale[open]) { overflow: hidden }
  .newWish br { display:block }
 }
 
-.busiest { background-image:url(year/rift.webp); background-position:60% 45% }
+.busiest { --art:url(year/rift.webp); --pos:60% 45% }
 .busiest .story { width:min(100%,580px) }
 .busyDate { margin:20px 0; font:900 clamp(48px,6vw,94px)/1.2 var(--title) }
 .busiest p b { font:700 1.35em var(--num); color:var(--foil) }
@@ -303,12 +300,12 @@ html:has(#finale[open]) { overflow: hidden }
 @media(max-width:700px) {
  #chapters { gap:1vw }
  #chapters button { padding-inline:0; font-size:clamp(11px,3vw,13px) }
- .busiest { background-position:46% 40%; align-items:flex-end; padding-bottom:15svh }
+ .busiest { --pos:46% 40%; align-items:flex-end; padding-bottom:15svh }
  .busiest::before { background:linear-gradient(var(--bg),transparent 24%,#010a13dd 60%,var(--bg)) }
 }
 
 .trio p,.trio .peakNote { text-wrap:balance }
-.luck { background:var(--bg) url(year/hall.webp) center/cover; overflow:clip }
+.luck { --art:url(year/hall.webp) }
 .luck > img { position:absolute; right:0; width:66%; height:100%; object-fit:cover; object-position:56% 30%; z-index:-2 }
 .luck::before { background:linear-gradient(90deg,var(--bg) 34%,transparent 85%),linear-gradient(var(--bg),transparent 30% 65%,var(--bg)) }
 .luck .story { width:min(55vw,670px) }
@@ -335,26 +332,6 @@ html:has(#finale[open]) { overflow: hidden }
  #chapters { gap:1.3vw }
  #chapters button { font-size:clamp(10px,2.85vw,13px) }
 }
-@media (prefers-reduced-motion:no-preference) {
- #finale[open] #greeting,.lit .myName span,.lit .newWish b { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; background-clip:text; color:transparent; text-shadow:none; animation:gild 4s ease-in-out infinite }
- .inView .trophy,#thanks.lit .trophy { animation:floatCup 4s ease-in-out infinite }
- #finale[open] .honour,.lit :is(.edition,.momentDate,.myStats,.lateTime,.busyDate,.luckHero,.featTitle,.proRatio,.newWish,.partner) { animation:arrive .75s cubic-bezier(.22,.8,.3,1) backwards }
- .lit .rolls > div,.lit .feat { animation:deal .64s cubic-bezier(.2,.9,.3,1) backwards; animation-delay:calc(.09s * var(--i,1)) }
- .lit .busyStrip i { animation:ignite .45s ease-out backwards; transform-origin:bottom; animation-delay:calc(.035s * var(--i)) }
- .lit .feat:nth-child(3n+2),.lit .partner+.partner,#finale[open] .honour:nth-child(2) { animation-delay:.22s }
- .lit .feat:nth-child(3n),#finale[open] .honour:nth-child(n+3) { animation-delay:.36s }
- .lit .edition::before { animation:trace 1s ease-out both; transform-origin:left }
- .chapter.lit::after { animation:frameGlow 4s ease-in-out infinite alternate }
- .rolls > div,.feat,.nextPage { transition:filter .25s, translate .25s }
- .rolls > div:hover,.feat:hover,.nextPage:hover { filter:brightness(1.2); translate:0 -4px }
- @keyframes gild { 0%,15% {background-position:100%} 70%,100% {background-position:0%} }
- @keyframes floatCup { 50% {translate:0 -7px} }
- @keyframes arrive { from {opacity:0; translate:0 26px} }
- @keyframes deal { from {opacity:0; transform:perspective(600px) rotateY(-65deg) translateY(30px)} 70% {filter:brightness(1.5)} }
- @keyframes ignite { from { transform:scaleY(0); opacity:0 } 70% {filter:brightness(2)} }
- @keyframes trace { from {transform:scaleX(0)} }
- @keyframes frameGlow { to { border-color:#e6bf7999; opacity:.85 } }
-}
 .rolls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr }
 .rolls .face { margin:auto }
 @media (max-width:800px) {
@@ -365,7 +342,9 @@ html:has(#finale[open]) { overflow: hidden }
  .rolls:has(> :nth-child(5)) small { margin:0; text-align:right }
 }
 
-.rolls > .jackpot { outline:1px solid var(--foil); box-shadow:inset 0 0 25px #e3983044,0 0 14px #ffca5238; color:#ffe1a2 }
+.rolls > .jackpot { position:relative; outline:1px solid var(--foil); box-shadow:inset 0 0 25px #e3983044,0 0 14px #ffca5238; color:#ffe1a2 }
+/* 发光单独一层，只变透明度。直接动 filter 和 box-shadow 会每帧重画，实测掉帧 */
+.rolls > .jackpot::after { content:''; position:absolute; inset:0; opacity:0; pointer-events:none; background:radial-gradient(ellipse,#ffe9b055,#ffca5222); box-shadow:inset 0 0 28px #ffc95a,0 0 34px #ffca52 }
 @media(max-width:380px) { .rolls strong { font-size:15px } }
 .luckPanel { position:relative; min-height:100svh; background:var(--bg) }
 .luckPanel > small { padding-top:42svh }
@@ -387,13 +366,13 @@ html:has(#finale[open]) { overflow: hidden }
 .divineBook .luckPager .swipeHint { width:auto; padding:0 14px 0 6px; color:var(--foil); font:600 13px var(--title) }
 .swipeHint::after { content:'‹‹'; display:inline-block; margin-left:9px; font:22px/1 var(--num); vertical-align:-2px }
 @media (prefers-reduced-motion:no-preference) {
-  .swipeHint::after { animation:hintLeft 1.65s ease-in-out infinite }
-  @keyframes hintLeft { 0%,100% { transform:translateX(3px); opacity:.5 } 50% { transform:translateX(-4px); opacity:1 } }
+  .swipeHint::after { animation:cup-hintLeft 1.65s ease-in-out infinite }
+  @keyframes cup-hintLeft { 0%,100% { transform:translateX(3px); opacity:.5 } 50% { transform:translateX(-4px); opacity:1 } }
 }
 @media(max-width:800px) {
  .divineBook .standout { padding-top:clamp(180px,31svh,330px) }
 }
-.duel { justify-content:center; padding:122px 4vw 82px; background:linear-gradient(90deg,#042331ed,#030e1bef 50%,#301324eb),url(year/hall.webp) center/cover }
+.duel { justify-content:center; padding:122px 4vw 82px; --art:linear-gradient(90deg,#042331ed,#030e1bef 50%,#301324eb),url(year/hall.webp) }
 .duelBoard { width:min(100%,1180px); text-align:center }
 .duelTitle { font:900 clamp(25px,4vw,46px)/1.5 var(--title); margin:5px 0 10px }
 .duelTeams { display:grid; grid-template-columns:1fr 1fr; gap:0 clamp(10px,3vw,44px); position:relative }
@@ -420,7 +399,7 @@ html:has(#finale[open]) { overflow: hidden }
 .divineBook .luckDeck { align-items:flex-start }
 .duelSide { display:grid; grid-template-rows:subgrid; grid-row:1 / span 6 }
 
-#thanks { --rim:clamp(8px,1vw,14px); justify-content:center; text-align:center; outline:none; background-image:url(year/dawn.webp) }
+#thanks { --rim:clamp(8px,1vw,14px); justify-content:center; text-align:center; outline:none; --art:url(year/dawn.webp) }
 #thanks::before { background:linear-gradient(#040d1b,transparent 34% 65%,#040d1b),radial-gradient(ellipse at center,#03132980,#010a13ed) }
 .supporters { display:flex; align-items:center; justify-content:center; margin:18px auto; font:900 clamp(18px,5.9vw,72px)/1.4 var(--title); color:#ffe3a7; text-shadow:0 3px 16px #010a13 }
 .supporters span+span::before { content:''; display:inline-block; width:.15em; height:.15em; margin:0 .48em .3em; transform:rotate(45deg); background:var(--foil) }
@@ -434,34 +413,11 @@ html:has(#finale[open]) { overflow: hidden }
 .cupAura { position:relative; isolation:isolate; max-width:100% }
 .cupAura::before,.cupAura::after { content:''; position:absolute; z-index:-1; top:52%; left:50%; translate:-50% -50%; width:64%; aspect-ratio:1; border-radius:50%; background:conic-gradient(transparent 12%,#ffdf86 21%,transparent 23% 62%,#73eefc 71%,transparent 73%); mask:radial-gradient(closest-side,transparent 97%,#000 98%,transparent) }
 .cupAura::after { width:70%; opacity:.65 }
-@media(prefers-reduced-motion:no-preference) {
- .inView .cupAura { animation:cupReveal .95s cubic-bezier(.17,.84,.33,1) both }
- .inView .cupAura::before { animation:orbit 7s linear infinite }
- .inView .cupAura::after { animation:orbit 11s linear infinite reverse }
- .inView #champion .winner { animation:crown .7s .18s both }
- .lit .duelSide { animation:faceOff .55s cubic-bezier(.18,.78,.3,1) both }
- .lit .duelSide:last-child { --slide:30px }
- .lit .duelTeams i { animation:crown .55s .3s both }
- .lit .duelist strong { animation:trace .52s .2s both; transform-origin:left }
- @keyframes faceOff { from { opacity:0; translate:var(--slide,-30px) 0 } }
- @keyframes crown { from {opacity:0; scale:1.35} 70% {scale:.97} }
- @keyframes orbit { to { rotate:1turn } }
- @keyframes cupReveal { from {opacity:0; transform:perspective(580px) rotateY(-65deg) scale(.6)} 65% {transform:perspective(580px) rotateY(8deg) scale(1.06)} }
-}
-
-#reportLoading:not([hidden]) { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; justify-items:center; gap:18px; color:#ffdc98; letter-spacing:.16em; background:radial-gradient(ellipse at center,#12435a,#040d1b 70%) }
-@media(prefers-reduced-motion:no-preference) {
- #reportLoading img { animation:floatCup 1.7s ease-in-out infinite }
-}
-
 @font-face { font-family:CupBrush; src:url(year/brush.woff) format('woff'); font-display:swap }
 .moment,.luck .story:has(.heroLine) { container-type:inline-size }
+/* 毛笔字体 300 KB，第三页才用。没轮到就不引用，免得开幕等它 */
+.chapter:not(.near) .heroLine { font-family:serif !important }
 .heroLine { color:#ffda90; margin:4px 0 12px; font:400 20px/1.45 CupBrush,KaiTi,STKaiti,serif; font-size:min(clamp(22px,2.5vw,36px),calc(98cqw / var(--letters))); text-shadow:0 1px 7px #010a13,0 0 14px #ffc26744 }
-@media(prefers-reduced-motion:no-preference) {
- .lit .heroLine { animation:inkLine .75s .12s ease-out backwards }
- @keyframes inkLine { from { clip-path:inset(0 100% 0 0); opacity:.2 } to { clip-path:inset(0); opacity:1 } }
-}
-
 .duoRecord { width:100%; max-width:510px }
 .duoRecord select { color:var(--foil); background-color:#061827; border:1px solid var(--rule); padding:6px 10px; font:inherit }
 .duoArt { display:grid; grid-template-columns:1fr 1fr; position:relative; isolation:isolate; background:#092233; border:1px solid var(--rule); aspect-ratio:1.12; text-align:center; text-shadow:0 2px 8px #000 }
@@ -492,7 +448,7 @@ html:has(#finale[open]) { overflow: hidden }
 }
 .finalNav,.finalHeading { position:relative }
 .finalHeading { width:fit-content; margin:auto; padding:0 26px 12px }
-#chapters [aria-current]::after { bottom:-1px; outline:1px solid var(--rule); outline-offset:2px }
+#chapters::after { bottom:-1px; outline:1px solid var(--rule); outline-offset:2px }
 #finale .chapter::after { border-color:var(--rule); background:
  linear-gradient(var(--foil),var(--foil)) left top / 20px 1px,
  linear-gradient(var(--foil),var(--foil)) left top / 1px 20px,
@@ -519,3 +475,159 @@ html:has(#finale[open]) { overflow: hidden }
  linear-gradient(var(--foil),var(--foil)) left bottom / 22px 1px, linear-gradient(var(--foil),var(--foil)) left bottom / 1px 22px,
  linear-gradient(var(--foil),var(--foil)) right bottom / 22px 1px, linear-gradient(var(--foil),var(--foil)) right bottom / 1px 22px;
  background-repeat:no-repeat }
+
+/* ---- 加载画面与开幕 ---- */
+#reportLoading:not([hidden]) { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; background:radial-gradient(ellipse at center,#12435a,#040d1b 70%) }
+:is(#reportLoading:not([hidden]),.curtain > div) { justify-items:center; gap:18px; color:#ffdc98; letter-spacing:.16em }
+:is(#reportLoading,.curtain > div)::after { content:''; width:180px; height:1px; background:linear-gradient(90deg,transparent,#ffe6ae,transparent) 0/45% 100% no-repeat,#cda86833 }
+.curtain { position:fixed; inset:0; z-index:9; overflow:clip; pointer-events:none }
+.curtain::before,.curtain::after { content:''; position:absolute; inset:0 0 50%; background:radial-gradient(ellipse at bottom,#12435a,#040d1b 70%) }
+.curtain::after { inset:50% 0 0; background:radial-gradient(ellipse at top,#12435a,#040d1b 70%) }
+.curtain > i { position:absolute; z-index:1; top:calc(50% - 1px); left:0; width:100%; height:2px; scale:0 1; background:linear-gradient(90deg,transparent,#cba465 18%,#fff3cf 50%,#cba465 82%,transparent); box-shadow:0 0 22px #ffcf78aa }
+.curtain > div { position:absolute; z-index:2; inset:0; display:grid; place-content:center }
+.flare { position:absolute; z-index:-1; top:50%; left:50%; width:130%; aspect-ratio:1; translate:-50% -50%; border-radius:50%; opacity:0; pointer-events:none; background:radial-gradient(closest-side,#fff3cf,#ffcf7866 22%,#ffcf7818 55%,transparent) }
+
+/* ---- 动效 ----
+   画面先亮，再出标题，再出正文和数字，最后是翻页提示。每页滑到了才演，只演一次。
+   只动 opacity / translate / scale / clip-path，手机上不重排；循环动画离开屏幕就暂停。 */
+@media (prefers-reduced-motion:no-preference) {
+ #finale { --ease:cubic-bezier(.16,.84,.3,1) }
+ @keyframes cup-glint { from {background-position:-90% 0,0 0} to {background-position:190% 0,0 0} }
+ @keyframes cup-floatCup { 50% {translate:0 -7px} }
+ @keyframes cup-arrive { from {opacity:0; translate:0 24px} }
+ @keyframes cup-wipe {
+  from { opacity:0; translate:0 14px; -webkit-mask:linear-gradient(100deg,#000 42%,transparent 58%) 100% 0/260% 100% }
+  30% { opacity:1 }
+  to { translate:0; -webkit-mask:linear-gradient(100deg,#000 42%,transparent 58%) 0 0/260% 100% }
+ }
+ @keyframes cup-crown { from {opacity:0; scale:1.35} 65% {scale:.97} }
+ @keyframes cup-trace { from {scale:0 1} }
+ @keyframes cup-gild { 0%,15% {background-position:100%} 70%,100% {background-position:0%} }
+
+ :is(#reportLoading,.curtain > div)::after { animation:cup-glint 1.4s ease-in-out infinite }
+ .curtain:not(.handoff) > div { animation:cup-arrive .4s .35s backwards }
+ .curtain.open > div { animation:cup-bow .4s ease-in both }
+ .curtain.open > i { animation:cup-partUp 1.45s both }
+ .curtain.open > i + i { animation-name:cup-partDown }
+ .curtain.open::before { animation:cup-liftUp 1.45s both }
+ .curtain.open::after { animation:cup-liftDown 1.45s both }
+ @keyframes cup-bow { to {opacity:0; scale:1.12} }
+ @keyframes cup-partUp { 0% {scale:0 1; animation-timing-function:cubic-bezier(.3,.8,.3,1)} 34% {scale:1; translate:0; animation-timing-function:cubic-bezier(.7,0,.2,1)} to {scale:1; translate:0 -51vh} }
+ @keyframes cup-partDown { 0% {scale:0 1; animation-timing-function:cubic-bezier(.3,.8,.3,1)} 34% {scale:1; translate:0; animation-timing-function:cubic-bezier(.7,0,.2,1)} to {scale:1; translate:0 51vh} }
+ @keyframes cup-liftUp { 0%,34% {translate:0; animation-timing-function:cubic-bezier(.7,0,.2,1)} to {translate:0 -102%} }
+ @keyframes cup-liftDown { 0%,34% {translate:0; animation-timing-function:cubic-bezier(.7,0,.2,1)} to {translate:0 102%} }
+
+ /* 颁奖：年份 → 大标题 → 奖杯落定、一圈光 → 冠军 → 四个奖项依次点亮 */
+ .raised .year { animation:cup-arrive .8s .8s var(--ease) backwards }
+ .raised #greeting { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; animation:cup-title 1.1s .95s var(--ease) backwards,cup-gild 5s 2s ease-in-out infinite; animation-play-state:running,paused }
+ .raised .inView #greeting { animation-play-state:running }
+ .raised .wish { animation:cup-arrive .8s 1.35s var(--ease) backwards }
+ .raised .cupAura { animation:cup-cupReveal 1.05s 1.25s cubic-bezier(.17,.84,.33,1) backwards }
+ .raised .flare { animation:cup-flare 1.5s 1.85s ease-out backwards }
+ .cupAura::before { animation:cup-orbit 7s linear infinite paused }
+ .cupAura::after { animation:cup-orbit 11s linear infinite reverse paused }
+ .cupAura .trophy,#thanks .trophy { animation:cup-floatCup 4s ease-in-out infinite paused }
+ .inView .cupAura::before,.inView .cupAura::after,.inView .cupAura .trophy,#thanks.here .trophy { animation-play-state:running }
+ .raised #champion .winner { animation:cup-crown .75s 2s var(--ease) backwards }
+ .raised #champion p { animation:cup-arrive .7s 2.25s var(--ease) backwards }
+ .raised #honours { animation:cup-unroll .9s 2.2s var(--ease) backwards }
+ .raised .honour { animation:cup-arrive .7s calc(2.4s + var(--i) * .13s) var(--ease) backwards }
+ .raised .honour path { stroke-dasharray:1; animation:cup-draw 1.3s calc(2.45s + var(--i) * .13s) ease-out backwards }
+ .raised .finalActions { animation:cup-arrive .7s 3s var(--ease) backwards }
+ @keyframes cup-title { from {opacity:0; scale:1.22; translate:0 10px} }
+ @keyframes cup-cupReveal { from {opacity:0; transform:perspective(580px) translateY(40px) rotateY(-75deg) scale(.55)} 62% {transform:perspective(580px) rotateY(9deg) scale(1.06)} }
+ @keyframes cup-flare { from {opacity:0; scale:.2} 22% {opacity:.85} to {opacity:0; scale:1.35} }
+ @keyframes cup-orbit { to { rotate:1turn } }
+ @keyframes cup-unroll { from {clip-path:inset(0 50%)} to {clip-path:inset(0)} }
+ @keyframes cup-draw { from {stroke-dashoffset:1} }
+
+ /* 每页共用：没轮到时画面压暗、字不出现 */
+ .scene { opacity:0 }
+ .ready > .scene { opacity:.3 }
+ .lit.ready > .scene { opacity:1; animation:cup-bloom 1.7s var(--ease),cup-drift 18s 1.7s ease-in-out infinite alternate paused }
+ .here.lit.ready > .scene { animation-play-state:running }
+ :is(.standout,.luck) > img { opacity:.18 }
+ .lit.ready > img { opacity:1; animation:cup-heroIn 1.5s var(--ease) }
+ .luck.lit.ready > img { --from:4% }
+ .chapter:not(.lit) > :is(.story,.moment,.gallery,.proCompare,.duelBoard,div,.nextPage) { opacity:0 }
+ .lit::after { animation:cup-frame 1.3s .1s var(--ease) backwards }
+ .lit :is(.story,.moment,.gallery,.proCompare,.duelBoard) > *,#thanks.lit > div > * { animation:cup-arrive .8s calc(.3s + var(--n,0) * .12s) var(--ease) backwards }
+ .lit > .nextPage,.lit > .luckPager { animation:cup-arrive .8s 1.7s var(--ease) backwards }
+ .nextPage::after { animation:cup-beckon 2.2s ease-in-out infinite paused }
+ .here .nextPage::after { animation-play-state:running }
+ .lit :is(.edition,.momentDate)::before { transform-origin:left; animation:cup-trace .9s .35s var(--ease) backwards }
+ .lit :is(.story,.moment,.gallery,.duelBoard) > :is(.myName,.busyDate,.moment > b,.luckHero,.late b,.featTitle,.newWish,.duelTitle) { animation:cup-wipe 1.1s calc(.3s + var(--n,0) * .12s) ease-out backwards }
+ .lit .moment > b { animation:cup-wipe 1.1s .42s ease-out backwards }
+ .lit .moment > .heroLine,.lit .story > .heroLine { animation:cup-ink 1s .6s ease-in-out backwards }
+ .lit .myName span,.lit .newWish b { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; background-clip:text; -webkit-background-clip:text; color:transparent; text-shadow:none; animation:cup-gild 5s 1.2s ease-in-out infinite paused }
+ .here .myName span,.here .newWish b { animation-play-state:running }
+ @keyframes cup-bloom { from {opacity:.3; scale:1.1} }
+ @keyframes cup-drift { to {transform:scale(1.05)} }
+ @keyframes cup-heroIn { from {opacity:.18; scale:1.09; translate:var(--from,-4%) 0} }
+ @keyframes cup-frame { from {clip-path:inset(50% 0)} to {clip-path:inset(0)} }
+ @keyframes cup-beckon { 50% {translate:0 -4px} }
+ @keyframes cup-ink { from {opacity:.1; clip-path:inset(-20% 100% -20% 0)} to {opacity:1; clip-path:inset(-20% -5% -20% 0)} }
+
+ /* 序章：三个数依次亮出来 */
+ .lit .myStats > span { animation:cup-arrive .7s backwards var(--ease); animation-delay:.9s }
+ .lit .myStats > span:nth-child(2) { animation-delay:1.01s }
+ .lit .myStats > span:nth-child(3) { animation-delay:1.12s }
+ /* 疯狂：一局一根，胜负数跟着涨 */
+ .lit .story > .busyStrip,.lit .duelBoard > .duelTeams,.lit .gallery > .feats,.lit .proCompare > :is(.proPair,.trio,.lineup),.lit .story > .rolls { animation:none }
+ .lit .busyStrip i { transform-origin:bottom; animation:cup-grow .42s calc(.9s + var(--i) * var(--pace)) cubic-bezier(.2,1.5,.4,1) backwards }
+ @keyframes cup-grow { from {scale:1 0; opacity:0} }
+ /* 最胡：发牌，凑成一对的两张最后亮 */
+ .lit .rolls > div { animation:cup-deal .7s calc(.75s + var(--i) * .13s) cubic-bezier(.2,.9,.3,1) backwards }
+ .lit .rolls > .jackpot::after { animation:cup-jackpot 1.3s 1.6s ease-out backwards }
+ @keyframes cup-deal { from {opacity:0; transform:perspective(600px) rotateY(-70deg) translateY(26px)} }
+ @keyframes cup-jackpot { from {opacity:0; scale:.94} 30% {opacity:1; scale:1.03} to {opacity:0; scale:1.06} }
+ /* 神仙局：两边冲进来，VS 砸下。翻页本身已经花了时间，内容提前接上 */
+ .lit .duelBoard > * { animation-delay:.05s }
+ .lit .duelBoard > .duelTitle { animation-delay:.1s }
+ .lit .duelSide h3,.lit .duelist { animation:cup-faceOff .65s calc(.15s + var(--i,0) * .1s) cubic-bezier(.18,.78,.3,1) backwards }
+ .duelSide:last-child { --slide:46px }
+ .lit .duelTeams i { animation:cup-slam .45s .6s cubic-bezier(.3,1.4,.5,1) backwards }
+ @keyframes cup-faceOff { from { opacity:0; translate:var(--slide,-46px) 0 } }
+ @keyframes cup-slam { from {opacity:0; scale:3} }
+ /* 队友：两张原画从两侧合到金线上 */
+ .lit .duoArt > div:nth-child(1) img { animation:cup-joinLeft 1s .55s var(--ease) backwards }
+ .lit .duoArt > div:nth-child(2) img { animation:cup-joinRight 1s .55s var(--ease) backwards }
+ .lit .duoArt::after { animation:cup-drop .6s 1.2s var(--ease) backwards }
+ .lit .duoArt :is(span,time) { animation:cup-arrive .6s 1.2s var(--ease) backwards }
+ @keyframes cup-joinLeft { from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)} }
+ @keyframes cup-joinRight { from {clip-path:inset(0 0 0 100%)} to {clip-path:inset(0)} }
+ @keyframes cup-drop { from {scale:1 0} }
+ /* 够蹲：时钟走完，两个字才盖上来 */
+ .lit .story > .lateTime { animation:cup-arrive .5s .3s var(--ease) backwards }
+ .late.lit .story > b { transform-origin:left; animation:cup-crown .55s 1.95s var(--ease) backwards }
+ .late.lit .story > :is(p,small) { animation-delay:2.25s }
+ /* 成就、BLG、鸣谢 */
+ .lit .feat { animation:cup-deal .7s calc(.45s + var(--i,0) * .1s) cubic-bezier(.2,.9,.3,1) backwards }
+ .lit .proPlayer { animation:cup-arrive .9s .45s var(--ease) backwards }
+ .lit .proPlayer + .proPlayer { animation-delay:.6s }
+ .lit .proPlayer + .proPlayer + .proPlayer { animation-delay:.75s }
+ .lit .portrait::before { animation:cup-halo 1.1s .75s var(--ease) backwards }
+ .lit .lineup img { animation:cup-rise .9s .75s var(--ease) backwards }
+ .lit .lineup img:nth-child(3) { animation-delay:.4s }
+ .lit .lineup img:is(:nth-child(2),:nth-child(4)) { animation-delay:.57s }
+ .supporters span { display:inline-block }
+ .lit .supporters span { animation:cup-wipe .9s .9s ease-out backwards }
+ .lit .supporters span:nth-child(2) { animation-delay:1.1s }
+ .lit .supporters span:nth-child(3) { animation-delay:1.3s }
+ .lit .supporters span:nth-child(4) { animation-delay:1.5s }
+ #thanks.lit > div > .supporters { animation:none }
+ #thanks.lit > div > .trophy { animation:cup-crown .9s .5s var(--ease) backwards,cup-floatCup 4s 1.4s ease-in-out infinite; animation-play-state:running,paused }
+ #thanks.here.lit > div > .trophy { animation-play-state:running }
+ @keyframes cup-halo { from {opacity:0; scale:.7} }
+ @keyframes cup-rise { from {opacity:0; translate:0 60px} }
+
+ .rolls > div,.feat,.nextPage { transition:filter .25s,translate .25s }
+ .rolls > div:hover,.feat:hover,.nextPage:hover { filter:brightness(1.2); translate:0 -4px }
+
+ /* 背景比文字慢半拍，滑动时有前后层次。左右翻页的容器自己会滚，不加 */
+ @supports (animation-timeline:view()) {
+  #finale .chapter.lit.ready:not(.luckDeck > *) > .scene { animation:cup-bloom 1.7s var(--ease),cup-drift 18s 1.7s ease-in-out infinite alternate paused,cup-depth linear both; animation-timeline:auto,auto,view() }
+  #finale .chapter.here.lit.ready:not(.luckDeck > *) > .scene { animation-play-state:running }
+  @keyframes cup-depth { from {translate:0 -4%} to {translate:0 4%} }
+ }
+}

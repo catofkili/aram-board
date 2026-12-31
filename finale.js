@@ -13,7 +13,7 @@
     svg.setAttribute('viewBox','0 0 44 44'); svg.setAttribute('aria-hidden','true')
     const line = document.createElementNS(svg.namespaceURI,'path')
     line.setAttribute('d',path); line.setAttribute('fill','none'); line.setAttribute('stroke','currentColor')
-    line.setAttribute('stroke-width','2'); line.setAttribute('stroke-linejoin','round')
+    line.setAttribute('pathLength','1'); line.setAttribute('stroke-width','2'); line.setAttribute('stroke-linejoin','round')
     svg.append(line)
     return svg
   }
@@ -432,10 +432,7 @@
     select.onchange=show
     if (mates.length>1) card.append(select)
     card.append(artPair)
-    const observer = new IntersectionObserver(entries=>{
-      if (entries.some(e=>e.isIntersecting)) { observer.disconnect(); show() }
-    },{root:dialog,rootMargin:'90% 0px'})
-    observer.observe(card)
+    show()
     return card
   }
   function partners(s) {
@@ -476,12 +473,14 @@
     const wins = games.filter(p=>p.g.win).length
     const stamp = t => fmt(t,DAY)+' '+fmt(t,CLOCK)
     const seconds = games.every(p=>p.g.sec>0) && games.reduce((n,p)=>n+p.g.sec,0)
+    // 每局一根柱子，按开打顺序长出来。局数多就加快，整段不超过 1.5 秒。
+    const pace = Math.min(90,1500/games.length)
     return el('div',{className:'chapter busiest'},el('div',{className:'story'},
       el('div',{className:'edition',textContent:'最疯狂的一天'}),
       el('div',{className:'busyDate'},fmt(date*86400000+4*3600000,DAY)),
       el('p',{},'这一天，你打了 ',el('b',{textContent:games.length+' 局'}),'，拿下了 ',el('b',{textContent:pts+' 分'}),'。'),
       seconds ? el('p',{},'光是在游戏里，就待了 ',el('b',{textContent:clockTime(seconds)}),'。') : null,
-      el('div',{className:'busyStrip'},...games.map((p,i)=>el('i',{style:{'--i':i},className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
+      el('div',{className:'busyStrip',style:{'--pace':pace+'ms'}},...games.map((p,i)=>el('i',{style:{'--i':i},className:p.g.win?'won':'lost',title:stamp(p.g.t)+' '+heroName(p.hero)+' · '+p.pts+' 分'}))),
       el('div',{className:'busyScore'},el('span',{textContent:wins+' 胜'}),el('span',{textContent:(games.length-wins)+' 负'})),
       el('small',{},stamp(first.t),' 开局',last.sec?'　至　'+stamp(last.t+last.sec*1000)+' 结束':'')))
   }
@@ -493,7 +492,7 @@
     const story = el('div',{className:'story'},el('div',{className:'edition',textContent:'最晚结束的一局'}))
     if (last) {
       const {g,hero} = last, clock = {...CLOCK,second:'2-digit'}
-      story.append(el('div',{className:'lateTime',textContent:fmt(end(g),clock)}),
+      story.append(Object.assign(el('div',{className:'lateTime',textContent:fmt(end(g),clock)}),{span:[g.t,end(g)]}),
         el('b',{textContent:'够蹲'}),
         el('p',{},fmt(end(g),DAY),'，你打到这个点才结束。'),
         el('p',{className:'lateMatch'},'第 ',s.n-s.log.indexOf(last),' 局　',heroName(hero),' · ',g.win?'胜利':'失败',' · ',last.pts,' 分'),
@@ -504,7 +503,7 @@
   }
   // 海斗榜 26.24 快照 20261227T000542Z-f72d0ba8，hero-cohorts/{id}/all.json。
   // summary.winRate 和三档强化的 winRate 均换成万分数。3170–3176 是五杀乐队附加标记。
-  let luckData, nearby
+  let luckData, nearby, loadLuck
   function roll(p,data,rarePicks) {
     const [base,rates,pairs] = data[p.hero] || []
     if (!rates) return
@@ -539,6 +538,8 @@
     const sync = () => {
       current = Math.round(deck.scrollLeft/deck.clientWidth)
       count.textContent = (current+1)+' / '+deck.children.length
+      // 只备好眼前和下一张，十几张神仙局不会一起下载
+      for (const page of [deck.children[current],deck.children[current+1]]) if (page) prepare(page)
       prev.disabled = current===0
       next.disabled = current===deck.children.length-1
       if (hint) {
@@ -557,7 +558,8 @@
     sync()
   }
   function showDivine(matches,box) {
-    const deck = el('div',{className:'luckDeck',tabIndex:0,ariaLabel:'个人高光，左右翻看神仙局'},box.querySelector('.standout'))
+    const deck = box.querySelector('.luckDeck')
+    deck.tabIndex = 0; deck.ariaLabel = '个人高光，左右翻看神仙局'
     const name = id=>called.augs[id]||'#'+id
     for (const {p:me,hits,full} of matches) {
       const g = me.g
@@ -565,34 +567,38 @@
         const team = hits.filter(x=>!!x.p.g===ours).sort((a,b)=>b.lift-a.lift)
         return el('div',{className:'duelSide'},
           el('h3',{},ours?'我方':'对方',' · ',team.length,' 人'),
-          ...team.map(({p,base,star,pair,lift})=>{
+          ...team.map(({p,base,star,pair,lift},i)=>{
             const rest = p.augs.filter(id=>id && id!==star && id!==pair?.other)
-            return el('div',{className:'duelist'},
+            return el('div',{className:'duelist',style:{'--i':i}},
               el('div',{className:'fighter'},face(p.hero),el('div',{},el('b',{},heroName(p.hero),p===me?' · 你':''),el('small',{},two(base/100),'% → ',two((base+lift)/100),'%'))),
               el('strong',{},'+',two(lift/100),' 个百分点'),
               el('div',{className:'synergy'},name(star),pair?' ＋ '+name(pair.other):''),
               el('div',{className:'otherKeys'},rest.map(name).join(' · ')))
           }),team.length?null:el('div',{className:'otherKeys'},full?'无人达标':'暂无记录'))
       }
-      deck.append(el('div',{className:'chapter duel'},el('div',{className:'duelBoard'},
+      const slide = el('div',{className:'chapter duel'},el('div',{className:'duelBoard'},
         el('div',{className:'edition'},fmt(g.t,DAY),' ',fmt(g.t,CLOCK),'　',heroName(me.hero),' · ',g.win?'胜利':'失败'),
         el('div',{className:'duelTitle'},'神仙局　',full?'':'至少',hits.length,' 人胡了'),
-        el('div',{className:'duelTeams'},side(true),el('i',{},'VS'),side(false)))))
+        el('div',{className:'duelTeams'},side(true),el('i',{},'VS'),side(false))))
+      deck.append(slide)
+      stage(slide,'神仙局'+deck.children.length)
     }
-    box.prepend(deck)
     pager(box,deck,'左滑看神仙局')
   }
   function luckiest(s) {
     const note = el('small',{textContent:'正在核对海斗榜数据…'})
     const panel = el('div',{className:'luckPanel'},note)
     nearby = new IntersectionObserver(entries=>{
-      if (!entries.some(e=>e.isIntersecting)) return
-      nearby.disconnect()
-      load()
+      if (entries.some(e=>e.isIntersecting)) loadLuck()
     },{root:dialog,rootMargin:'110% 0px'})
     nearby.observe(panel)
+    let started = false
+    loadLuck = load
     return panel
     function load() {
+      if (started) return
+      started = true
+      nearby.disconnect()
       luckData ??= fetch('year/lucky.json?v=4').then(r=>r.json())
       luckData.then(data=>{
         if (!panel.isConnected) return
@@ -636,7 +642,7 @@
               heroName(rare.p.hero)+'的「'+name(rare.id)+'」选取率只有 '+rate(rare.pick)+'，胜率却有 '+rate(rare.wr)+'。') : null)
           const slide = el('div',{className:'chapter luck'},picture(p.hero,'centerImg'),story)
           deck.append(slide)
-          entrance.observe(slide)
+          stage(slide,'胡'+index)
         }
         note.replaceWith(deck)
         if (top.length===1) return
@@ -644,9 +650,117 @@
       }).catch(()=>{luckData=null;note.textContent='胜率数据加载失败，请稍后再试。'})
     }
   }
-  const entrance = new IntersectionObserver(entries=>{
-    for (const e of entries) e.target.classList.toggle('lit',e.isIntersecting)
-  },{root:dialog,rootMargin:'-8% 0px'})
+  // ---- 出场顺序 ----
+  // 画面先下载解码好（near → ready），滑到了才上场（lit），离开屏幕后循环动画暂停（here）。
+  // 每页只演一次，往回滑不重播。
+  const wait = ms => new Promise(done => setTimeout(done,ms))
+  const loaded = img => {
+    img.loading = 'eager'
+    const got = img.complete && img.src ? Promise.resolve() : new Promise(done => ['load','error'].forEach(type => img.addEventListener(type,done,{once:true})))
+    return got.then(() => img.decode())
+  }
+  const prepared = new WeakMap()
+  function prepare(page) {
+    if (!prepared.has(page)) {
+      page.classList.add('near')
+      const jobs = [...page.querySelectorAll('img')].map(loaded)
+      for (const [,src] of getComputedStyle(page.querySelector('.scene')).backgroundImage.matchAll(/url\("(.+?)"\)/g)) {
+        jobs.push(loaded(Object.assign(new Image(),{src})))
+      }
+      if (page.querySelector('.heroLine')) jobs.push(document.fonts.load('20px CupBrush','「'))
+      // 某张图取不到也不能让整页一直黑着
+      prepared.set(page,Promise.race([Promise.allSettled(jobs),wait(4000)]).then(() => page.classList.add('ready')))
+    }
+    return prepared.get(page)
+  }
+  // 开场后按阅读顺序一页一页备好，不和当前这页抢网速。
+  let queue = 0
+  async function warm() {
+    const turn = ++queue
+    for (const page of dialog.querySelectorAll('.chapter')) {
+      if (turn !== queue || !dialog.open) return
+      if (!page.isConnected || page.matches('.duel,.luck')) continue
+      await prepare(page)
+      if (page.matches('.standout')) loadLuck?.()
+    }
+  }
+  const played = new Map()
+  // 数据更新会重建整页。已经演过的部分直接跳到该在的进度，不在读的人眼前重播。
+  function resume(root,since) {
+    for (const a of root.getAnimations({subtree:true})) {
+      if (a.timeline === document.timeline) a.currentTime = performance.now()-since
+    }
+  }
+  function stage(page,key) {
+    if (!page.querySelector(':scope > .scene')) page.prepend(el('i',{className:'scene'}))
+    for (const box of page.querySelectorAll('.story,.moment,.gallery,.proCompare,.duelBoard,#thanks > div')) {
+      [...box.children].forEach((x,i) => x.style.setProperty('--n',i))
+    }
+    page.key = state.me+' '+key
+    page.classList.remove('lit')
+    if (played.has(page.key)) {
+      prepare(page)
+      page.classList.add('lit','ready')
+      resume(page,played.get(page.key))
+    }
+    entrance.observe(page)
+  }
+  async function reveal(page) {
+    while (!raised && dialog.open) await wait(60)
+    // 画面没到就先等一下，最多 0.7 秒，字不能一直等图
+    await Promise.race([prepare(page),wait(700)])
+    if (!page.isConnected || page.classList.contains('lit')) return
+    played.set(page.key,performance.now())
+    page.classList.add('lit')
+    if (!reduced.matches) tally(page)
+  }
+  function tween(ms,delay,draw) {
+    const from = performance.now()+delay
+    const step = now => {
+      const t = Math.min(1,Math.max(0,(now-from)/ms))
+      draw(t===1 || !dialog.open ? 1 : 1-(1-t)**4)
+      if (t<1 && dialog.open) requestAnimationFrame(step)
+    }
+    step(performance.now())
+  }
+  function countUp(node,delay) {
+    const text = node.textContent, [figure,decimals=''] = text.match(/[\d,]+(\.\d+)?/) || []
+    if (!figure) return
+    const goal = +figure.replaceAll(',',''), digits = Math.max(0,decimals.length-1)
+    // 先占好最终宽度，数字滚动时旁边的字不跟着挪
+    Object.assign(node.style,{display:getComputedStyle(node).display==='inline'?'inline-block':'',minWidth:node.getBoundingClientRect().width+'px'})
+    tween(1100,delay,t => {
+      node.textContent = t===1 ? text : text.replace(figure,(goal*t).toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:figure.includes(',')}))
+      if (t===1) node.style.display = node.style.minWidth = ''
+    })
+  }
+  function tally(page) {
+    page.querySelectorAll('.myStats b,.duoTotal strong,.featTitle strong,.proRatio strong').forEach((node,i) => {
+      countUp(node,node.closest('.myStats') ? 900+i*110 : node.closest('.duoTotal') ? 1000 : node.closest('.proRatio') ? 600+i*150 : 250)
+    })
+    const clock = page.querySelector('.lateTime')
+    // 从那局开打一路走到结束
+    if (clock) tween(2000,350,t => { clock.textContent = fmt(clock.span[0]+(clock.span[1]-clock.span[0])*t,{...CLOCK,second:'2-digit'}) })
+    const strip = page.querySelector('.busyStrip')
+    if (strip) {
+      const bars = [...strip.children], pace = parseFloat(strip.style.getPropertyValue('--pace')), [won,lost] = page.querySelectorAll('.busyScore span')
+      const from = performance.now()+900
+      const step = now => {
+        const shown = dialog.open ? bars.slice(0,Math.max(0,Math.ceil((now-from)/pace))) : bars
+        const wins = shown.filter(x => x.className==='won').length
+        won.textContent = wins+' 胜'; lost.textContent = shown.length-wins+' 负'
+        if (shown.length<bars.length) requestAnimationFrame(step)
+      }
+      step(performance.now())
+    }
+  }
+  const entrance = new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) {
+      target.classList.toggle('here',isIntersecting)
+      if (isIntersecting) reveal(target)
+    }
+    // 顶边收 1px：刚好滑出去的那页只是贴着边，也会被算作相交
+  },{root:dialog,rootMargin:'-1px -30% -36% -30%'})
   const chapters = $('chapters')
   $('showAwards').onclick = () => $('backTop').click()
   function markChapter() {
@@ -656,8 +770,14 @@
     const active = chapters.querySelector('[aria-current]')
     if (active === chapters.children[current]) return
     active?.removeAttribute('aria-current')
-    chapters.children[current]?.setAttribute('aria-current','step')
+    const item = chapters.children[current]
+    item?.setAttribute('aria-current','step')
+    if (item) chapters.style.setProperty('--x',item.offsetLeft+item.offsetWidth/2+'px')
   }
+  new ResizeObserver(() => {
+    const item = chapters.querySelector('[aria-current]')
+    if (item) chapters.style.setProperty('--x',item.offsetLeft+item.offsetWidth/2+'px')
+  }).observe(chapters)
   dialog.addEventListener('scroll',markChapter)
   function contents() {
     const pages = [...$('mySeason').children]
@@ -670,8 +790,9 @@
         onclick:() => next ? go(next) : jump('thanks')}))
       return el('button',{type:'button',textContent:titles[i],onclick:() => go(page)})
     }))
-    for (const section of dialog.querySelectorAll('.chapter')) entrance.observe(section)
+    ;[...dialog.querySelectorAll('.chapter')].forEach(stage)
     markChapter()
+    if (raised) warm()
   }
   function mySeason() {
     nearby?.disconnect()
@@ -681,7 +802,7 @@
       ? el('button', {type:'button', onclick:() => jump('personal')}, '我的赛季 ↓')
       : picker('认领自己'))
     $('personal').hidden = !me
-    if (!me) { chapters.replaceChildren(); $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); return }
+    if (!me) { chapters.replaceChildren(); $('mySeason').replaceChildren(); $('switchPlayer').replaceChildren(); stage($('thanks'),'谢'); return }
     $('switchPlayer').replaceChildren(picker('换人'))
     const expanded = $('mySeason').dataset.id === me && $('feats')?.classList.contains('expanded')
     $('mySeason').dataset.id = me
@@ -690,7 +811,7 @@
     report.replaceChildren(cover(me,s))
     if (!s) { contents(); return }
     const box = el('div',{className:'gallery'})
-    report.append(busiest(s),el('section',{className:'luckPanel divineBook',ariaLabel:'个人高光'},standout(s)),luckiest(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
+    report.append(busiest(s),el('section',{className:'luckPanel divineBook',ariaLabel:'个人高光'},el('div',{className:'luckDeck'},standout(s))),luckiest(s),partners(s),latest(s),el('div',{className:'chapter medals'},box),versus)
 
     // 直接沿用网站各榜的门槛、低分优先规则和并列名次。相同名次优先并列少、上榜人数多的项。
     const boards = playerBoards(me)
@@ -726,6 +847,7 @@
     }
     records.sort((a,b) => a.no-b.no)
     const cards = records.filter(r => r.top).map(r => r.item)
+    const inTurn = list => list.forEach((x,i) => x.style.setProperty('--i',i<6?i:i-6))
     // 同一分区的榜容易讲同一件事，先从不同分区各挑一个。
     const distinct = podium.filter((b,i) => podium.findIndex(x => x.id === b.id) === i).slice(0,Math.max(0,3-cards.length))
     const choices = [...distinct, ...podium.filter(b => !distinct.includes(b))]
@@ -736,6 +858,7 @@
     }
     // 补位的个人纪录不计入成就。折叠按实际列数保留两行，展开后仍由同一个网格排版。
     const count = cards.length
+    inTurn(cards)
     box.append(el('div',{className:'featTitle',id:'featTitle'},'个人成就 ',el('strong',{textContent:String(count)}),' 项'))
     if (count) {
       const grid = el('div',{className:'feats',id:'feats'}, ...cards)
@@ -759,6 +882,7 @@
     }
     if (count < 3) {
       const extra = records.filter(r => !r.top).slice(0,3-count)
+      inTurn(extra.map(r => r.item))
       if (extra.length) box.append(el('div',{className:'bestTitle',textContent:'个人纪录 · '+extra.length+' 项'}),
         el('div',{className:'feats'}, ...extra.map(r => r.item)))
     }
@@ -787,7 +911,7 @@
     $('honours').replaceChildren(...awards.map(([label, value, show], i) => {
       const group = i === 3 && incomplete ? [] : winners(all,value)
       const valid = group.length && (i < 2 || value(group[0]) > 0)
-      return el('div', {className:'honour'}, emblem(icons[i]),
+      return el('div', {className:'honour',style:{'--i':i}}, emblem(icons[i]),
         el('div', {className:'award', textContent:label}),
         el('b', {textContent:valid ? names(group) : incomplete && i === 3 ? '待补数据' : '暂无'}),
         el('small', {textContent:valid ? (group.length > 1 ? '并列 · ' : '') + show(value(group[0])) : '—'}))
@@ -803,6 +927,27 @@
       + (waiting.length ? ' 未出场选手不排名。' : '') + ' 数据更新于 ' + fmt(board.updated,DAY) + ' ' + fmt(board.updated,CLOCK) + '，截止前开局的补录战绩仍计入。'
     $('finalStatus').textContent = preview ? '预览 · 元旦零点结算' : '赛季结算 · ' + rows.length + ' 场'
     $('listLink').firstChild.data = '全员成绩一览 · ' + board.list.length + ' 人 '
+    if (raised) resume(dialog.querySelector('.ceremony'),raised)
+  }
+
+  // 开幕：奖杯和标题字体到齐，幕布才从中间的金线拉开。网慢最多等 2.5 秒。
+  let raised = 0
+  async function raise() {
+    const loader = $('reportLoading')
+    raised = 0; dialog.classList.remove('raised')
+    dialog.querySelector('.curtain')?.remove()
+    if (reduced.matches) { loader?.remove(); raised = performance.now(); return warm() }
+    const curtain = el('div',{className:'curtain'+(loader?' handoff':'')},el('i'),el('i'),
+      el('div',{role:'status'},el('img',{width:240,height:134,src:'trophy.svg',alt:''}),'正在汇总赛况'))
+    dialog.append(curtain)
+    loader?.remove()
+    await Promise.race([Promise.allSettled([loaded(dialog.querySelector('.trophy')),document.fonts.ready]),wait(2500)])
+    if (!curtain.isConnected || !dialog.open) return
+    raised = performance.now()
+    curtain.classList.add('open'); dialog.classList.add('raised')
+    illuminate(); warm()
+    await wait(1700)
+    curtain.remove()
   }
 
   let timer, released = false, lastState, wasPreview
@@ -824,14 +969,15 @@
     }
     if (location.hash === hash) {
       const opening = !dialog.open
+      if (opening) played.clear()
       if (opening || state !== lastState || preview !== wasPreview) render(preview)
       lastState = state; wasPreview = preview
       if (opening) {
-        $('reportLoading')?.remove()
         dialog.showModal(); dialog.scrollTop = 0
+        raise()
         resumeReading()
       }
-      if (opening || start) illuminate()
+      if (start && !opening) illuminate()
     } else if (dialog.open) dialog.close()
     // 先展示已载入的成绩，不让网络请求推迟跨年。跨年后再核对一次最新发布。
     if (start && asked < midnight) refresh().catch(() => {})
@@ -863,6 +1009,7 @@
     if (boardPending) draw(true)
     if (location.hash === hash) history.replaceState(null,'',location.pathname + location.search)
     cancelAnimationFrame(frame)
+    raised = 0
     resumeReading()
   }
   $('afterThanks').onclick = () => jump('results')
@@ -881,7 +1028,7 @@
     frame=requestAnimationFrame(startFireworks)
   }
   function startFireworks() {
-    if (!dialog.open || !ctx || document.hidden || dialog.scrollTop>=sky.clientHeight) return
+    if (!dialog.open || !raised || !ctx || document.hidden || dialog.scrollTop>=sky.clientHeight) return
     const w=sky.clientWidth, h=sky.clientHeight, scale=Math.min(devicePixelRatio,1.5)
     sky.width=w*scale; sky.height=h*scale; ctx.scale(scale,scale)
     const gold='#ffcf78', ice='#69eaff', pink='#ff9873'
@@ -901,7 +1048,7 @@
           return [Math.cos(a)*v,Math.sin(a)*v,Math.random()*.65+.28]
         })}))
     let extra = []
-    const start=performance.now()
+    const start=Math.max(performance.now(),raised+3050)
     $('salute').onclick=()=>{
       if (reduced.matches) return illuminate()
       extra=bursts.map((b,i)=>({...b,x:b.x+(Math.random()-.5)*r*.6,y:b.y+h*.065,delay:performance.now()-start+i*110,period:Infinity}))

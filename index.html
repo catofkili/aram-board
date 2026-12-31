@@ -11,8 +11,8 @@ const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
 </script>
 <link rel="preload" as="fetch" href="names.json" crossorigin>
-<link rel="preload" as="script" href="finale.js?v=35">
-<link rel="stylesheet" href="finale.css?v=35">
+<link rel="preload" as="script" href="finale.js?v=36">
+<link rel="stylesheet" href="finale.css?v=36">
 <title>知顺妹K博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -287,7 +287,7 @@ let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
       <p class="year">2027</p>
       <div id="greeting" role="heading" aria-level="1">元旦快乐</div>
       <p class="wish">新的一年不能这么沉迷海斗了</p>
-      <div class="cupAura"><img class="trophy" src="trophy.svg" alt=""></div>
+      <div class="cupAura"><i class="flare"></i><img class="trophy" src="trophy.svg" alt=""></div>
       <div id="champion"></div>
       <div id="honours"></div>
       <div class="finalActions">
@@ -1281,5 +1281,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=35" onerror="document.getElementById('reportLoading')?.remove(); if(boardPending) draw(true)"></script>
+<script src="finale.js?v=36" onerror="document.getElementById('reportLoading')?.remove(); if(boardPending) draw(true)"></script>
 </html>
