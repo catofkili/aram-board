@@ -291,7 +291,7 @@
   let mode = 'auto'
   function comparison(s) {
     const panel = el('div',{className:'worlds'})
-    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.png',alt:who,loading:'lazy',decoding:'async'})
+    const photo = who => el('img',{src:'year/'+who.toLowerCase()+'.webp?v=2',alt:who,loading:'lazy',decoding:'async'})
     const measures = benchmarks.map(([label,who,key,base,n]) => {
       const totals = state.all.map(x => sumStat(x,key)).filter(v => v != null)
       const average = totals.filter(v => v < base/2).length > totals.length/2
@@ -740,7 +740,7 @@
     if (count) {
       const grid = el('div',{className:'feats',id:'feats'}, ...cards)
       box.append(grid)
-      if (count > 2) {
+      if (count > 4) {
         const toggle = el('button',{className:'featToggle',type:'button'})
         toggle.setAttribute('aria-controls','feats')
         function showAll(open) {
@@ -852,9 +852,9 @@
   music.onclick = async () => {
     if (!track.paused) return track.pause()
     if (track.error) track.load()
-    music.lastChild.data = ' 音乐'
+    music.lastChild.data = ' 音乐'; music.classList.remove('retry')
     try { await track.play() } catch (e) {
-      if (e.name !== 'AbortError') music.lastChild.data = ' 重试'
+      if (e.name !== 'AbortError') { music.lastChild.data = ' 重试'; music.classList.add('retry') }
     }
   }
   window.addEventListener('pagehide',()=>track.pause())

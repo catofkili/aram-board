@@ -521,7 +521,7 @@ assert.equal(await page(`(() => {
   const grid=$('feats'), toggle=document.querySelector('.featToggle')
   const visible=()=>[...grid.children].filter(x=>x.offsetWidth).length
   const n=grid.children.length, first=visible()
-  if (+$('featTitle').querySelector('strong').textContent!==n || n<=6 || ![2,6].includes(first)) return false
+  if (+$('featTitle').querySelector('strong').textContent!==n || n<=6 || ![4,6].includes(first)) return false
   toggle.click()
   const complete=visible()===n && [...grid.children].every(x=>x.classList.contains('feat') && x.querySelector('.featRank'))
   toggle.click()

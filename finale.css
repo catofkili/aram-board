@@ -1,5 +1,6 @@
 html:has(#finale[open]) { overflow: hidden }
-#finale { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #040d1b; color: #fff3d9; text-align: center; --champ:#ffda90; --foil:#efc77f; --rule:#cda86877; --sea:#84e1da; --rose:#ffa397;
+@font-face { font-family:CupSong; src:url(year/song.woff2) format('woff2'); font-weight:600 900; font-display:swap }
+#finale { --title:"Songti SC",CupSong,"Noto Serif CJK SC",serif; --num:"Palatino","Palatino Linotype",CupSong,serif; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #040d1b; color: #fff3d9; text-align: center; --champ:#ffda90; --foil:#efc77f; --rule:#cda86877; --sea:#84e1da; --rose:#ffa397;
   --glass:linear-gradient(155deg,#102c40eb,#04121ff5);
   --filigree:linear-gradient(90deg,transparent,#cba465 22%,#ffe6ae 50%,#cba465 78%,transparent); --faint: #a7b9c7 }
 #finale::backdrop { background: #040d1b }
@@ -140,7 +141,7 @@ html:has(#finale[open]) { overflow: hidden }
 .lateTime { font:700 clamp(56px,8.5vw,150px)/1.25 var(--num); color:var(--foil); margin:10px 0; font-variant-numeric:lining-nums }
 .late b { margin-bottom:12px }
 .story .lateMatch { color:var(--sea); margin-top:26px; font-size:16px }
-.medals { background-image:url(year/hall.webp); text-align:center }
+.medals { background-image:url(year/mayhem.webp); text-align:center }
 .medals::before { background:linear-gradient(var(--bg),#010a1333 30%,#010a1388 68%,var(--bg)),#010a1355 }
 .gallery,.proCompare { overflow-anchor:none; width:min(1160px,100%); margin:auto; scroll-margin-top:86px }
 .featTitle,.proTitle > b { font:900 clamp(30px,3.5vw,52px)/1.35 var(--title); text-shadow:0 1px 10px #010a13 }
@@ -168,7 +169,7 @@ html:has(#finale[open]) { overflow: hidden }
 .feat b { display:block; font:700 22px/1.4 var(--title); margin:12px 0 3px; color:#fff2d3 }
 .feat strong { display:block; margin-bottom:10px; color:var(--champ); font:700 32px/1.4 var(--num) }
 #mySeason small { display:block; margin-top:6px; color:var(--faint); font-size:13px }
-.proScene { padding-block:clamp(74px,10svh,115px) 80px; background-image:url(year/rift.webp) }
+.proScene { padding-block:clamp(74px,10svh,115px) 80px; background-image:url(year/hall.webp) }
 .proScene:nth-child(2) { background-image:url(year/srhall.webp) }
 .proScene:last-child { background-image:url(year/dawn.webp) }
 .proScene::before { background:linear-gradient(var(--bg),#010a1333 35%,#010a13eb 70%,var(--bg)),#010a1359 }
@@ -239,14 +240,11 @@ html:has(#finale[open]) { overflow: hidden }
  .myPeaks span { font-size:clamp(10px,3vw,13px) }
  .myPeaks p { font-size:13px }
  .featTitle { margin-bottom:22px }
- #mySeason .feats { grid-template-columns:1fr; gap:12px; margin-bottom:12px }
- #feats:not(.expanded) > :nth-child(n+3) { display:none }
+ #mySeason .feats { grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px }
+ #feats:not(.expanded) > :nth-child(n+5) { display:none }
  .featToggle { font-size:14px }
- .feat { padding:14px; text-align:left; display:grid; grid-template-columns:1fr auto; gap:3px 12px; background:linear-gradient(115deg,#11324a,#091b2e); font-size:13px }
- .feat::before { left:16px }
- .feat b { font-size:19px; margin:0 }
- .feat strong { font-size:24px; margin:0; grid-area:1/2/3/3; align-self:center; max-width:42vw; text-align:right }
- .feat > div:not(.featRank),.feat small { grid-column:1/-1 }
+ .feat { padding:18px 10px 14px; font-size:13px; line-height:1.5 }
+ .feat b { font-size:18px; margin:8px 0 0 } .feat strong { font-size:27px; margin-bottom:4px }
  #mySeason small { margin-top:1px; font-size:12px }
  .proScene { padding:66px 6.5vw 68px }
  .proScene .edition { font-size:clamp(10px,2.8vw,13px); letter-spacing:0; white-space:nowrap }
@@ -277,15 +275,15 @@ html:has(#finale[open]) { overflow: hidden }
  .newWish br { display:block }
 }
 
-.busiest { background-image:url(year/mayhem.webp) }
+.busiest { background-image:url(year/rift.webp); background-position:60% 45% }
 .busiest .story { width:min(100%,580px) }
 .busyDate { margin:20px 0; font:900 clamp(48px,6vw,94px)/1.2 var(--title) }
 .busiest p b { font:700 1.35em var(--num); color:var(--foil) }
-.busyStrip,.busyScore { display:flex; gap:4px; margin-top:30px }
-.busyStrip i { flex:1; max-width:34px; height:32px; background:linear-gradient(180deg,var(--rose),#ac515b) }
-.busyStrip .won { background:linear-gradient(180deg,var(--sea),#207e84) }
-.busyScore { margin:10px 0 22px; gap:18px; font-weight:700; color:var(--sea) }
-.busyScore span+span { color:var(--rose) }
+.busyStrip,.busyScore { display:flex; align-items:flex-end; gap:5px; margin-top:30px }
+.busyStrip i { flex:1; max-width:22px; height:20px; background:linear-gradient(#5b7185,#25394b) }
+.busyStrip .won { height:46px; background:linear-gradient(#ffe6ae,#b98a45) }
+.busyScore { margin:10px 0 22px; gap:18px; font:700 20px/1.5 var(--title); color:var(--foil) }
+.busyScore span+span { color:#9fb2c1 }
 .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:3vw; text-align:center }
 .trio .portrait img { max-width:92% }
 .trio .proExtras { text-wrap:balance; padding-inline:0 }
@@ -305,7 +303,7 @@ html:has(#finale[open]) { overflow: hidden }
 @media(max-width:700px) {
  #chapters { gap:1vw }
  #chapters button { padding-inline:0; font-size:clamp(11px,3vw,13px) }
- .busiest { background-position:68% center; align-items:flex-end; padding-bottom:15svh }
+ .busiest { background-position:46% 40%; align-items:flex-end; padding-bottom:15svh }
  .busiest::before { background:linear-gradient(var(--bg),transparent 24%,#010a13dd 60%,var(--bg)) }
 }
 
@@ -316,7 +314,7 @@ html:has(#finale[open]) { overflow: hidden }
 .luck .story { width:min(55vw,670px) }
 .luckHero { font:900 clamp(38px,5vw,76px)/1.3 var(--title); margin:12px 0 }
 .rolls { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:28px 0 }
-.rolls > div { text-align:center; padding:16px 3px; background:var(--glass); border:1px solid var(--rule); border-top-color:var(--foil) }
+.rolls > div { text-align:center; padding:16px 8px; background:var(--glass); border:1px solid var(--rule); border-top-color:var(--foil) }
 .rolls .face { --s:52px }
 .rolls b { display:grid; align-content:center; height:3.5em; line-height:1.15; font-size:14px; text-wrap:balance }
 .rolls strong,.luck p b { color:var(--foil); font:700 24px var(--num) }
@@ -338,7 +336,7 @@ html:has(#finale[open]) { overflow: hidden }
  #chapters button { font-size:clamp(10px,2.85vw,13px) }
 }
 @media (prefers-reduced-motion:no-preference) {
- #finale[open] #greeting,.lit .myName span,.lit .newWish b { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; background-clip:text; color:transparent; animation:gild 4s ease-in-out infinite }
+ #finale[open] #greeting,.lit .myName span,.lit .newWish b { background-image:linear-gradient(115deg,#e8b466 30%,#fff9dc 45%,white 50%,#fff9dc 55%,#e8b466 70%); background-size:300% 100%; background-clip:text; color:transparent; text-shadow:none; animation:gild 4s ease-in-out infinite }
  .inView .trophy,#thanks.lit .trophy { animation:floatCup 4s ease-in-out infinite }
  #finale[open] .honour,.lit :is(.edition,.momentDate,.myStats,.lateTime,.busyDate,.luckHero,.featTitle,.proRatio,.newWish,.partner) { animation:arrive .75s cubic-bezier(.22,.8,.3,1) backwards }
  .lit .rolls > div,.lit .feat { animation:deal .64s cubic-bezier(.2,.9,.3,1) backwards; animation-delay:calc(.09s * var(--i,1)) }
@@ -373,14 +371,14 @@ html:has(#finale[open]) { overflow: hidden }
 .luckPanel > small { padding-top:42svh }
 .luckDeck { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none }
 .luckDeck > .chapter { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always }
-.luckPager { position:absolute; top:76px; right:6%; display:flex; align-items:center; gap:8px; background:var(--glass); border:1px solid var(--rule); color:var(--foil); font:700 16px var(--num) }
+.luckPager { position:absolute; z-index:2; top:78px; right:calc(var(--rim) + 10px); display:flex; align-items:center; gap:6px; text-shadow:0 1px 8px #010a13,0 0 3px #010a13; color:var(--foil); font:700 16px var(--num) }
 .luckPager button { width:42px; height:40px; font:26px/1 var(--num); text-align:center }
 .luckPager button:disabled { opacity:.32; cursor:default }
 .luckPager button:enabled:hover { background:#c4a46733 }
 .luck .rolls strong { font-size:clamp(13px,1.22vw,19px) }
 .luck .rarePick { margin-top:10px; color:var(--sea); font-size:14px }
 @media(max-width:800px) {
- .luckPager { top:58px; font-size:14px; gap:2px }
+ .luckPager { top:60px; font-size:14px; gap:2px }
  .luck .rolls strong { font-size:12px }
  .luck .rolls small { white-space:nowrap }
  .luck .rolls:has(> :nth-child(5)) > div { grid-template-columns:30px 1fr auto 68px; gap:3px }
@@ -396,24 +394,24 @@ html:has(#finale[open]) { overflow: hidden }
  .divineBook .standout { padding-top:clamp(180px,31svh,330px) }
 }
 .duel { justify-content:center; padding:122px 4vw 82px; background:linear-gradient(90deg,#042331ed,#030e1bef 50%,#301324eb),url(year/hall.webp) center/cover }
-.duelBoard { width:min(100%,960px); text-align:center }
+.duelBoard { width:min(100%,1180px); text-align:center }
 .duelTitle { font:900 clamp(25px,4vw,46px)/1.5 var(--title); margin:5px 0 10px }
-.duelTeams { display:grid; grid-template-columns:1fr 1fr; gap:clamp(10px,3vw,44px); position:relative }
+.duelTeams { display:grid; grid-template-columns:1fr 1fr; gap:0 clamp(10px,3vw,44px); position:relative }
 .duelTeams i { position:absolute; left:50%; transform:translateX(-50%); color:var(--foil); font:bold italic 22px var(--title) }
 .duelSide { --tone:var(--sea); color:var(--tone); min-width:0 }
 .duelSide:last-child { --tone:var(--rose) }
 .duelSide h3 { color:var(--tone); font-size:16px; line-height:30px }
-.duelist { margin-top:7px; padding:10px 14px; text-align:left; background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 14%,#04111e),#05111cba); border-top:1px solid var(--tone); line-height:1.45 }
-.fighter { display:flex; align-items:center; gap:10px; color:#fff4dd; font-size:18px }
-.fighter .face { width:44px;height:44px;flex:none }
+.duelist { margin-top:12px; padding:16px 20px; text-align:left; background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 14%,#04111e),#05111cba); border-top:1px solid var(--tone); line-height:1.45 }
+.fighter { display:flex; align-items:center; gap:14px; color:#fff4dd; font:700 24px/1.4 var(--title) }
+.fighter .face { --s:60px; width:60px;height:60px;flex:none } .fighter small { font-family:system-ui; font-weight:400 }
 .fighter small,.otherKeys { display:block; color:#b8c9d4; font-size:13px }
-.duelist strong { display:block; font:700 18px/1.6 var(--num) }
-.synergy { text-wrap:balance; color:#ffe2a0; font-size:15px; font-weight:700 }
+.duelist strong { display:block; font:700 26px/1.6 var(--num) }
+.synergy { text-wrap:balance; color:#ffe2a0; font-size:17px; font-weight:700 }
 @media(max-width:800px) {
  .duel { padding:106px 4vw 78px }
- .duelist { padding:7px; line-height:1.35 }
+ .duelist { margin-top:7px; padding:7px; line-height:1.35 }
  .fighter { font-size:14px; gap:5px }
- .fighter .face { width:32px; height:32px }
+ .fighter .face { --s:32px; width:32px; height:32px }
  .fighter small,.otherKeys { font-size:11px }
  .duelist strong { font-size:14px }
  .synergy { font-size:12px }
@@ -431,7 +429,7 @@ html:has(#finale[open]) { overflow: hidden }
 #cupMusic { position:fixed; z-index:6; right:clamp(12px,2vw,32px); bottom:max(18px,env(safe-area-inset-bottom)); display:flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border:1px solid var(--rule); background:var(--glass); color:#ffda90; font:13px system-ui }
 #cupMusic span { font:700 17px/1 var(--num) }
 #cupMusic[aria-pressed=true] { color:var(--sea); border-color:#68ded5; box-shadow:0 0 14px #4ad9ce42 }
-@media(max-width:800px) { #cupMusic { bottom:max(9px,env(safe-area-inset-bottom)); right:10px; min-height:36px; padding:0 10px } .divineBook .standout { padding-bottom:96px } }
+@media(max-width:800px) { #cupMusic { bottom:max(18px,env(safe-area-inset-bottom)); right:18px; width:40px; min-height:40px; padding:0; justify-content:center; border-radius:50% } #cupMusic:not(.retry) { font-size:0 } #cupMusic.retry { width:auto; padding:0 12px; border-radius:0 } .divineBook .standout { padding-bottom:96px } }
 
 .cupAura { position:relative; isolation:isolate; max-width:100% }
 .cupAura::before,.cupAura::after { content:''; position:absolute; z-index:-1; top:52%; left:50%; translate:-50% -50%; width:64%; aspect-ratio:1; border-radius:50%; background:conic-gradient(transparent 12%,#ffdf86 21%,transparent 23% 62%,#73eefc 71%,transparent 73%); mask:radial-gradient(closest-side,transparent 97%,#000 98%,transparent) }
@@ -501,10 +499,23 @@ html:has(#finale[open]) { overflow: hidden }
  linear-gradient(var(--foil),var(--foil)) right bottom / 20px 1px,
  linear-gradient(var(--foil),var(--foil)) right bottom / 1px 20px;
  background-repeat:no-repeat }
-#finale :is(.rolls > div,.feat,.duoArt,.luckPager,.proTabs,#cupMusic) { box-shadow:inset 0 0 0 2px #010c1766,0 6px 18px #01081340 }
+#finale :is(.rolls > div,.feat,.duoArt,.proTabs,#cupMusic) { box-shadow:inset 0 0 0 2px #010c1766,0 6px 18px #01081340 }
 .duoTotal::before { inset:-8px 12% auto }
 .duoArt::after { content:''; position:absolute; inset:10% 50% 33% auto; width:1px; background:linear-gradient(transparent,var(--foil),transparent) }
 .duoArt time { font-variant-numeric:tabular-nums }
 .duoTotal strong { color:var(--champ) }
 #finale :is(.scoreline,.busyScore,.proExtras,.myStats,.duelist,td) { font-variant-numeric:tabular-nums }
 #finale :focus-visible { outline:2px solid var(--foil); outline-offset:2px }
+
+@media(max-width:700px) {
+ #showAwards { font-size:0 } #showAwards::before { content:'‹'; padding-right:14px; font-size:24px; line-height:1 }
+ .personalTop { grid-template-columns:auto 1fr auto; gap:6px } #chapters { gap:0; justify-content:space-between } #chapters button { font-size:clamp(11px,3.3vw,14px) }
+ .trio p,.trio .peakNote,.feat { text-wrap:pretty }
+}
+/* 四角都收口，原来只有左上和右下 */
+#finale .chapter::after { background:
+ linear-gradient(var(--foil),var(--foil)) left top / 22px 1px, linear-gradient(var(--foil),var(--foil)) left top / 1px 22px,
+ linear-gradient(var(--foil),var(--foil)) right top / 22px 1px, linear-gradient(var(--foil),var(--foil)) right top / 1px 22px,
+ linear-gradient(var(--foil),var(--foil)) left bottom / 22px 1px, linear-gradient(var(--foil),var(--foil)) left bottom / 1px 22px,
+ linear-gradient(var(--foil),var(--foil)) right bottom / 22px 1px, linear-gradient(var(--foil),var(--foil)) right bottom / 1px 22px;
+ background-repeat:no-repeat }
