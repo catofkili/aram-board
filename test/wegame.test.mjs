@@ -58,6 +58,7 @@ const reply = (fn, b) => {
   }
   if (fn === 'GetBattleList') {
     assert.equal(b.count, 10); if (b.id === 'o丙') return err(8000021)
+    if (run === 60 && b.id === 'o戊') return err(8000022)          // 从头普查查到一半要验证
     if (b.id === 'o甲' && b.offset === 10 && hiccup) { hiccup = false; return null }        // 网络抖一下，应自动重试
     const mine = Object.values(G).filter(g => g.five.some(n => 'o' + n === b.id)).sort((x, y) => y.t - x.t)
     return ok({ battles: mine.slice(b.offset, b.offset + 10).map(g => ({ game_id: g.gid, game_start_time: String(g.t), game_queue_id: g.queue, was_early_surrender: g.early, team_made_size: g.size })) })
@@ -348,7 +349,11 @@ const again = async r => { run = r; await wg(`${S('update')}.onclick()`); return
 await wg('Math.random = () => .2'); assert.match(await again(11), /^有 1 局新的/, '没抽中'); assert.equal(n(11, 'GetBattleList', 'o甲'), 1)
 await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，多看一天：200 分钟前的补上，33 小时前的不看'); assert.equal(n(12, 'GetBattleDetail'), 1, '已有的局不重读')
 assert.deepEqual([10, 11, 12].map(r => n(r, 'GetBattleList', 'o丙')), [1, 0, 1], '隐藏了战绩的一天只问一次，抽中了才再问')
-delete G[10]; delete G[11]; delete G[12]; repo.text = keep
+// 从头普查（网址带 ?hex=all）：刚更新过也从开赛日翻起，更早漏掉的都补上；中途要验证，过了接着查，翻过的列表不再翻；说出谁和名单里的人同队却没报名
+seed({ updated: now, read: now }); await wg(`history.replaceState(0, '', '?hex=all')`); assert.match(await newbie(60), /人机验证/); assert.ok(n(60, 'GetBattleList', 'o甲') > 2, '翻到开赛日')
+{ const all = await again(61); assert.match(all, /普查完了.*和三四个名单里的人同队、自己不在名单上的：外#9（1 局）\n有 3 局还没发布/s) }
+assert.deepEqual([n(61, 'GetBattleList', 'o甲'), n(61, 'GetBattleList', 'o戊')], [0, 1], '接着查，不从头来'); await again(62); assert.ok(n(62, 'GetBattleList', 'o甲') > 2, '查全之后再查，要看得到新局')
+await wg(`history.replaceState(0, '', location.pathname)`); delete G[10]; delete G[11]; delete G[12]; repo.text = keep
 // 贴对局 ID：一局一次请求；不算分的说清楚原因；正在从头查的时候贴，先停下查这几局
 add('20000001', ago(300), [...'甲乙丙丁戊']); add('20000002', ago(310), [...'甲乙丙丁外']); add('20000003', ago(320), [...'甲乙丙丁戊'], { early: 1 }); add('20000004', ago(330), [...'甲乙丙丁戊'], { queue: 450 }); seed({ updated: now })
 const paste = async (r, text) => { run = r; await wg(`${S('gid')}.value = ${JSON.stringify(text)}; ${S('one')}.onsubmit({ preventDefault() {} })`); return wg(`${S('say')}.textContent + '|' + ${S('publish')}.hidden`) }

@@ -177,6 +177,9 @@ export async function HEX() {
   const mine = () => toSite(score(all(), roster(p => p.id), day('from', 0), until()))
   const fresh = () => mine().filter(r => !known.has(r.id)).length
 
+  // 从头普查：网址带 ?hex=all 才有（README「从头普查」）。每个人从开赛日翻起，不管上次查到哪；差一两个人不在名单的局也读详情，好看出谁忘了报名。
+  // 不做成按钮：一次五百多个请求，谁都来点会触发人机验证。读过的战绩列表留在 pages 里，中途要验证或断网，点「重新查」接着查，不从头再来
+  const sweep = new URLSearchParams(location.search).get('hex') === 'all', pages = new Map()
   async function update() {
     const list = people(), floor = day('from', 0), out = [], began = Date.now(), found = new Map(), notes = [], done = [], need = new Set(list.map(p => p.id).filter(id => !ids[id])), shut = new Set()
     let failed = 0, whole = true; sent = 0
@@ -184,7 +187,7 @@ export async function HEX() {
     // 踩过的坑（2026-12-25）：以前是从开赛日看起，开赛三天就要一百多次请求、两分多钟，而且一天比一天慢，群主说「越来越慢」。
     // 还试算过平时只问一部分人（一局五个人，问到一个就能发现）：隔三小时以上才更新时会漏掉新凑的队，所以没用
     // 用随机就不用找地方存「大家一共查了几次」。第一次用的人不抽：他本来就要多花十几次请求认人，再多看一天更容易撞上人机验证
-    const full = Object.keys(ids).length > 0 && Math.random() < 1 / 5
+    const full = sweep || Object.keys(ids).length > 0 && Math.random() < 1 / 5
     try {
       for (const [i, p] of list.entries()) {
         say(`正在读战绩列表：${p.who.split('#')[0]}`, i / list.length / 2)
@@ -204,9 +207,10 @@ export async function HEX() {
         // 112 局里最长 33 分钟，所以半小时不够；1 小时和半小时花的请求一样多，一页就有 10 局
         // 名单里带 t（加进来的时间）的是直接改 data.json 加的新人：上次查全时还没有他，要从头查一遍，不然他以前的局全漏
         const covered = floor >= board.from && board.list.some(x => x.id === p.id && !(x.t > board.read)) ? board.read ?? 0 : 0
-        const since = Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 36e5 - (full ? DAY : 0))
+        const since = sweep ? floor : Math.max(floor, Math.max(me.floor <= floor ? me.last : 0, covered) - 36e5 - (full ? DAY : 0))
         for (let offset = 0; ; offset += 10) {            // 一次最多 10 局，要 20 局会报错
-          const r = await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
+          const page = me.u + offset, r = pages.get(page) ?? await api('GetBattleList', { account_type: 2, area: AREA, id: me.u, count: 10, filter: '', offset })
+          if (sweep && r.battles) pages.set(page, r)
           if (r.hidden) { quiet[p.id] = Date.now(); notes.push(`${p.who} 隐藏了战绩，已从队友的记录里补`); break }
           if (!r.battles) { whole = false; notes.push(`${p.who} 的战绩没读完（${r.code}），再更新一次`); break }
           for (const b of r.battles) {
@@ -220,7 +224,7 @@ export async function HEX() {
       // 五个人都在名单里的局，必定出现在每个读得到的人的列表里。所以「看见这局的人」加上「这个时间读不到的人」
       // （隐藏了战绩、没读完、或只看了更晚的）凑不满五个，就不可能有效，不用查详情。隐藏的人越少，省得越多
       const possible = g => g.seen.size + list.filter(p => !g.seen.has(p.id) && !(p.read <= +g.b.game_start_time)).length >= 5
-      const todo = [...found].filter(([id, g]) => !games[id] && !known.has(id) && (+g.b.team_made_size === 5 || g.seen.size > 1) && possible(g))
+      const todo = [...found].filter(([id, g]) => !games[id] && !known.has(id) && (+g.b.team_made_size === 5 || g.seen.size > 1) && (possible(g) || sweep && g.seen.size > 2))
       for (const [i, [id, g]] of todo.entries()) {
         say(`正在读对局详情：第 ${i + 1} 局，共 ${todo.length} 局`, .5 + i / todo.length / 2)
         const t = +g.b.game_start_time
@@ -246,12 +250,24 @@ export async function HEX() {
         const near = names.filter(n => n.split('#')[1] === p.id.split('#')[1])
         notes.push(`查不到：${p.id}（${near.length ? `真名是不是 ${near.join(' 或 ')}？复制到白名单里换掉` : '名字或编号不对，或不在艾欧尼亚'}）`)
       }
-      if (!failed && whole) save('ran', Date.now())
+      if (!failed && whole) { save('ran', Date.now()); pages.clear() }          // 查全了就扔掉，再点「重新查」要看得到新打的局
       out.push(failed || !whole ? `有 ${failed || '几'} 局没读到，等一会儿点「重新查」会补上。` : '')
       await look(pending(), out)
+      if (sweep) out.push(absent())
       finish(out.filter(Boolean).join('\n'))
     } catch (e) { finish([...out, e.message].filter(Boolean).join('\n')) }
     finally { save('games', games); save('ids', ids); save('quiet', quiet); $('notes').textContent = notes.join('\n'); render() }
+  }
+
+  // 队里三四个人在名单上、剩下的不在：这些人可能是参赛但没报名的。名字只显示在这个页面上，不发出去
+  function absent() {
+    const listed = roster(p => p.id), n = {}
+    for (const g of Object.values(games)) if (!g.bad && g.t >= day('from', 0) && g.t < until()) for (const team of [100, 200]) {
+      const out5 = g.ps.filter(p => p.team === team && !listed.has(p.u))
+      if (out5.length === 1 || out5.length === 2) for (const p of out5) n[p.n] = (n[p.n] ?? 0) + 1
+    }
+    const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 20)
+    return `普查完了，一共 ${sent} 次请求。` + (top.length ? `\n和三四个名单里的人同队、自己不在名单上的：${top.map(([who, k]) => `${who}（${k} 局）`).join('、')}` : '')
   }
 
   // 输入框必须是 textarea：单行的 input 会吃掉换行，一行一个贴进来会粘成一串数字。
@@ -466,7 +482,7 @@ export async function HEX() {
   // 不要去打乱查询顺序、装成真人（2026-12-24 有人提过）：那是躲检测，出了事是大家的账号担着
   // 要「发布过」而且「查全过」才算更新过：只贴了一局、拖了一个回放的，不能让后面的人以为不用查了
   const ago = Math.round((Date.now() - Math.max(load('ran', 0), Math.min(board.updated ?? 0, board.read ?? Infinity))) / 6e4)
-  if (ago >= 30) return $('update').onclick()
+  if (ago >= 30 || sweep) return $('update').onclick()
   // 刚更新过，但有人贴了对局 ID 等着：只查那几局
   const want = pending()
   if (want.length) { $('gid').value = want.join(' '); return $('one').onsubmit({ preventDefault() {} }) }
