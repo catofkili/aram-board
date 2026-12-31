@@ -350,9 +350,9 @@ await wg('Math.random = () => .2'); assert.match(await again(11), /^有 1 局新
 await wg('Math.random = () => .19'); assert.match(await again(12), /^有 2 局新的/, '抽中了，多看一天：200 分钟前的补上，33 小时前的不看'); assert.equal(n(12, 'GetBattleDetail'), 1, '已有的局不重读')
 assert.deepEqual([10, 11, 12].map(r => n(r, 'GetBattleList', 'o丙')), [1, 0, 1], '隐藏了战绩的一天只问一次，抽中了才再问')
 // 从头普查（网址带 ?hex=all）：刚更新过也从开赛日翻起，更早漏掉的都补上；中途要验证，过了接着查，翻过的列表不再翻；说出谁和名单里的人同队却没报名
-seed({ updated: now, read: now }); await wg(`history.replaceState(0, '', '?hex=all')`); assert.match(await newbie(60), /人机验证/); assert.ok(n(60, 'GetBattleList', 'o甲') > 2, '翻到开赛日')
+seed({ updated: now, read: now }); await wg(`history.replaceState(0, '', '?hex=all')`); assert.match(await newbie(60), /人机验证/); assert.ok(n(60, 'GetBattleList', 'o甲') > 1, '翻到开赛日（平时只看一页；凌晨跑的话开赛日离得近，只有两页）')
 { const all = await again(61); assert.match(all, /普查完了.*和三四个名单里的人同队、自己不在名单上的：外#9（1 局）\n有 3 局还没发布/s) }
-assert.deepEqual([n(61, 'GetBattleList', 'o甲'), n(61, 'GetBattleList', 'o戊')], [0, 1], '接着查，不从头来'); await again(62); assert.ok(n(62, 'GetBattleList', 'o甲') > 2, '查全之后再查，要看得到新局')
+assert.deepEqual([n(61, 'GetBattleList', 'o甲'), n(61, 'GetBattleList', 'o戊')], [0, 1], '接着查，不从头来'); await again(62); assert.ok(n(62, 'GetBattleList', 'o甲') > 1, '查全之后再查，要看得到新局')
 await wg(`history.replaceState(0, '', location.pathname)`); delete G[10]; delete G[11]; delete G[12]; repo.text = keep
 // 贴对局 ID：一局一次请求；不算分的说清楚原因；正在从头查的时候贴，先停下查这几局
 add('20000001', ago(300), [...'甲乙丙丁戊']); add('20000002', ago(310), [...'甲乙丙丁外']); add('20000003', ago(320), [...'甲乙丙丁戊'], { early: 1 }); add('20000004', ago(330), [...'甲乙丙丁戊'], { queue: 450 }); seed({ updated: now })
