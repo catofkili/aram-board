@@ -219,6 +219,10 @@
     "910": "止水作墨，狂潮作纸。万物落于笔端。",
     "950": "我们的追猎千年不休。"
   }
+  function heroLine(hero) {
+    const line = heroLines[hero]
+    return line ? el('div',{className:'heroLine',style:{'--letters':line.length+2}},'「',line,'」') : null
+  }
   function standout(s) {
     const stats = [['dmg','伤害'],['taken','承伤'],['k','击杀'],['a','助攻']].map(([key,label]) => {
       const values = s.log.map(p => p[key]).filter(v => v != null)
@@ -250,7 +254,7 @@
     return el('div',{className:'chapter standout'}, picture(p.hero,'centerImg'),
       el('div',{className:'moment'},el('div',{className:'momentDate'},'最特别的一局　',fmt(g.t,DAY),' ',fmt(g.t,CLOCK)),
         el('b',{textContent:hero}),
-        heroLines[p.hero] ? el('div',{className:'heroLine',style:{'--letters':heroLines[p.hero].length+2}},'「',heroLines[p.hero],'」') : null,
+        heroLine(p.hero),
         el('div',{className:'scoreline',textContent:data.filter(Boolean).join('  ·  ')}),
         el('p',{textContent:why.join('')}),seasonPeaks(s)))
   }
@@ -617,6 +621,7 @@
           const story = el('div',{className:'story'},
             el('div',{className:'edition',textContent:['最胡的一把','第二胡的一把','第三胡的一把'][index]}),
             el('div',{className:'luckHero',textContent:heroName(p.hero)||'英雄 #'+p.hero}),
+            index===0 ? heroLine(p.hero) : null,
             el('div',{className:'scoreline'},fmt(p.g.t,DAY),' ',fmt(p.g.t,CLOCK),'　',p.g.win?'胜利':'失败',' · ',p.pts,' 分'),
             el('div',{className:'rolls'},...ids.map((id,i)=>{
               const [wr,n,pick] = rates[id] || []
