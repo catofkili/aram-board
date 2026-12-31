@@ -1,6 +1,6 @@
-# 知顺妹k博士杯
+# 知顺妹K博士杯
 
-群里打英雄联盟「海克斯大乱斗」的积分榜，比赛叫「知顺妹k博士杯」。数据来自 WeGame，网页放在 GitHub Pages。
+群里打英雄联盟「海克斯大乱斗」的积分榜，比赛叫「知顺妹K博士杯」。数据来自 WeGame，网页放在 GitHub Pages。
 
 - 排行榜：<https://catofkili.github.io/aram-board/>
 - 更新数据：榜单顶部「用我的 WeGame 更新所有人的数据」→ <https://catofkili.github.io/aram-board/install.html>。谁登录自己的 WeGame 都行；WeGame 查不了时用游戏客户端的备用工具

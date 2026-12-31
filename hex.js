@@ -314,7 +314,7 @@ export async function HEX() {
     th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
     th { color: var(--dim); font-weight: 500 } .l { text-align: left } .total { font-weight: 700; font-size: 17px } .hit { background: var(--hit) }
   </style><main>
-    <div class="top"><h1>知顺妹k博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
+    <div class="top"><h1>知顺妹K博士杯</h1><progress id="bar" max="1"></progress><p id="say" role="status">正在读网页上的榜单…</p>
       <p><button id="publish" hidden>发布到网页</button></p>
       <div class="bar"><button id="login" hidden>去首页登录</button><button id="verify" hidden>去验证</button><button id="update" hidden>重新查</button><button id="foes">回查对手</button><button id="sendFoes" hidden>仅发布对手</button><button id="close">关闭</button></div>
       <form id="one"><p class="dim">漏了哪一局？把对局 ID 贴进来，只查那一局。</p><div class="bar"><textarea id="gid" maxlength="100" inputmode="numeric" placeholder="多个 ID 用单个空格隔开" aria-label="对局 ID"></textarea><button>查这局</button></div></form></div>
@@ -355,7 +355,7 @@ export async function HEX() {
         td(g.win ? '胜' : '负', 'l'),
         ...g.row.map(p => td(`${p.who.split('#')[0]} ${p.dmg} / ${p.taken}${p.pts ? ` +${p.pts}` : ''}`, p.pts ? 'l hit' : 'l')),
       ])))
-    text = [`知顺妹k博士杯（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
+    text = [`知顺妹K博士杯（${rows.length} 局）`, ...rank.map(r => `${r.no} ${r.who} ${r.pts}分 ${r.n}场`)].join('\n')
   }
 
   $('from').onchange = $('to').onchange = $('list').onchange = () => { if (!$('from').value) return; edited = true; $('publish').hidden = false; render() }

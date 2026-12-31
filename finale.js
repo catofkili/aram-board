@@ -395,7 +395,7 @@
     const name = short(me)
     const width = Array.from(name).reduce((n,c) => n + (c.charCodeAt(0)<128 ? .68 : 1),0)
     const story = el('div',{className:'story'},
-      el('div',{className:'edition',textContent:'知顺妹k博士杯　·　海斗赛报'}),
+      el('div',{className:'edition',textContent:'知顺妹K博士杯　·　海斗赛报'}),
       el('div',{className:'myName',role:'heading',ariaLevel:'2',style:{'--letters':Math.max(6,width)}},
         el('b',{textContent:name}),'在 ',el('span',{textContent:'2026'}),' 的最后'))
     const panel = el('div',{className:'chapter yearCover'},story)
