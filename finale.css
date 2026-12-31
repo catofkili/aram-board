@@ -453,3 +453,11 @@ html:has(#finale[open]) { overflow: hidden }
 @media(prefers-reduced-motion:no-preference) {
  #reportLoading img { animation:floatCup 1.7s ease-in-out infinite }
 }
+
+@font-face { font-family:CupBrush; src:url(year/brush.woff) format('woff'); font-display:swap }
+.moment { container-type:inline-size }
+.heroLine { color:#ffda90; margin:4px 0 12px; font:400 20px/1.45 CupBrush,KaiTi,STKaiti,serif; font-size:min(clamp(22px,2.5vw,36px),calc(98cqw / var(--letters))); text-shadow:0 1px 7px #010a13,0 0 14px #ffc26744 }
+@media(prefers-reduced-motion:no-preference) {
+ .lit .heroLine { animation:inkLine .75s .12s ease-out backwards }
+ @keyframes inkLine { from { clip-path:inset(0 100% 0 0); opacity:.2 } to { clip-path:inset(0); opacity:1 } }
+}
