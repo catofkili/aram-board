@@ -11,8 +11,8 @@ const DATA = `/${location.pathname.split('/')[1]}-data/data.json`
 let firstBoard = fetch(DATA, {cache:'no-cache',priority:'high'}).catch(()=>null)
 </script>
 <link rel="preload" as="fetch" href="names.json" crossorigin>
-<link rel="preload" as="script" href="finale.js?v=28">
-<link rel="stylesheet" href="finale.css?v=28">
+<link rel="preload" as="script" href="finale.js?v=29">
+<link rel="stylesheet" href="finale.css?v=29">
 <title>知顺妹k博士杯 · 海克斯大乱斗积分榜</title>
 <style>
   /* 配色照英雄联盟客户端：深海军蓝底、海克斯金、魔法青。全站只有深色，客户端本来就没有浅色 */
@@ -1281,5 +1281,5 @@ async function replays(files) {
 // 备用方案（游戏客户端）从 install.html 递过来的
 if (sessionStorage.hexPublish) { const data = JSON.parse(sessionStorage.hexPublish); delete sessionStorage.hexPublish; publish(data) }
 </script>
-<script src="finale.js?v=28" onerror="document.getElementById('reportLoading')?.remove(); if(boardPending) draw(true)"></script>
+<script src="finale.js?v=29" onerror="document.getElementById('reportLoading')?.remove(); if(boardPending) draw(true)"></script>
 </html>
