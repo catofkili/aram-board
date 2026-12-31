@@ -416,44 +416,18 @@
     const mates = [...partners].filter(w=>peaks.has(w))
     if (!mates.length) return null
     const card = el('div',{className:'duoRecord'})
-    const image = el('img',{className:'duoImage'})
-    const save = el('a',{textContent:'保存战绩图 ↓'})
+    const artPair = el('div',{className:'duoArt'})
     const select = el('select',{ariaLabel:'选择同队次数并列最多的搭档'},...mates.map(w=>el('option',{value:w,textContent:short(w)})))
     function show() {
-      const {p,q,total} = peaks.get(select.value), g=p.g
-      const date = fmt(g.t,DAY)+' '+fmt(g.t,CLOCK)+'　'+(g.win?'胜利':'失败')+(g.sec?' · '+mins(g.sec/60):'')
-      const canvas = el('canvas',{width:1200,height:860})
-      const ctx = canvas.getContext('2d')
-      const bg = ctx.createLinearGradient(0,0,1200,780)
-      bg.addColorStop(0,'#073847'); bg.addColorStop(.55,'#061628'); bg.addColorStop(1,'#282034')
-      ctx.fillStyle=bg; ctx.fillRect(0,0,1200,780)
-      ctx.strokeStyle='#ba995e'; ctx.lineWidth=2; ctx.strokeRect(14,14,1172,832)
-      const gold='#ffda90', pale='#fff5df', dim='#bdd3dd'
-      const write = (text,x,y,size,color,max=1080)=>{
-        ctx.textAlign='center'; ctx.fillStyle=color
-        ctx.font='bold '+size+'px "Songti SC","Noto Serif CJK SC",serif'
-        ctx.fillText(text,x,y,max)
-      }
-      write('知顺妹k博士杯　·　双人单局最高伤害',600,90,42,gold)
-      write(num(total),600,224,130,pale)
-      write(date,600,295,40,dim)
-      ctx.fillStyle='#61e0db'; ctx.fillRect(70,345,1060,14)
-      ctx.fillStyle=gold; ctx.fillRect(70,345,1060*p.dmg/(total||1),14)
-      write('＋',600,562,56,dim)
-      for (const [player,x,color] of [[p,320,gold],[q,880,'#74efe4']]) {
-        write(short(player.w),x,463,53,pale,488)
-        write(heroName(player.hero)||'英雄未记录',x,531,42,dim,490)
-        write(num(player.dmg),x,632,82,color)
-        write(player.k==null?'伤害':'击杀 / 死亡 / 助攻　'+player.k+' / '+player.d+' / '+player.a,x,706,35,dim,490)
-        write('承伤 '+num(player.taken)+'　积分 +'+player.pts,x,781,38,pale,490)
-      }
-      image.alt = date+'，'+[p,q].map(x=>short(x.w)+' '+heroName(x.hero)+' '+num(x.dmg)).join(' ＋ ')+'，合计伤害 '+num(total)
-      image.src = save.href = canvas.toDataURL('image/png')
-      save.download = short(p.w)+'和'+short(q.w)+'-'+g.id+'.png'
+      const {p,q,total} = peaks.get(select.value)
+      artPair.replaceChildren(...[p,q].map(x=>el('div',{},picture(x.hero,'loadingImg'),
+        el('span',{textContent:heroName(x.hero)}))),
+        el('time',{textContent:fmt(p.g.t,DAY)+' '+fmt(p.g.t,CLOCK)}),
+        el('div',{className:'duoTotal'},'单局最高合计伤害',el('strong',{textContent:num(total)})))
     }
     select.onchange=show
-    card.append(el('div',{className:'duoTools'},mates.length>1?select:el('span',{},'你们配合最好的一局'),save),image)
-    // 等到接近队友页再生成图片，避免在认领时编码 PNG。
+    if (mates.length>1) card.append(select)
+    card.append(artPair)
     const observer = new IntersectionObserver(entries=>{
       if (entries.some(e=>e.isIntersecting)) { observer.disconnect(); show() }
     },{root:dialog,rootMargin:'90% 0px'})

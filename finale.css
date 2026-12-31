@@ -462,11 +462,17 @@ html:has(#finale[open]) { overflow: hidden }
  @keyframes inkLine { from { clip-path:inset(0 100% 0 0); opacity:.2 } to { clip-path:inset(0); opacity:1 } }
 }
 
-.duoRecord { width:100%; max-width:480px }
-.duoImage { width:100%; display:block; aspect-ratio:1200/860 }
-.duoTools { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--foil); font-size:14px; min-height:42px }
-.duoTools a { color:#88eee5; white-space:nowrap; padding:10px 0 }
-.duoTools select { max-width:65%; color:var(--foil); background:#061827; border:1px solid #a8905b; padding:6px 10px; font:inherit }
+.duoRecord { width:100%; max-width:510px }
+.duoRecord select { color:var(--foil); background:#061827; border:1px solid #a8905b; padding:6px 10px; font:inherit }
+.duoArt { display:grid; grid-template-columns:1fr 1fr; position:relative; isolation:isolate; background:#092233; border:1px solid #be995d; aspect-ratio:1.12; text-align:center; text-shadow:0 2px 8px #000 }
+.duoArt > div:not(.duoTotal) { position:relative }
+.duoArt img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 25%; z-index:-2 }
+.duoArt:before { content:''; position:absolute; inset:0; background:linear-gradient(#020912cc,transparent 24%,transparent 40%,#02101cea 76%,#020a13); z-index:-1 }
+.duoArt span { position:absolute; inset:55% 0 auto; font:22px CupBrush,serif; color:#fff6df }
+.duoArt time,.duoTotal { position:absolute; inset:4% 0 auto; font-size:13px; letter-spacing:2px; color:#fff5da }
+.duoTotal { inset:auto 0 4% }
+.duoTotal strong { display:block; font: bold clamp(34px,5vw,58px)/1.1 var(--title); color:var(--foil); letter-spacing:0 }
+@media(max-width:800px) { .duoArt { aspect-ratio:1.32 } .duoArt span { top:49%; font-size:18px } }
 @media(min-width:801px) {
  .partners .story:has(.duoRecord) { width:100%; max-width:none; display:grid; grid-template-columns:48% 46%; column-gap:6%; align-items:center }
  .partners .story > :not(.duoRecord) { grid-column:1 }
